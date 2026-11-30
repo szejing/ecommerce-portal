@@ -3,6 +3,7 @@ import { API_PATH } from 'yeppi-common';
 export const Routes = {
 	Events: {
 		List: () => `events`,
+		Export: () => `events/export`,
 		Detail: (id: string) => `events/${id}`,
 		Policy: (id: string) => `events/${id}/policy`,
 		Status: (id: string) => `events/${id}/status`,

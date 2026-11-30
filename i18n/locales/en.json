@@ -1,5 +1,18 @@
 {
 	"eventManagement": {
+		"export": {
+			"title": "Export events",
+			"action": "Export CSV",
+			"description": "Export all matching events, independently of the listing filters.",
+			"from": "Event start date — from",
+			"to": "Event start date — to",
+			"dateHint": "Leave dates blank for all dates. Both boundaries include the selected day in each event’s timezone.",
+			"invalidRange": "Start date must be on or before end date.",
+			"newest": "Event start — newest first",
+			"oldest": "Event start — oldest first",
+			"noMatches": "No events match these export filters.",
+			"failed": "Could not export events. Please try again."
+		},
 		"title": "Events",
 		"manage": "Manage event schedules, ticket types and participants.",
 		"new": "Create event",

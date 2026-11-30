@@ -1,5 +1,18 @@
 {
 	"eventManagement": {
+		"export": {
+			"title": "Eksport acara",
+			"action": "Eksport CSV",
+			"description": "Eksport semua acara yang sepadan, berasingan daripada penapis senarai.",
+			"from": "Tarikh mula acara — dari",
+			"to": "Tarikh mula acara — hingga",
+			"dateHint": "Biarkan tarikh kosong untuk semua tarikh. Kedua-dua had merangkumi hari yang dipilih mengikut zon waktu setiap acara.",
+			"invalidRange": "Tarikh mula mesti pada atau sebelum tarikh tamat.",
+			"newest": "Mula acara — terbaru dahulu",
+			"oldest": "Mula acara — terlama dahulu",
+			"noMatches": "Tiada acara sepadan dengan penapis eksport ini.",
+			"failed": "Tidak dapat mengeksport acara. Sila cuba lagi."
+		},
 		"title": "Acara",
 		"manage": "Urus jadual acara, jenis tiket dan peserta.",
 		"new": "Cipta acara",
