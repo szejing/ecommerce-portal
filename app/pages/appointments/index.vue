@@ -3,11 +3,11 @@
 	<ZPagePanel id="appointments" :title="t('nav.appointments')" toolbar-fill>
 		<template #toolbar>
 			<div class="flex w-full min-w-0 flex-col gap-2">
-				<ZSectionFilterAppointments>
-					<template #mobile-status>
+				<ZSectionFilterAppointments :status="uiStatus" @update:status="onStatusChip">
+					<template #mobile-status="{ status, select }">
 						<div class="space-y-2">
 							<p class="text-sm font-medium">{{ t('pages.appointmentStatusFilter') }}</p>
-							<ZSectionAppointmentsStatusChips :model-value="uiStatus" :counts="statusCounts" @update:model-value="onStatusChip" />
+							<ZSectionAppointmentsStatusChips :model-value="status" :counts="statusCounts" @update:model-value="select" />
 						</div>
 					</template>
 					<template #mobile-action>
@@ -37,8 +37,9 @@
 				@select-gap="onSelectGap"
 			/>
 
+			<ZListingError v-if="listFailure" :message="listFailure.message" @retry="appointmentStore.refreshListing" />
 			<!-- Listing view -->
-			<template v-if="appointmentStore.isListingView">
+			<template v-else-if="appointmentStore.isListingView">
 				<UCard :ui="{ body: 'max-lg:p-3' }">
 					<div class="flex items-center justify-between mb-4">
 						<div>
@@ -321,9 +322,6 @@ const router = useRouter();
 const uiStatus = ref<string>('All');
 const listingNow = ref(new Date());
 
-watch(listFailure, (failure) => {
-	if (failure) failedNotification(failure.message);
-});
 
 // Calendar view state
 const today = new Date();

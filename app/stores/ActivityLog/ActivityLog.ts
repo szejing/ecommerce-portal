@@ -122,6 +122,11 @@ export const useActivityLogStore = defineStore('activityLogStore', {
 			return this.refreshListing();
 		},
 
+		async applyListingFilters(filter: Pick<ActivityLogFilter, 'date_range' | 'action' | 'actor_type' | 'source' | 'visibility'>) {
+			this.filter = { ...this.filter, ...filter, current_page: 1 };
+			return this.refreshListing();
+		},
+
 		async setPage(page: number): Promise<ActivityLogRefreshOutcome> {
 			this.filter.current_page = page;
 			return this.refreshListing();

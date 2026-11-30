@@ -9,8 +9,7 @@
 			</div>
 			<UButton
 				color="success"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('affiliate.addAffiliate')"
+				:label="t('affiliate.addAffiliate')"
 				class="min-h-11 min-w-11 justify-center lg:hidden"
 				@click="createAffiliateOpen = true"
 			/>
@@ -29,55 +28,62 @@
 				v-model:selected-column-keys="selectedColumnKeys"
 				desktop-columns
 				:page-size-options="options_page_size"
+				:loading="loading"
+				:page="filter.current_page"
+				:total="affiliateStore.listError ? undefined : total_count"
 				:export-enabled="false"
 				:column-options="columnOptions"
 				@update:model-value="updatePageSize"
 			/>
 
-			<template v-if="initialize">
-				<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
-					<div class="grid grid-cols-4 gap-4 p-4">
-						<USkeleton v-for="i in 4" :key="i" class="h-4 flex-1 min-w-0" />
+			<ZListingError v-if="affiliateStore.listError" :message="affiliateStore.listError" @retry="affiliateStore.getAffiliates()" />
+			<template v-else>
+				<template v-if="initialize">
+					<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
+						<div class="grid grid-cols-4 gap-4 p-4">
+							<USkeleton v-for="i in 4" :key="i" class="h-4 flex-1 min-w-0" />
+						</div>
+						<div v-for="i in 5" :key="i" class="grid grid-cols-4 gap-4 p-4 items-center">
+							<USkeleton v-for="j in 4" :key="j" class="h-4 flex-1 min-w-0" />
+						</div>
 					</div>
-					<div v-for="i in 5" :key="i" class="grid grid-cols-4 gap-4 p-4 items-center">
-						<USkeleton v-for="j in 4" :key="j" class="h-4 flex-1 min-w-0" />
-					</div>
+				</template>
+
+				<UCard v-else class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0' }">
+					<UTable :data="affiliates" :columns="visibleColumns" :loading="loading" @select="selectAffiliate">
+						<template #empty>
+							<div class="flex flex-col items-center justify-center py-12 gap-3">
+								<UIcon name="i-heroicons-user-group" class="w-12 h-12 text-gray-400" />
+								<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noAffiliatesFound') }}</p>
+								<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingSearch') }}</p>
+							</div>
+						</template>
+					</UTable>
+				</UCard>
+
+				<ZMobileRecordList
+					v-slot="{ item }"
+					:items="affiliates"
+					item-key="id"
+					:label="t('nav.affiliates')"
+					:filtered="Boolean(filter.query)"
+					:empty-title="t('pages.noAffiliatesFound')"
+					:loading="initialize || loading"
+					record-path-prefix="/marketing/affiliates/"
+				>
+					<ZRecordLink :to="`/marketing/affiliates/${encodeURIComponent(item.id)}`">
+						<span class="block text-sm font-semibold text-highlighted">{{ item.slug }}</span>
+						<span v-if="item.tier?.name" class="block text-xs text-muted">{{ item.tier?.name }}</span>
+						<template #trailing>
+							<span class="text-xs text-muted wrap-anywhere">{{ t('affiliate.referrals') }} {{ item.total_referrals_count ?? 0 }}</span>
+						</template>
+					</ZRecordLink>
+				</ZMobileRecordList>
+
+				<div v-if="!initialize && (affiliates.length > 0 || filter.current_page > 1)" class="section-pagination">
+					<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_count" :disabled="loading" @update:page="updatePage" />
 				</div>
 			</template>
-
-			<UCard v-else class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0' }">
-				<UTable :data="affiliates" :columns="visibleColumns" :loading="loading" @select="selectAffiliate">
-					<template #empty>
-						<div class="flex flex-col items-center justify-center py-12 gap-3">
-							<UIcon name="i-heroicons-user-group" class="w-12 h-12 text-gray-400" />
-							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noAffiliatesFound') }}</p>
-							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingSearch') }}</p>
-						</div>
-					</template>
-				</UTable>
-			</UCard>
-
-			<ZMobileRecordList
-				v-slot="{ item }"
-				:items="affiliates"
-				item-key="id"
-				:label="t('nav.affiliates')"
-				:empty-title="t('pages.noAffiliatesFound')"
-				:loading="initialize || loading"
-				record-path-prefix="/marketing/affiliates/"
-			>
-				<ZRecordLink :to="`/marketing/affiliates/${encodeURIComponent(item.id)}`">
-					<span class="block text-sm font-semibold text-highlighted">{{ item.slug }}</span>
-					<span v-if="item.tier?.name" class="block text-xs text-muted">{{ item.tier?.name }}</span>
-					<template #trailing>
-						<span class="text-xs text-muted wrap-anywhere">{{ t('affiliate.referrals') }} {{ item.total_referrals_count ?? 0 }}</span>
-					</template>
-				</ZRecordLink>
-			</ZMobileRecordList>
-
-			<div v-if="!initialize && (affiliates.length > 0 || filter.current_page > 1)" class="section-pagination">
-				<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_count" :disabled="loading" @update:page="updatePage" />
-			</div>
 		</div>
 		<AffiliateCreationModal v-model:open="createAffiliateOpen" />
 	</ZPagePanel>

@@ -25,6 +25,7 @@ const initialEmptyTagFilter: TagFilter = {
 export const useProductTagStore = defineStore('productTagStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		exporting: false as boolean,
@@ -44,28 +45,20 @@ export const useProductTagStore = defineStore('productTagStore', {
 
 		async updatePageSize(size: number) {
 			this.filter.page_size = size;
-
-			if (this.filter.page_size > this.tags.length) {
-				this.filter.current_page = 1;
-				return;
-			}
-
-			this.getTags();
+			this.filter.current_page = 1;
+			await this.getTags();
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.tags.length === this.total_tags) {
-				return;
-			}
-
-			this.getTags();
+			await this.getTags();
 		},
 
 		async fetchTags(append = false) {
 			const { $api } = useNuxtApp();
 
+			if (!append) this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -87,6 +80,7 @@ export const useProductTagStore = defineStore('productTagStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process product tag';
+				if (!append) this.listError = message;
 				failedNotification(message);
 			}
 		},

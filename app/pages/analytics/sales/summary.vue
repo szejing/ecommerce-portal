@@ -6,11 +6,13 @@
 
 		<div class="min-w-0 space-y-3 lg:space-y-6">
 			<ZAnalyticsReportMobileControls
+				:load-failed="Boolean(salesSummStore.listFailure?.message)"
 				v-model:filters-open="filtersOpen"
 				v-model:selected-column-keys="selectedColumnKeys"
 				:filters="sale_summ.filter"
 				:fields="['status']"
 				:page-size="sale_summ.page_size"
+				:page="sale_summ.current_page"
 				:column-options="columnOptions"
 				:loading="sale_summ.loading"
 				:exporting="sale_summ.exporting"
@@ -28,36 +30,39 @@
 				:column-options="columnOptions"
 				class="max-lg:hidden"
 				@update:model-value="salesSummStore.setPageSize"
-				@export="exportSummary"
+				@export="exportSummary('matching')"
 			/>
 
-			<UCard class="overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
-				<ZAnalyticsReportTable
-					role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')"
-					:data="rows"
-					:columns="visibleDailyColumns" :column-options="columnOptions" :primary-keys="['biz_date', 'status', 'net_amt', 'total_txns', 'total_qty']"
-					:empty-title="t('pages.noSalesSummaryFound')" :loading="loading" :ui="{
-						root: 'relative overflow-auto',
-						base: 'min-w-[980px]',
-						th: 'whitespace-nowrap',
-						td: 'whitespace-nowrap',
-						tfoot: 'bg-elevated/50 border-t border-default',
-					}"
-					@edit-filters="filtersOpen = true"
-				>
-					<template #empty>
-						<div class="flex flex-col items-center justify-center py-12 gap-3">
-							<UIcon :name="ICONS.REPORT_SALES" class="w-12 h-12 text-gray-400" />
-							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noSalesSummaryFound') }}</p>
-							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
-						</div>
-					</template>
-				</ZAnalyticsReportTable>
-			</UCard>
+			<ZListingError v-if="salesSummStore.listFailure?.message" :message="salesSummStore.listFailure?.message" @retry="salesSummStore.refreshListing()" />
+			<template v-else>
+				<UCard class="overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
+					<ZAnalyticsReportTable
+						role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')"
+						:data="rows"
+						:columns="visibleDailyColumns" :column-options="columnOptions" :primary-keys="['biz_date', 'status', 'net_amt', 'total_txns', 'total_qty']"
+						:empty-title="t('pages.noSalesSummaryFound')" :loading="loading" :ui="{
+							root: 'relative overflow-auto',
+							base: 'min-w-[980px]',
+							th: 'whitespace-nowrap',
+							td: 'whitespace-nowrap',
+							tfoot: 'bg-elevated/50 border-t border-default',
+						}"
+						@edit-filters="filtersOpen = true"
+					>
+						<template #empty>
+							<div class="flex flex-col items-center justify-center py-12 gap-3">
+								<UIcon :name="ICONS.REPORT_SALES" class="w-12 h-12 text-gray-400" />
+								<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noSalesSummaryFound') }}</p>
+								<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+							</div>
+						</template>
+					</ZAnalyticsReportTable>
+				</UCard>
 
-			<div v-if="data.length > 0" class="section-pagination">
-				<ZPagination :page="current_page" :items-per-page="sale_summ.page_size" :total="sale_summ.total_data" @update:page="salesSummStore.setPage" />
-			</div>
+				<div v-if="data.length > 0 || sale_summ.current_page > 1" class="section-pagination">
+					<ZPagination :page="current_page" :items-per-page="sale_summ.page_size" :total="sale_summ.total_data" @update:page="salesSummStore.setPage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
@@ -75,13 +80,10 @@ const { t } = useI18n();
 useHead({ title: () => t('pages.saleSummaryTitle') });
 
 const salesSummStore = useSummSaleStore();
-const { sale_summ, filters, listFailure } = storeToRefs(salesSummStore);
+const { sale_summ, filters } = storeToRefs(salesSummStore);
 const { filtersOpen, applyMobileFilters, setMobilePageSize } = useAnalyticsReportControls(sale_summ, salesSummStore.refreshListing);
 const loading = computed(() => sale_summ.value.loading);
 
-watch(listFailure, (failure) => {
-	if (failure) failedNotification(failure.message);
-});
 
 onMounted(async () => {
 	salesSummStore.hydrateFromQuery(route.query);

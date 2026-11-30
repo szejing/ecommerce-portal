@@ -41,6 +41,7 @@ const initialEmptyCategoryFilter: CategoryFilter = {
 export const useProductCategoryStore = defineStore('productCategoryStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		exporting: false as boolean,
@@ -84,6 +85,7 @@ export const useProductCategoryStore = defineStore('productCategoryStore', {
 			this.loading = true;
 			const { $api } = useNuxtApp();
 
+			this.listError = undefined;
 			try {
 				// Backend returns a built tree (roots + nested children) with thumbnail/images.
 				// Do not send OData nested $expand(...) — the API parser rejects parentheses.
@@ -103,6 +105,7 @@ export const useProductCategoryStore = defineStore('productCategoryStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load categories';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

@@ -16,11 +16,12 @@ useHead({ title: () => t('eventManagement.title') });
 
 type EventRow = { id: string; name: string; venue: string; starts_at: string; timezone: string; status: EventStatus };
 
-const searchText = ref('');
-
-const selectedStatus = ref<EventStatus | 'all'>('all');
-
-const listingQuery = ref<{ skip: number; take: number; search?: string; status?: EventStatus }>({ skip: 0, take: 15 });
+const listingQuery = useState<{ skip: number; take: number; search?: string; status?: EventStatus }>(
+	'events-listing-query',
+	() => ({ skip: 0, take: 15 }),
+);
+const searchText = ref(listingQuery.value.search ?? '');
+const selectedStatus = ref<EventStatus | 'all'>(listingQuery.value.status ?? 'all');
 
 const page = computed({
 	get: () => Math.floor(listingQuery.value.skip / listingQuery.value.take) + 1,
@@ -61,19 +62,17 @@ function clearFilters() {
 }
 const mobileFiltersOpen = ref(false);
 const draftStatus = ref<EventStatus | 'all'>('all');
-const draftPageSize = ref(15);
 
 watch(mobileFiltersOpen, (open) => {
 	if (!open) return;
 	draftStatus.value = selectedStatus.value;
-	draftPageSize.value = pageSize.value;
 });
 
 function applyMobileFilters() {
 	selectedStatus.value = draftStatus.value;
 	listingQuery.value = {
 		skip: 0,
-		take: draftPageSize.value,
+		take: pageSize.value,
 		search: searchText.value.trim() || undefined,
 		status: draftStatus.value === 'all' ? undefined : draftStatus.value,
 	};
@@ -103,6 +102,15 @@ const columnOptions = computed(() =>
 );
 const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(columns, columnOptions);
 const pageRange = computed(() => listingRange(page.value, pageSize.value, data.value?.total ?? 0));
+const mobileContent = useTemplateRef<HTMLElement>('mobileContent');
+const restoreMobileScroll = useMobileListScroll(
+	'events-listing-mobile-scroll',
+	mobileContent,
+	path => data.value?.events.some(event => path === `/events/${event.id}`) ?? false,
+);
+watch([status, mobileContent], ([requestStatus, content]) => {
+	if (requestStatus === 'success' && content) void restoreMobileScroll();
+});
 </script>
 
 <template>
@@ -143,15 +151,13 @@ const pageRange = computed(() => listingRange(page.value, pageSize.value, data.v
 						:page-size-options="options_page_size"
 						:column-options="columnOptions"
 						desktop-columns
+						export-enabled
 						@export="openExport"
 					/>
 				</div>
 			</div>
 		</template>
 		<div class="space-y-2 lg:hidden">
-			<UButton color="neutral" variant="outline" :icon="ICONS.EXCEL" class="min-h-11" @click="openExport">
-				{{ t('eventManagement.export.action') }}
-			</UButton>
 			<div class="flex items-center gap-2">
 				<UInput
 					id="events-mobile-search"
@@ -165,54 +171,23 @@ const pageRange = computed(() => listingRange(page.value, pageSize.value, data.v
 					:ui="{ base: 'min-h-11 text-base' }"
 					@keydown.enter="applyFilters"
 				/>
-				<UDrawer v-model:open="mobileFiltersOpen" :title="t('portalMobile.filters')" :close="{ class: 'min-h-11 min-w-11 justify-center' }">
-					<UButton color="neutral" variant="outline" :icon="ICONS.FILTER" class="min-h-11 shrink-0" :label="t('portalMobile.filters')">
-						{{ t('portalMobile.filters') }}
-						<UBadge v-if="listingQuery.status" size="sm" variant="soft">1</UBadge>
-					</UButton>
-					<template #body>
-						<div class="space-y-4">
-							<UFormField :label="t('components.filter.status')" name="mobile-event-status">
-								<USelect id="events-mobile-status" v-model="draftStatus" :items="statusOptions" class="w-full" :ui="{ base: 'min-h-11 text-base' }" />
-							</UFormField>
-							<UFormField :label="t('catalogMobile.rowsPerPage')" name="mobile-event-page-size">
-								<USelect id="events-mobile-page-size" v-model="draftPageSize" :items="options_page_size" class="w-full" :ui="{ base: 'min-h-11 text-base' }" />
-							</UFormField>
-						</div>
-					</template>
-					<template #footer>
-						<div class="grid grid-cols-2 gap-2 pb-[env(safe-area-inset-bottom)]">
-							<UButton
-								color="neutral"
-								variant="outline"
-								class="min-h-11 justify-center"
-								@click="
-									draftStatus = 'all';
-									draftPageSize = 15;
-								"
-							>
-								{{ t('components.filter.clear') }}
-							</UButton>
-							<UButton class="min-h-11 justify-center" @click="applyMobileFilters">{{ t('common.apply') }}</UButton>
-						</div>
-					</template>
-				</UDrawer>
+				<ZListingFilterDrawer v-model:open="mobileFiltersOpen" :count="listingQuery.status ? 1 : 0" @clear="draftStatus = 'all'" @apply="applyMobileFilters">
+					<UFormField :label="t('components.filter.status')" name="mobile-event-status">
+						<USelect id="events-mobile-status" v-model="draftStatus" :items="statusOptions" class="w-full" :ui="{ base: 'min-h-11 text-base' }" />
+					</UFormField>
+				</ZListingFilterDrawer>
 			</div>
-			<div class="flex min-h-11 items-center justify-between gap-2">
-				<p role="status" class="text-sm text-muted">
-					{{ status === 'pending' ? t('eventManagement.loading') : t('pages.showingToOf', { ...pageRange, total: data?.total ?? 0 }) }}
-				</p>
-				<UButton v-if="hasActiveFilters" color="neutral" variant="ghost" class="min-h-11 shrink-0" @click="clearFilters">
-					{{ t('components.filter.clear') }}
-				</UButton>
-			</div>
+			<ZListingActions
+				export-enabled
+				:summary="status === 'pending' ? t('eventManagement.loading') : !error ? t('pages.showingToOf', { ...pageRange, total: data?.total ?? 0 }) : undefined"
+				:page-size="pageSize"
+				:loading="status === 'pending'"
+				@export="openExport"
+				@update:page-size="pageSize = $event"
+			/>
 		</div>
 		<div class="space-y-3 lg:space-y-6">
-			<UAlert v-if="error" color="error" :title="t('eventManagement.listFailed')">
-				<template #actions>
-					<UButton variant="soft" @click="refresh()">{{ t('eventManagement.retry') }}</UButton>
-				</template>
-			</UAlert>
+			<ZListingError v-if="error" :message="t('eventManagement.listFailed')" @retry="refresh()" />
 			<div v-else-if="status === 'pending' && !data" class="space-y-3" aria-busy="true" :aria-label="t('eventManagement.loading')">
 				<div class="divide-y divide-default overflow-hidden rounded-lg">
 					<div v-for="row in 6" :key="row" class="grid grid-cols-2 items-center gap-4 p-4 lg:grid-cols-4">
@@ -221,7 +196,7 @@ const pageRange = computed(() => listingRange(page.value, pageSize.value, data.v
 				</div>
 			</div>
 			<template v-else>
-				<section class="lg:hidden" :aria-busy="status === 'pending'" :aria-label="t('eventManagement.title')">
+				<section ref="mobileContent" class="lg:hidden" :aria-busy="status === 'pending'" :aria-label="t('eventManagement.title')">
 					<div v-if="status === 'pending'" class="space-y-3 py-3">
 						<USkeleton v-for="index in 4" :key="index" class="h-24 w-full rounded-lg" />
 					</div>

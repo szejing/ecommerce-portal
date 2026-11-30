@@ -53,6 +53,9 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 		sale_summ_payments: structuredClone(initialEmptySaleSummPayment),
 		sale_summ_customer: structuredClone(initialEmptySaleSummCustomer),
 		sale_summ_shipping: structuredClone(initialEmptySaleSummShipping),
+		saleCustomerListError: undefined as string | undefined,
+		saleItemListError: undefined as string | undefined,
+		salePaymentListError: undefined as string | undefined,
 		listFailure: undefined as Extract<SummSaleFailure, { kind: 'request_failed' }> | undefined,
 		listingGeneration: 0 as number,
 	}),
@@ -256,6 +259,7 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 		async getSaleItemSummary() {
 			this.sale_summ_items.loading = true;
 			const { $api } = useNuxtApp();
+			this.saleItemListError = undefined;
 			try {
 				let filter = '';
 
@@ -291,6 +295,7 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load sales summary';
+				this.saleItemListError = message;
 				failedNotification(message);
 			} finally {
 				this.sale_summ_items.loading = false;
@@ -381,6 +386,7 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 		async getSalePaymentSummary() {
 			this.sale_summ_payments.loading = true;
 			const { $api } = useNuxtApp();
+			this.salePaymentListError = undefined;
 			try {
 				let filter = '';
 
@@ -422,6 +428,7 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load sales summary';
+				this.salePaymentListError = message;
 				failedNotification(message);
 			} finally {
 				this.sale_summ_payments.loading = false;
@@ -497,6 +504,7 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 			this.sale_summ_customer.loading = true;
 			const { $api } = useNuxtApp();
 
+			this.saleCustomerListError = undefined;
 			try {
 				let filter = '';
 
@@ -532,6 +540,7 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load sales summary';
+				this.saleCustomerListError = message;
 				failedNotification(message);
 			} finally {
 				this.sale_summ_customer.loading = false;

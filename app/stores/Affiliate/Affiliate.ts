@@ -24,6 +24,8 @@ const initialFilter: AffiliateFilter = {
 export const useAffiliateStore = defineStore('affiliateStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
+		tiersError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		affiliates: [] as Affiliate[],
@@ -41,16 +43,15 @@ export const useAffiliateStore = defineStore('affiliateStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-			if (this.filter.current_page < 1 || this.affiliates.length === this.total_count) {
-				return;
-			}
 			await this.getAffiliates();
 		},
 
 		async getAffiliates() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -70,6 +71,7 @@ export const useAffiliateStore = defineStore('affiliateStore', {
 				this.total_count = total;
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load affiliates';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;
@@ -138,12 +140,14 @@ export const useAffiliateStore = defineStore('affiliateStore', {
 		async getTiers() {
 			const { $api } = useNuxtApp();
 			this.loading = true;
+			this.tiersError = undefined;
 			try {
 				const resp = await $api.affiliate.getTiers();
 				this.tiers = resp.tiers ?? [];
 				return this.tiers;
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load tiers';
+				this.tiersError = message;
 				failedNotification(message);
 				return [];
 			} finally {

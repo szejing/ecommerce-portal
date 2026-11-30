@@ -27,18 +27,14 @@
 				class="min-w-0 flex-1 lg:min-w-48 lg:basis-56"
 				@update:model-value="setSearch"
 			/>
-			<UDrawer :title="t('portalMobile.filters')" :close="{ class: 'min-h-11 min-w-11 justify-center' }">
-				<UButton color="neutral" variant="outline" :icon="ICONS.FILTER" :label="t('portalMobile.filters')" class="min-h-11 shrink-0 lg:hidden" />
-				<template #body>
-					<div class="space-y-4 pb-[env(safe-area-inset-bottom)]">
-						<div class="space-y-2">
-							<p class="text-sm font-medium">{{ t('components.filter.dateRange') }}</p>
-							<ZDateRange :model-value="filters.date_range" hide-presets @update:model-value="appointmentStore.setDateRange" />
-						</div>
-						<slot name="mobile-status" />
-					</div>
-				</template>
-			</UDrawer>
+			<div class="lg:hidden">
+				<ZListingFilterDrawer v-model:open="filtersOpen" :count="filterCount" @clear="resetDraft" @apply="applyFilters">
+					<UFormField :label="t('components.filter.dateRange')">
+						<ZDateRange v-model="draftRange" hide-presets />
+					</UFormField>
+					<slot name="mobile-status" :status="draftStatus" :select="selectDraftStatus" />
+				</ZListingFilterDrawer>
+			</div>
 		</div>
 
 		<div class="flex flex-wrap items-center justify-between gap-2 lg:hidden">
@@ -68,6 +64,7 @@
 
 <script lang="ts" setup>
 import { useMediaQuery } from '@vueuse/core';
+import { addMonths, endOfMonth, startOfMonth } from 'date-fns';
 import type { AppointmentView } from '~/stores/Appointment/Appointment';
 import { ICONS } from '~/utils/icons';
 
@@ -81,6 +78,29 @@ const viewTabs = computed(() => [
 
 const appointmentStore = useAppointmentStore();
 const { filter, filters } = storeToRefs(appointmentStore);
+const status = defineModel<string>('status', { default: 'All' });
+const filtersOpen = ref(false);
+const draftRange = ref({ ...filters.value.date_range });
+const draftStatus = ref(status.value);
+const filterCount = computed(() => Number(Boolean(filters.value.date_range.start || filters.value.date_range.end)) + Number(status.value !== 'All'));
+watch(filtersOpen, (open) => {
+	if (!open) return;
+	draftRange.value = { ...filters.value.date_range };
+	draftStatus.value = status.value;
+});
+function selectDraftStatus(value: string) {
+	draftStatus.value = value;
+}
+function resetDraft() {
+	const today = new Date();
+	draftRange.value = { start: startOfMonth(today), end: endOfMonth(addMonths(today, 2)) };
+	draftStatus.value = 'All';
+}
+function applyFilters() {
+	filtersOpen.value = false;
+	status.value = draftStatus.value;
+	void appointmentStore.setDateRange(draftRange.value);
+}
 const isDesktop = useMediaQuery('(min-width: 1024px)', { ssrWidth: 1024 });
 
 function setSearch(query: string) {

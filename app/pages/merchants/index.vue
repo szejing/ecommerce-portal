@@ -14,8 +14,7 @@
 				v-if="isSuperAdmin"
 				color="primary"
 				:icon="ICONS.ADD"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('platformMerchants.create')"
+				:label="t('platformMerchants.create')"
 				class="min-h-11 lg:hidden"
 				@click="openCreate"
 			/>
@@ -46,7 +45,8 @@
 				</div>
 			</div>
 
-			<template v-if="initialize">
+			<ZListingError v-if="listError" :message="listError" @retry="loadMerchants" />
+			<template v-else-if="initialize">
 				<div class="space-y-2 lg:hidden" role="status">
 					<span class="sr-only">{{ t('common.loading') }}</span>
 					<USkeleton v-for="i in 5" :key="i" class="h-16 w-full" />
@@ -97,7 +97,7 @@
 				</ul>
 			</section>
 
-			<UCard v-if="!initialize" class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0', root: 'overflow-hidden' }">
+			<UCard v-if="!listError && !initialize" class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0', root: 'overflow-hidden' }">
 				<div class="overflow-x-auto">
 					<UTable :data="merchants" :columns="columns" :loading="loading" :ui="{ tr: isSuperAdmin ? 'cursor-pointer' : undefined }" :on-select="selectMerchant">
 						<template #empty>
@@ -146,6 +146,7 @@ const isSuperAdmin = computed(() => authStore.user?.role === UserRoles.SUPER_ADM
 const merchants = ref<PlatformMerchantRow[]>([]);
 const search = ref('');
 const loading = ref(false);
+const listError = ref<string>();
 const initialize = ref(true);
 
 const copyText = async (value: string | null | undefined, label: string) => {
@@ -171,11 +172,12 @@ const columns = computed(() =>
 
 async function loadMerchants() {
 	loading.value = true;
+	listError.value = undefined;
 	try {
 		const res = await $api.platformMerchant.list(search.value);
 		merchants.value = res.merchants ?? [];
 	} catch (err: unknown) {
-		failedNotification((err as ErrorResponse).message ?? t('platformMerchants.loadFailed'));
+		listError.value = (err as ErrorResponse).message ?? t('platformMerchants.loadFailed');
 	} finally {
 		loading.value = false;
 	}

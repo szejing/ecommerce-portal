@@ -31,6 +31,7 @@ const initialEmptyCustomerFilter: CustomerFilter = {
 export const useCustomerStore = defineStore('customerStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		processing: false as boolean,
 		exporting: false as boolean,
 		importing: false as boolean,
@@ -44,28 +45,20 @@ export const useCustomerStore = defineStore('customerStore', {
 	actions: {
 		async updatePageSize(size: number) {
 			this.filter.page_size = size;
-
-			if (this.filter.page_size > this.customers.length) {
-				this.filter.current_page = 1;
-				return;
-			}
-
-			this.getCustomers();
+			this.filter.current_page = 1;
+			await this.getCustomers();
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.customers.length === this.total_customers) {
-				return;
-			}
-
-			this.getCustomers();
+			await this.getCustomers();
 		},
 
 		async getCustomers() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const { query } = this.filter;
 
@@ -90,6 +83,7 @@ export const useCustomerStore = defineStore('customerStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load customers';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

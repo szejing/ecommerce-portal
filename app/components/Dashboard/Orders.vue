@@ -28,6 +28,7 @@
 					<li v-for="order in orders" :key="`${order.type}:${order.order_no}`">
 						<ZRecordLink :to="orderPath(order)">
 							<span class="flex flex-wrap items-center gap-1.5">
+								<UIcon :name="orderTypeIcon(order)" class="size-5 shrink-0 text-main" :aria-label="orderTypeLabel(order)" />
 								<span class="text-sm font-semibold text-highlighted">#{{ order.order_no }}</span>
 								<UBadge v-if="hasPreorder(order)" color="warning" variant="subtle" size="sm" class="whitespace-nowrap">
 									{{ t('components.orderDetail.preorder') }}
@@ -35,10 +36,6 @@
 							</span>
 							<span v-if="customerLabel(order)" class="block text-sm text-muted">{{ customerLabel(order) }}</span>
 							<span class="block text-xs text-muted">{{ order.order_date_time }}</span>
-							<span class="mt-1 inline-flex items-center gap-1 text-xs text-muted">
-								<UIcon :name="orderTypeIcon(order)" class="size-4 shrink-0 text-main" aria-hidden="true" />
-								{{ orderTypeLabel(order) }}
-							</span>
 							<template #trailing>
 								<UBadge :color="statusColor(order)" variant="subtle" class="whitespace-nowrap">
 									{{ statusLabel(order) }}
@@ -71,6 +68,7 @@ import { formatCurrency, getOrderStatusColor, OrderItemStatus, OrderType } from 
 import { getOrderColumns } from '~/utils/table-columns';
 import { formatCustomerNameEmail } from '~/utils/format-customer-name-email';
 import { getOrderStatusOption } from '~/utils/options/order-status';
+import { getFulfillmentMethodDescriptions } from '~/utils/fulfillment';
 import type { TableRow } from '@nuxt/ui';
 import type { OrderHistory } from '~/utils/types/order-history';
 import type { Range } from '~/utils/interface';
@@ -115,10 +113,12 @@ const hasPreorder = (order: OrderHistory) => (order.items ?? []).some((item) => 
 
 const customerLabel = (order: OrderHistory) => formatCustomerNameEmail(order.customer?.name, order.customer?.email_address);
 
-const orderTypeLabel = (order: OrderHistory) =>
-	(order.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY
-		? t('components.orderDetail.orderTypeDelivery')
-		: t('components.orderDetail.orderTypePickup');
+const orderTypeLabel = (order: OrderHistory) => {
+	const isDelivery = (order.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY;
+	const label = isDelivery ? t('components.orderDetail.orderTypeDelivery') : t('components.orderDetail.orderTypePickup');
+	const descriptions = getFulfillmentMethodDescriptions(order.fulfillments ?? []);
+	return descriptions.length > 0 ? descriptions.join(', ') : label;
+};
 
 const orderTypeIcon = (order: OrderHistory) =>
 	(order.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY ? 'i-heroicons-truck' : 'i-heroicons-building-storefront';

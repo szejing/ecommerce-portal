@@ -25,6 +25,7 @@ export const usePaymentMethodStore = defineStore('paymentMethodStore', {
 		total_payment_methods: 0 as number,
 		filter: initialEmptyPaymentMethodFilter,
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		updating: false as boolean,
 		exporting: false as boolean,
 	}),
@@ -37,18 +38,15 @@ export const usePaymentMethodStore = defineStore('paymentMethodStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.payment_methods.length === this.total_payment_methods) {
-				return;
-			}
-
-			this.getPaymentMethods();
+			await this.getPaymentMethods();
 		},
 
 		async getPaymentMethods() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const { query, currency_code } = this.filter;
 
@@ -84,6 +82,7 @@ export const usePaymentMethodStore = defineStore('paymentMethodStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process payment method';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

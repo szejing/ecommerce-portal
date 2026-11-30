@@ -6,11 +6,13 @@
 
 		<div class="min-w-0 space-y-3 lg:space-y-6">
 			<ZAnalyticsReportMobileControls
+				:load-failed="Boolean(orderSummStore.orderItemListError)"
 				v-model:filters-open="filtersOpen"
 				v-model:selected-column-keys="selectedColumnKeys"
 				:filters="order_summ_item.filter"
 				:fields="['item_status']"
 				:page-size="order_summ_item.page_size"
+				:page="order_summ_item.current_page"
 				:column-options="columnOptions"
 				:loading="order_summ_item.loading"
 				:exporting="order_summ_item.exporting"
@@ -31,52 +33,55 @@
 				@export="exportToCsv"
 			/>
 
-			<UCard
-				v-if="groupedByDate.length === 0"
-				class="overflow-hidden"
-				:ui="{
-					header: 'bg-elevated/40 px-3 py-2 lg:px-6 lg:py-3',
-					body: 'p-0 sm:p-0',
-				}"
-			>
-				<ZAnalyticsReportTable role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')" :data="[]" :columns="visibleColumns" :column-options="columnOptions" :primary-keys="['prod_name', 'prod_variant_code', 'item_status', 'net_amt', 'total_qty']" :empty-title="t('pages.noOrderItemSummaryFound')" :loading="is_loading" :ui="orderItemTableUi" @edit-filters="filtersOpen = true">
-					<template #empty>
-						<div class="flex flex-col items-center justify-center py-12 gap-3">
-							<UIcon :name="ICONS.REPORT_ORDER" class="w-12 h-12 text-gray-400" />
-							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noOrderItemSummaryFound') }}</p>
-							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
-						</div>
+			<ZListingError v-if="orderSummStore.orderItemListError" :message="orderSummStore.orderItemListError" @retry="orderSummStore.getOrderItemSummary()" />
+			<template v-else>
+				<UCard
+					v-if="groupedByDate.length === 0"
+					class="overflow-hidden"
+					:ui="{
+						header: 'bg-elevated/40 px-3 py-2 lg:px-6 lg:py-3',
+						body: 'p-0 sm:p-0',
+					}"
+				>
+					<ZAnalyticsReportTable role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')" :data="[]" :columns="visibleColumns" :column-options="columnOptions" :primary-keys="['prod_name', 'prod_variant_code', 'item_status', 'net_amt', 'total_qty']" :empty-title="t('pages.noOrderItemSummaryFound')" :loading="is_loading" :ui="orderItemTableUi" @edit-filters="filtersOpen = true">
+						<template #empty>
+							<div class="flex flex-col items-center justify-center py-12 gap-3">
+								<UIcon :name="ICONS.REPORT_ORDER" class="w-12 h-12 text-gray-400" />
+								<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noOrderItemSummaryFound') }}</p>
+								<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+							</div>
+						</template>
+					</ZAnalyticsReportTable>
+				</UCard>
+
+				<UCard
+					v-for="group in groupedByDate"
+					:key="group.date"
+					class="overflow-hidden"
+					:ui="{
+						header: 'bg-elevated/40 px-3 py-2 lg:px-6 lg:py-3',
+						body: 'p-0 sm:p-0',
+					}"
+				>
+					<template #header>
+						<ZAnalyticsItemDateSummary
+							:date="group.date"
+							:primary-count="group.total_orders"
+							:primary-stat-label="t('table.totalOrders')"
+							:active-qty="group.active_qty"
+							:voided-qty="group.voided_qty"
+							:net-amt="group.net_amt"
+							:currency-code="group.currency_code"
+						/>
 					</template>
-				</ZAnalyticsReportTable>
-			</UCard>
 
-			<UCard
-				v-for="group in groupedByDate"
-				:key="group.date"
-				class="overflow-hidden"
-				:ui="{
-					header: 'bg-elevated/40 px-3 py-2 lg:px-6 lg:py-3',
-					body: 'p-0 sm:p-0',
-				}"
-			>
-				<template #header>
-					<ZAnalyticsItemDateSummary
-						:date="group.date"
-						:primary-count="group.total_orders"
-						:primary-stat-label="t('table.totalOrders')"
-						:active-qty="group.active_qty"
-						:voided-qty="group.voided_qty"
-						:net-amt="group.net_amt"
-						:currency-code="group.currency_code"
-					/>
-				</template>
+					<ZAnalyticsReportTable :data="group.items" :columns="visibleColumns" :column-options="columnOptions" :primary-keys="['prod_name', 'prod_variant_code', 'item_status', 'net_amt', 'total_qty']" :loading="is_loading" :ui="orderItemTableUi" />
+				</UCard>
 
-				<ZAnalyticsReportTable :data="group.items" :columns="visibleColumns" :column-options="columnOptions" :primary-keys="['prod_name', 'prod_variant_code', 'item_status', 'net_amt', 'total_qty']" :loading="is_loading" :ui="orderItemTableUi" />
-			</UCard>
-
-			<div v-if="data.length > 0" class="section-pagination">
-				<ZPagination :page="current_page" :items-per-page="order_summ_item.page_size" :total="order_summ_item.total_data" @update:page="updatePage" />
-			</div>
+				<div v-if="data.length > 0 || order_summ_item.current_page > 1" class="section-pagination">
+					<ZPagination :page="current_page" :items-per-page="order_summ_item.page_size" :total="order_summ_item.total_data" @update:page="updatePage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>

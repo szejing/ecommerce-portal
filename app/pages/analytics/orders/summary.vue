@@ -6,11 +6,13 @@
 
 		<div class="min-w-0 space-y-3 lg:space-y-6">
 			<ZAnalyticsReportMobileControls
+				:load-failed="Boolean(orderSummStore.listFailure?.message)"
 				v-model:filters-open="filtersOpen"
 				v-model:selected-column-keys="selectedColumnKeys"
 				:filters="order_summ.filter"
 				:fields="['status']"
 				:page-size="order_summ.page_size"
+				:page="order_summ.current_page"
 				:column-options="columnOptions"
 				:loading="order_summ.loading"
 				:exporting="order_summ.exporting"
@@ -31,33 +33,36 @@
 				@export="exportSummary"
 			/>
 
-			<UCard class="overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
-				<ZAnalyticsReportTable
-					role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')"
-					:data="rows"
-					:columns="visibleDailyColumns" :column-options="columnOptions" :primary-keys="['biz_date', 'status', 'net_amt', 'total_orders', 'total_qty']"
-					:empty-title="t('pages.noOrderSummaryFound')" :loading="loading" :ui="{
-						root: 'relative overflow-auto',
-						base: 'min-w-[980px]',
-						th: 'whitespace-nowrap',
-						td: 'whitespace-nowrap',
-						tfoot: 'bg-elevated/50 border-t border-default',
-					}"
-					@edit-filters="filtersOpen = true"
-				>
-					<template #empty>
-						<div class="flex flex-col items-center justify-center py-12 gap-3">
-							<UIcon :name="ICONS.REPORT_ORDER" class="w-12 h-12 text-gray-400" />
-							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noOrderSummaryFound') }}</p>
-							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
-						</div>
-					</template>
-				</ZAnalyticsReportTable>
-			</UCard>
+			<ZListingError v-if="orderSummStore.listFailure?.message" :message="orderSummStore.listFailure?.message" @retry="orderSummStore.refreshListing()" />
+			<template v-else>
+				<UCard class="overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
+					<ZAnalyticsReportTable
+						role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')"
+						:data="rows"
+						:columns="visibleDailyColumns" :column-options="columnOptions" :primary-keys="['biz_date', 'status', 'net_amt', 'total_orders', 'total_qty']"
+						:empty-title="t('pages.noOrderSummaryFound')" :loading="loading" :ui="{
+							root: 'relative overflow-auto',
+							base: 'min-w-[980px]',
+							th: 'whitespace-nowrap',
+							td: 'whitespace-nowrap',
+							tfoot: 'bg-elevated/50 border-t border-default',
+						}"
+						@edit-filters="filtersOpen = true"
+					>
+						<template #empty>
+							<div class="flex flex-col items-center justify-center py-12 gap-3">
+								<UIcon :name="ICONS.REPORT_ORDER" class="w-12 h-12 text-gray-400" />
+								<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noOrderSummaryFound') }}</p>
+								<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+							</div>
+						</template>
+					</ZAnalyticsReportTable>
+				</UCard>
 
-			<div v-if="data.length > 0" class="section-pagination">
-				<ZPagination :page="current_page" :items-per-page="order_summ.page_size" :total="order_summ.total_data" @update:page="orderSummStore.setPage" />
-			</div>
+				<div v-if="data.length > 0 || order_summ.current_page > 1" class="section-pagination">
+					<ZPagination :page="current_page" :items-per-page="order_summ.page_size" :total="order_summ.total_data" @update:page="orderSummStore.setPage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
@@ -75,13 +80,10 @@ const { t } = useI18n();
 useHead({ title: () => t('pages.orderSummaryTitle') });
 
 const orderSummStore = useSummOrderStore();
-const { order_summ, filters, listFailure } = storeToRefs(orderSummStore);
+const { order_summ, filters } = storeToRefs(orderSummStore);
 const { filtersOpen, applyMobileFilters, setMobilePageSize } = useAnalyticsReportControls(order_summ, orderSummStore.refreshListing);
 const loading = computed(() => order_summ.value.loading);
 
-watch(listFailure, (failure) => {
-	if (failure) failedNotification(failure.message);
-});
 
 onMounted(async () => {
 	orderSummStore.hydrateFromQuery(route.query);

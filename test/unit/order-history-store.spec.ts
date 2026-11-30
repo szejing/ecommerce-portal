@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { OrderResendEmailAction, OrderStatus } from 'yeppi-common';
+import { OrderResendEmailAction, OrderStatus, OrderType } from 'yeppi-common';
 import { ORDER_HISTORY_FILTER_DEBOUNCE_MS, useOrderStore } from '../../app/stores/Order/Order';
 import { ORDERS_SELECTED_STATUSES_STORAGE_KEY } from '../../app/utils/orders-selected-statuses-storage';
 import type { OrderHistory } from '../../app/utils/types/order-history';
@@ -127,6 +127,29 @@ describe('useOrderStore', () => {
 		await vi.runAllTicks();
 		expect(getOrders.mock.calls.at(-1)?.[0].$filter).toContain(`status eq '${OrderStatus.PROCESSING}'`);
 		expect(store.filters.search).toBe('');
+	});
+
+	it('filters the listing by order type and clears it with the other filters', async () => {
+		const store = useOrderStore();
+		store.setOrderType(OrderType.DELIVERY);
+		await vi.waitFor(() => expect(getOrders.mock.calls.at(-1)?.[0].$filter).toContain(`order_type eq '${OrderType.DELIVERY}'`));
+		expect(store.filters.orderType).toBe(OrderType.DELIVERY);
+
+		await store.loadDashboard({
+			range: { start: new Date('2026-07-01'), end: new Date('2026-07-18') },
+			hideCompleted: false,
+		});
+		expect(getOrders.mock.calls.at(-1)?.[0].$filter).not.toContain('order_type');
+		expect(store.filters.orderType).toBe(OrderType.DELIVERY);
+
+		store.hydrateFromQuery({ order_type: OrderType.PICKUP });
+		await store.refreshListing();
+		expect(store.filters.orderType).toBe(OrderType.PICKUP);
+		expect(getOrders.mock.calls.at(-1)?.[0].$filter).toContain(`order_type eq '${OrderType.PICKUP}'`);
+
+		await store.clearFilters();
+		expect(store.filters.orderType).toBeUndefined();
+		expect(getOrders.mock.calls.at(-1)?.[0].$filter).not.toContain('order_type');
 	});
 
 	it('lets URL status win over stored statuses and persists the result', async () => {

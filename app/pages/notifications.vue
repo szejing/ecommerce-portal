@@ -6,12 +6,21 @@
 					<p class="notifications-kicker">{{ t('notifications.actionCenter') }}</p>
 					<h1>{{ t('notifications.allTitle') }}</h1>
 				</div>
-				<UButton color="neutral" variant="soft" :icon="ICONS.REFRESH" :loading="loading" class="min-h-11 self-start" @click="loadNotifications">
+				<UButton color="neutral" variant="soft" :icon="ICONS.REFRESH" :loading="loading" class="min-h-11 self-start" @click="loadNotifications()">
 					{{ t('common.refresh') }}
 				</UButton>
 			</div>
 
-			<template v-if="loading">
+			<ZListingActions
+				:summary="loading ? t('common.loading') : !allListError ? t('pages.showingToOf', { ...resultRange, total: all_total_count }) : undefined"
+				:page-size="all_filter.page_size"
+				:page-size-options="pageSizeOptions"
+				:loading="loading"
+				@update:page-size="setPageSize"
+			/>
+			<ZListingError v-if="allListError" :message="allListError" @retry="loadNotifications(all_filter.current_page)" />
+
+			<template v-else-if="loading">
 				<div class="space-y-2" role="status">
 					<span class="sr-only">{{ t('common.loading') }}</span>
 					<USkeleton v-for="i in 5" :key="i" class="h-16 w-full" />
@@ -45,6 +54,7 @@
 									<span class="min-w-0 flex-1 wrap-anywhere">
 										<span v-if="row.ref_no !== '-'" class="block text-sm font-semibold text-highlighted"># {{ row.ref_no }}</span>
 										<span class="block text-sm">{{ row.descriptionPrefix ?? row.description }}</span>
+									<span v-if="!row.isRead" class="sr-only">{{ t('notifications.unread') }}</span>
 										<span class="mt-1 flex flex-wrap items-center gap-1">
 											<UBadge v-if="row.statusBadge" :color="row.statusBadge.color" variant="subtle" size="sm">
 												{{ row.statusBadge.label }}
@@ -103,23 +113,26 @@
 						</UCard>
 					</section>
 
-					<div ref="loadMoreSentinel" class="notifications-load-more">
-						<div v-if="loadingMore" class="flex justify-center py-4">
-							<UIcon :name="ICONS.REFRESH" class="size-5 animate-spin text-neutral-400" />
-						</div>
-					</div>
 				</div>
+				<ZPagination
+					v-if="all_total_count || all_filter.current_page > 1"
+					:page="all_filter.current_page"
+					:items-per-page="all_filter.page_size"
+					:total="all_total_count"
+					:disabled="loading"
+					@update:page="loadNotifications"
+				/>
 			</template>
 		</div>
 	</ZPagePanel>
 </template>
 
 <script setup lang="ts">
-import { useInfiniteScroll } from '@vueuse/core';
 import type { Row, TableMeta } from '@tanstack/vue-table';
 import type { TableRow } from '@nuxt/ui';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import { NotificationType } from 'yeppi-common';
+import { listingRange } from '~/utils/listing-range';
 import { ICONS } from '~/utils/icons';
 import { getNotificationDisplayDescription, getNotificationDisplayReferenceId, toNotificationPlainText } from '~/utils/notification-display';
 import { getOrderStatusColor, getPaymentStatusColor } from '~/utils/options';
@@ -130,10 +143,11 @@ const { t } = useI18n();
 const notificationStore = useNotificationStore();
 const { openInAppNotification, rowSelectLocked } = useInAppNotificationModal();
 const { formatDateTime } = useNotificationItemDisplay();
-const { loading, loadingMore, hasMoreAllNotifications } = storeToRefs(notificationStore);
+const { loading, all_filter, all_total_count, allListError } = storeToRefs(notificationStore);
 
 const initialize = ref(true);
-const loadMoreSentinel = useTemplateRef<HTMLElement>('loadMoreSentinel');
+const resultRange = computed(() => listingRange(all_filter.value.current_page, all_filter.value.page_size, all_total_count.value));
+const pageSizeOptions = [20, 30, 50];
 
 const notificationColumns = computed(() => getNotificationColumns(t));
 
@@ -144,13 +158,12 @@ const notificationTableMeta = computed<TableMeta<NotificationDisplayRow>>(() => 
 	},
 }));
 
-const loadNotifications = async () => {
-	await notificationStore.getNotifications({ includeRead: true });
-};
+const loadNotifications = (page = 1) => notificationStore.getNotifications({ includeRead: true, page });
 
-const loadMoreNotifications = async () => {
-	await notificationStore.loadMoreAllNotifications();
-};
+function setPageSize(size: number) {
+	all_filter.value.page_size = size;
+	void loadNotifications();
+}
 
 const flatNotifications = computed<NotificationEntry[]>(() =>
 	notificationStore.all_notifications
@@ -302,16 +315,6 @@ const formatDateGroupLabel = (key: string) => {
 useHead({ title: () => t('notifications.allTitle') });
 
 onMounted(async () => {
-	useInfiniteScroll(
-		loadMoreSentinel,
-		() => {
-			void loadMoreNotifications();
-		},
-		{
-			distance: 240,
-			canLoadMore: () => !loading.value && !loadingMore.value && hasMoreAllNotifications.value,
-		},
-	);
 
 	initialize.value = true;
 	try {
@@ -465,10 +468,6 @@ onMounted(async () => {
 .notifications-table :deep(.notifications-row--read .notifications-row__time),
 .notifications-table :deep(.notifications-row--read .notifications-row__icon) {
 	color: var(--ui-text-muted);
-}
-
-.notifications-load-more {
-	min-height: 1px;
 }
 
 @media (max-width: 640px) {

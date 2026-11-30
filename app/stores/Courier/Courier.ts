@@ -31,6 +31,7 @@ const initialEmptyNewCourier: CourierFormFields = {
 export const useCourierStore = defineStore('courierStore', {
 	state: () => ({
 		loading: false,
+		listError: undefined as string | undefined,
 		adding: false,
 		updating: false,
 		removing: false,
@@ -96,6 +97,7 @@ export const useCourierStore = defineStore('courierStore', {
 			const { $api } = useNuxtApp();
 			this.loading = true;
 
+			this.listError = undefined;
 			try {
 				const response = await $api.courier.getMany(this.buildQuery(query));
 				const data = response.data ?? response.value ?? [];
@@ -104,6 +106,7 @@ export const useCourierStore = defineStore('courierStore', {
 				return this.couriers;
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load couriers';
+				this.listError = message;
 				failedNotification(message);
 				throw err;
 			} finally {

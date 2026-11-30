@@ -5,8 +5,7 @@
 			<UButton
 				to="/marketing/discounts/create"
 				color="success"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('common.addDiscount')"
+				:label="t('common.addDiscount')"
 				class="min-h-11 min-w-11 justify-center lg:hidden"
 			/>
 		</template>
@@ -18,77 +17,79 @@
 			<ZTableToolbar
 				v-model="filter.page_size"
 				v-model:selected-column-keys="selectedColumnKeys"
-				class="hidden lg:flex"
 				:page-size-options="options_page_size"
-				:export-enabled="true"
-				:exporting="exporting"
+				:loading="loading"
+				:page="filter.current_page"
+				:total="discountStore.listError ? undefined : total_discounts"
 				:column-options="columnOptions"
 				@update:model-value="discountStore.updatePageSize"
-				@export="exportDiscounts"
 			/>
 
-			<template v-if="initialize">
-				<div class="rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
-					<div class="grid grid-cols-[1fr_auto] gap-4 p-4">
-						<USkeleton class="h-4 w-24" />
-						<USkeleton class="h-4 w-16" />
+			<ZListingError v-if="discountStore.listError" :message="discountStore.listError" @retry="discountStore.getDiscounts()" />
+			<template v-else>
+				<template v-if="initialize">
+					<div class="rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
+						<div class="grid grid-cols-[1fr_auto] gap-4 p-4">
+							<USkeleton class="h-4 w-24" />
+							<USkeleton class="h-4 w-16" />
+						</div>
+						<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_auto] gap-4 p-4 items-center">
+							<USkeleton class="h-4 w-40" />
+							<USkeleton class="h-4 w-12" />
+						</div>
 					</div>
-					<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_auto] gap-4 p-4 items-center">
-						<USkeleton class="h-4 w-40" />
-						<USkeleton class="h-4 w-12" />
-					</div>
+				</template>
+				<section v-else ref="mobileList" class="lg:hidden" :aria-label="t('nav.discounts')" :aria-busy="loading">
+					<ZLoading v-if="loading" />
+					<UEmpty
+						v-else-if="!discounts.length"
+						:icon="ICONS.ADDITIONAL"
+						:title="t(filter.query || filter.status ? 'portalMobile.noMatches' : 'pages.noDiscountsFound')"
+						:description="filter.query || filter.status ? t('pages.tryAdjustingFilters') : undefined"
+					/>
+					<ul v-else class="divide-y divide-default border-y border-default">
+						<li v-for="discount in discounts" :key="discount.code">
+							<ZRecordLink :to="recordPath(discount.code)">
+								<span class="block text-sm font-semibold text-highlighted">{{ discount.code }}</span>
+								<span v-if="discount.description" class="block text-xs text-muted">{{ discount.description }}</span>
+								<template #trailing>
+									<span class="text-sm font-medium tabular-nums">
+										{{ discount.disc_type === DiscountType.FREE_SHIPPING ? t('components.discountForm.discTypeOptionFreeShipping') : formatDiscountDiscValue(discount.disc_type, discount.disc_value) }}
+									</span>
+									<UBadge :color="discount.is_disabled ? 'neutral' : 'success'" variant="subtle" size="sm">
+										{{ t(discount.is_disabled ? 'common.inactive' : 'common.active') }}
+									</UBadge>
+								</template>
+							</ZRecordLink>
+						</li>
+					</ul>
+				</section>
+
+				<UCard v-if="!initialize" class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0' }">
+					<UTable :data="discounts" :columns="visibleColumns" :loading="loading" @select="selectDiscount">
+						<template #empty>
+							<div class="flex flex-col items-center justify-center py-12 gap-3">
+								<UIcon :name="ICONS.ADDITIONAL" class="w-12 h-12 text-gray-400" />
+								<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noDiscountsFound') }}</p>
+								<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+							</div>
+						</template>
+					</UTable>
+				</UCard>
+
+				<!-- Pagination -->
+				<div v-if="!initialize && (discounts.length > 0 || loading || filter.current_page > 1)" class="section-pagination flex-wrap items-center gap-2">
+					<USelect
+						:model-value="filter.page_size"
+						:items="options_page_size"
+						:aria-label="t('catalogMobile.rowsPerPage')"
+						:disabled="loading"
+						class="min-h-11 lg:hidden"
+						@update:model-value="discountStore.updatePageSize"
+					/>
+					<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_discounts" :disabled="loading" @update:page="updatePage" />
 				</div>
 			</template>
-			<section v-else ref="mobileList" class="lg:hidden" :aria-label="t('nav.discounts')" :aria-busy="loading">
-				<ZLoading v-if="loading" />
-				<UEmpty
-					v-else-if="!discounts.length"
-					:icon="ICONS.ADDITIONAL"
-					:title="t('pages.noDiscountsFound')"
-					:description="t('pages.tryAdjustingFilters')"
-				/>
-				<ul v-else class="divide-y divide-default border-y border-default">
-					<li v-for="discount in discounts" :key="discount.code">
-						<ZRecordLink :to="recordPath(discount.code)">
-							<span class="block text-sm font-semibold text-highlighted">{{ discount.code }}</span>
-							<span v-if="discount.description" class="block text-xs text-muted">{{ discount.description }}</span>
-							<template #trailing>
-								<span class="text-sm font-medium tabular-nums">
-									{{ discount.disc_type === DiscountType.FREE_SHIPPING ? t('components.discountForm.discTypeOptionFreeShipping') : formatDiscountDiscValue(discount.disc_type, discount.disc_value) }}
-								</span>
-								<UBadge :color="discount.is_disabled ? 'neutral' : 'success'" variant="subtle" size="sm">
-									{{ t(discount.is_disabled ? 'common.inactive' : 'common.active') }}
-								</UBadge>
-							</template>
-						</ZRecordLink>
-					</li>
-				</ul>
-			</section>
-
-			<UCard v-if="!initialize" class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0' }">
-				<UTable :data="discounts" :columns="visibleColumns" :loading="loading" @select="selectDiscount">
-					<template #empty>
-						<div class="flex flex-col items-center justify-center py-12 gap-3">
-							<UIcon :name="ICONS.ADDITIONAL" class="w-12 h-12 text-gray-400" />
-							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noDiscountsFound') }}</p>
-							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
-						</div>
-					</template>
-				</UTable>
-			</UCard>
-
-			<!-- Pagination -->
-			<div v-if="!initialize && (discounts.length > 0 || loading || filter.current_page > 1)" class="section-pagination flex-wrap items-center gap-2">
-				<USelect
-					:model-value="filter.page_size"
-					:items="options_page_size"
-					:aria-label="t('catalogMobile.rowsPerPage')"
-					:disabled="loading"
-					class="min-h-11 lg:hidden"
-					@update:model-value="discountStore.updatePageSize"
-				/>
-				<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_discounts" :disabled="loading" @update:page="updatePage" />
-			</div>
 		</div>
 	</ZPagePanel>
 </template>
@@ -118,7 +119,7 @@ const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(discount
 useHead({ title: () => t('pages.discountsTitle') });
 
 const discountStore = useDiscountStore();
-const { loading, discounts, filter, total_discounts, exporting } = storeToRefs(discountStore);
+const { loading, discounts, filter, total_discounts } = storeToRefs(discountStore);
 const initialize = ref(true);
 const router = useRouter();
 const mobileList = useTemplateRef<HTMLElement>('mobileList');
@@ -149,9 +150,6 @@ const updatePage = async (page: number) => {
 	await discountStore.updatePage(page);
 };
 
-const exportDiscounts = async () => {
-	// await discountStore.exportDiscounts();
-};
 </script>
 
 <style scoped></style>

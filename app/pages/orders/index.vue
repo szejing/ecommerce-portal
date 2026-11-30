@@ -2,13 +2,7 @@
 	<ZPagePanel id="orders" inline-mobile-actions :title="t('nav.orders')">
 		<template #navbar-right>
 			<ZCreateButton class="hidden lg:flex" to="/orders/create" :label="t('pages.newSale')" color="success" />
-			<UButton
-				to="/orders/create"
-				color="success"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('pages.newSale')"
-				class="min-h-11 min-w-11 justify-center lg:hidden"
-			/>
+			<UButton to="/orders/create" color="success" :label="t('pages.newSale')" class="min-h-11 min-w-11 justify-center lg:hidden" />
 		</template>
 		<template #toolbar>
 			<ZSectionFilterOrders />
@@ -27,17 +21,19 @@
 				@export="exportOrders"
 			/>
 
-			<UButton
-				:label="t('common.export')"
-				:loading="exporting"
-				variant="ghost"
-				color="neutral"
-				icon="i-heroicons-arrow-down-tray"
-				class="min-h-11 lg:hidden"
-				@click="exportOrders"
+			<ZListingActions
+				export-enabled
+				:summary="!listFailure && total ? t('pages.showingToOf', { ...pageRange, total }) : undefined"
+				:page-size="pageSize"
+				:loading="initialize || loading"
+				:exporting="exporting"
+				@export="exportOrders"
+				@update:page-size="orderStore.setPageSize"
 			/>
 
-			<template v-if="initialize || loading">
+			<ZListingError v-if="listFailure" :message="listFailure.message" @retry="orderStore.refreshListing" />
+
+			<template v-else-if="initialize || loading">
 				<div class="rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
 					<div class="grid grid-cols-4 gap-4 p-4">
 						<USkeleton v-for="i in 4" :key="i" class="h-4 flex-1 min-w-0" />
@@ -49,11 +45,19 @@
 			</template>
 
 			<section v-else ref="mobileContent" class="lg:hidden" :aria-label="t('nav.orders')">
-				<UEmpty v-if="!orders.length" icon="i-heroicons-shopping-cart" :title="t('pages.noOrdersFound')" :description="t('pages.tryAdjustingFilters')" />
+				<UEmpty
+					v-if="!orders.length"
+					icon="i-heroicons-shopping-cart"
+					:title="t(hasListingFilters ? 'portalMobile.noMatches' : 'pages.noOrdersFound')"
+					:description="hasListingFilters ? t('pages.tryAdjustingFilters') : undefined"
+				/>
 				<ul v-else class="divide-y divide-default border-y border-default">
 					<li v-for="order in orders" :key="`${order.type}:${order.order_no}`">
 						<ZRecordLink :to="orderPath(order)">
-							<span class="block text-sm font-semibold text-highlighted">#{{ order.order_no }}</span>
+							<span class="flex items-center gap-1.5">
+								<UIcon :name="orderTypeIcon(order)" class="size-5 shrink-0 text-main" :aria-label="orderTypeLabel(order)" />
+								<span class="text-sm font-semibold text-highlighted">#{{ order.order_no }}</span>
+							</span>
 							<span v-if="order.customer?.name || order.customer?.email_address" class="block text-sm text-muted">
 								{{ formatCustomerNameEmail(order.customer?.name, order.customer?.email_address) }}
 							</span>
@@ -72,7 +76,7 @@
 			</section>
 
 			<!-- Orders Table -->
-			<UCard class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0' }">
+			<UCard v-if="!listFailure" class="hidden lg:block" :ui="{ body: 'p-0 sm:p-0' }">
 				<UTable
 					v-if="!initialize && !loading"
 					v-model:sorting="sorting"
@@ -93,11 +97,11 @@
 
 			<!-- Pagination -->
 			<div
-				v-if="!initialize && !loading && (orders.length > 0 || page > 1)"
+				v-if="!initialize && !loading && !listFailure && (orders.length > 0 || page > 1)"
 				class="flex items-center justify-between border-t border-gray-200 dark:border-gray-700 px-4 py-3"
 			>
 				<div class="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-					<div v-if="orders.length" class="text-sm text-gray-700 dark:text-gray-300">
+					<div v-if="orders.length" class="hidden lg:block text-sm text-gray-700 dark:text-gray-300">
 						{{
 							t('pages.showingToOf', {
 								from: (page - 1) * pageSize + 1,
@@ -114,9 +118,11 @@
 </template>
 
 <script lang="ts" setup>
-import { formatCurrency, getOrderStatusColor } from 'yeppi-common';
-import { options_page_size, getOrderStatusOption } from '~/utils/options';
+import { formatCurrency, getOrderStatusColor, OrderType } from 'yeppi-common';
+import { listingRange } from '~/utils/listing-range';
+import { options_page_size, getOrderStatusOption, isAllOrderStatusesSelected } from '~/utils/options';
 import { formatCustomerNameEmail } from '~/utils/format-customer-name-email';
+import { getFulfillmentMethodDescriptions } from '~/utils/fulfillment';
 import { getOrderColumns } from '~/utils/table-columns';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
 import type { TableRow } from '@nuxt/ui';
@@ -133,7 +139,6 @@ const route = useRoute();
 const ORDER_COLUMN_LABELS = {
 	index: 'table.no',
 	order_no: 'table.orderNo',
-	order_type: 'table.type',
 	customer: 'table.customer',
 	status: 'table.status',
 	gross_amt: 'table.grossAmt',
@@ -151,6 +156,11 @@ useHead({ title: () => t('pages.ordersTitle') });
 
 const orderStore = useOrderStore();
 const { orders, loading, exporting, page, pageSize, total, listFailure } = storeToRefs(orderStore);
+const hasListingFilters = computed(() => {
+	const { search, orderType, statuses, paymentStatus, paymentMethod } = orderStore.filters;
+	return Boolean(search || orderType || paymentStatus || paymentMethod || !isAllOrderStatusesSelected(statuses));
+});
+const pageRange = computed(() => listingRange(page.value, pageSize.value, total.value));
 const overlay = useOverlay();
 const loadingModal = overlay.create(ZModalLoading, {
 	props: { key: 'orders-export-loading' },
@@ -168,17 +178,11 @@ watch(orders, () => {
 	sorting.value = [];
 });
 
-watch(listFailure, (failure) => {
-	if (failure) failedNotification(failure.message);
-});
-
 const initialize = ref(true);
 
 const mobileContent = useTemplateRef('mobileContent');
-const restoreMobileScroll = useMobileListScroll(
-	'orders-listing-mobile-scroll',
-	mobileContent,
-	path => orders.value.some(order => orderPath(order).split('?')[0] === path),
+const restoreMobileScroll = useMobileListScroll('orders-listing-mobile-scroll', mobileContent, (path) =>
+	orders.value.some((order) => orderPath(order).split('?')[0] === path),
 );
 
 onMounted(async () => {
@@ -214,6 +218,16 @@ const exportOrders = () => {
 };
 
 const orderPath = (order: OrderHistory) => `/orders/${encodeURIComponent(order.order_no)}?type=${order.type}`;
+
+const orderTypeLabel = (order: OrderHistory) => {
+	const isDelivery = (order.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY;
+	const label = isDelivery ? t('components.orderDetail.orderTypeDelivery') : t('components.orderDetail.orderTypePickup');
+	const descriptions = getFulfillmentMethodDescriptions(order.fulfillments ?? []);
+	return descriptions.length > 0 ? descriptions.join(', ') : label;
+};
+
+const orderTypeIcon = (order: OrderHistory) =>
+	(order.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY ? 'i-heroicons-truck' : 'i-heroicons-building-storefront';
 
 const selectOrder = async (e: Event, row: TableRow<OrderHistory>) => {
 	const order = row.original;

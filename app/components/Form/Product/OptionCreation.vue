@@ -1,9 +1,9 @@
 <template>
-	<UForm :schema="CreateProductOptionValidation" :state="new_prod_option" class="space-y-4" @submit="onSubmit">
+	<UForm :schema="CreateProductOptionValidation" :state="formState" class="space-y-4" @submit="onSubmit">
 		<h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('components.productForm.generalInformation') }}</h3>
 		<p class="text-sm text-neutral-400">{{ t('components.productForm.optionGeneralDesc') }}</p>
 		<!-- *********************** General Info *********************** -->
-		<ZInputOptionGeneralInfo v-model:name="new_prod_option.name" v-model:values="new_prod_option.options" />
+		<ZInputOptionGeneralInfo v-model:name="new_prod_variation.name" v-model:values="new_prod_variation.options" />
 		<!-- *********************** General Info *********************** -->
 
 		<div class="flex-center text-center mt-3">
@@ -23,8 +23,9 @@ const { t } = useI18n();
 
 type Schema = z.output<typeof CreateProductOptionValidation>;
 
-const optionStore = useProductOptionStore();
-const { adding, new_prod_option } = storeToRefs(optionStore);
+const optionStore = useProductVariationStore();
+const { adding, new_prod_variation } = storeToRefs(optionStore);
+const formState = computed(() => ({ name: new_prod_variation.value.name, values: new_prod_variation.value.options ?? [] }));
 
 onMounted(() => {
 	optionStore.resetProdVariation();

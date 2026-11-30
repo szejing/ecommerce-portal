@@ -6,7 +6,7 @@
 				<ZFilterSearchInput v-model="filter.query" :placeholder="t('components.filter.searchReasons')" @input="debouncedSearch" @search="search" @clear="clearFilter('query')" />
 			</div>
 
-			<div class="flex min-w-0 flex-1 flex-col gap-1 lg:w-44 lg:flex-none lg:gap-1.5">
+			<div class="hidden lg:flex min-w-0 flex-1 flex-col gap-1 lg:w-44 lg:flex-none lg:gap-1.5">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('table.reasonType') }}</label>
 				<USelect
 					:aria-label="t('table.reasonType')"
@@ -21,7 +21,7 @@
 				/>
 			</div>
 
-			<div class="flex min-w-0 flex-1 flex-col gap-1 lg:w-44 lg:flex-none lg:gap-1.5">
+			<div class="hidden lg:flex min-w-0 flex-1 flex-col gap-1 lg:w-44 lg:flex-none lg:gap-1.5">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('components.filter.status') }}</label>
 				<USelect
 					:aria-label="t('components.filter.status')"
@@ -34,6 +34,17 @@
 					:ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform' }"
 					@update:model-value="onStatusChange"
 				/>
+			</div>
+
+			<div class="lg:hidden">
+				<ZListingFilterDrawer v-model:open="mobileFiltersOpen" :count="Number(Boolean(filter.type)) + Number(Boolean(filter.status))" :loading="is_loading" @clear="resetDraft" @apply="applyMobileFilters">
+					<UFormField :label="t('table.reasonType')">
+						<USelect v-model="draftType" :items="typeItems" class="min-h-11 w-full" />
+					</UFormField>
+					<UFormField :label="t('components.filter.status')">
+						<USelect v-model="draftStatus" :items="statusItems" class="min-h-11 w-full" />
+					</UFormField>
+				</ZListingFilterDrawer>
 			</div>
 
 			<div class="hidden shrink-0 items-end gap-2 lg:flex">
@@ -161,6 +172,28 @@ const clearFilter = async (filterKey: string) => {
 	filter.value.current_page = 1;
 	await reasonStore.getReasons();
 };
+
+const mobileFiltersOpen = ref(false);
+const draftType = ref<string>(TYPE_FILTER_ALL);
+const draftStatus = ref<string>(STATUS_FILTER_ALL);
+
+watch(mobileFiltersOpen, (open) => {
+	if (!open) return;
+	draftType.value = typeSelectValue.value;
+	draftStatus.value = statusSelectValue.value;
+});
+
+function resetDraft() {
+	draftType.value = TYPE_FILTER_ALL;
+	draftStatus.value = STATUS_FILTER_ALL;
+}
+
+function applyMobileFilters() {
+	filter.value.status = draftStatus.value === 'active' || draftStatus.value === 'inactive' ? draftStatus.value : undefined;
+	filter.value.type = Object.values(ReasonType).find(type => type === draftType.value);
+	mobileFiltersOpen.value = false;
+	void search();
+}
 
 onUnmounted(() => {
 	if (searchTimeout.value) {

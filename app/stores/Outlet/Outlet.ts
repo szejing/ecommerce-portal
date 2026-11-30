@@ -36,6 +36,7 @@ const initialEmptyOutletFilter: OutletFilter = {
 export const useOutletStore = defineStore('outletStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		removing: false as boolean,
@@ -59,18 +60,15 @@ export const useOutletStore = defineStore('outletStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.outlets.length === this.total_outlets) {
-				return;
-			}
-
-			this.getOutlets();
+			await this.getOutlets();
 		},
 
 		async getOutlets() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -92,6 +90,7 @@ export const useOutletStore = defineStore('outletStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process outlet';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

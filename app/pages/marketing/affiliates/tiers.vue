@@ -26,7 +26,8 @@
 				<template #header>
 					<h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">{{ t('affiliate.tiers') }}</h2>
 				</template>
-				<div v-if="loading" class="space-y-2">
+				<ZListingError v-if="affiliateStore.tiersError" :message="affiliateStore.tiersError" @retry="affiliateStore.getTiers()" />
+				<div v-else-if="loading" class="space-y-2">
 					<USkeleton v-for="i in 3" :key="i" class="h-10 w-full" />
 				</div>
 				<div v-else-if="tiers.length === 0" class="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">

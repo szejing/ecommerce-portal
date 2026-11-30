@@ -90,6 +90,24 @@ describe('useNotificationStore all-notifications pagination', () => {
 		expect(store.hasMoreAllNotifications).toBe(true);
 	});
 
+	it('loads a numbered inbox page and replaces the previous records', async () => {
+		getMany.mockResolvedValueOnce({
+			data: [createNotification('n-41')],
+			'@odata.count': 41,
+			total_count: 1,
+			handled_scenarios: [],
+		});
+		const { useNotificationStore } = await import('../../app/stores/Notification/Notification');
+		const store = useNotificationStore();
+		store.all_notifications = [createNotification('n-1')];
+
+		await store.getNotifications({ includeRead: true, page: 3 });
+
+		expect(getMany).toHaveBeenCalledWith(expect.objectContaining({ $top: 20, $skip: 40 }));
+		expect(store.all_filter.current_page).toBe(3);
+		expect(store.all_notifications.map(notification => notification.items[0]?.id)).toEqual(['n-41']);
+	});
+
 	it('loads older notifications when scrolling triggers load more', async () => {
 		getMany
 			.mockResolvedValueOnce({

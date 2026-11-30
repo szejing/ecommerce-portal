@@ -33,15 +33,12 @@
 			/>
 
 			<section class="rounded-lg border border-default bg-default p-3 lg:p-4" :aria-label="t('shipmentArrangement.filters.title')">
-				<div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[minmax(16rem,1.4fr)_minmax(12rem,0.8fr)_auto_auto] xl:items-end">
+				<div class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 lg:grid-cols-2 xl:grid-cols-[minmax(16rem,1.4fr)_minmax(12rem,0.8fr)_auto_auto] xl:items-end">
 					<label class="min-w-0 space-y-1.5 text-sm font-medium text-default">
 						<span class="max-lg:sr-only">{{ t('shipmentArrangement.filters.searchLabel') }}</span>
 						<UInput :model-value="store.filters.search" inputmode="search" :aria-label="t('shipmentArrangement.filters.searchLabel')" :ui="{ base: 'max-lg:min-h-11 max-lg:text-base' }" icon="i-lucide-search" :placeholder="t('shipmentArrangement.filters.search')" @update:model-value="store.setSearch" />
 					</label>
-					<details :open="desktop" class="max-lg:space-y-2 lg:contents">
-						<summary class="min-h-11 cursor-pointer py-3 text-sm font-medium text-primary lg:hidden">
-							{{ t('shipmentArrangement.filters.title') }}
-						</summary>
+					<div class="hidden lg:contents">
 						<label class="min-w-0 space-y-1.5 text-sm font-medium text-default">
 							<span>{{ t('shipmentArrangement.filters.shippingMethodLabel') }}</span>
 							<USelectMenu
@@ -71,16 +68,32 @@
 								@click="store.clearFilters"
 							/>
 						</div>
-					</details>
+					</div>
+					<div class="lg:hidden">
+						<ZListingFilterDrawer v-model:open="filtersOpen" :count="filterCount" :loading="store.loading" @clear="resetDraft" @apply="applyFilters">
+							<UFormField :label="t('shipmentArrangement.filters.shippingMethodLabel')">
+								<USelectMenu
+									v-model="draftFilters.shippingMethodId"
+									:items="shippingMethodOptions"
+									value-key="value"
+									:placeholder="t('shipmentArrangement.filters.shippingMethod')"
+									class="min-h-11 w-full"
+								/>
+							</UFormField>
+							<UFormField :label="t('shipmentArrangement.filters.orderDate')">
+								<ZDateRange v-model="draftFilters.dateRange" hide-presets />
+							</UFormField>
+						</ZListingFilterDrawer>
+					</div>
 				</div>
 				<input ref="fileInput" class="hidden" type="file" accept=".xlsx,.numbers" @change="onFileSelected" />
 			</section>
 
-			<section class="min-w-0 rounded-lg border border-default bg-default" :aria-label="t('shipmentArrangement.table.title')">
+			<section v-if="!store.listFailure" class="min-w-0 rounded-lg border border-default bg-default" :aria-label="t('shipmentArrangement.table.title')">
 				<div class="flex flex-col gap-3 border-b border-default p-3 sm:flex-row lg:p-4 sm:items-center sm:justify-between">
 					<div>
 						<h2 class="text-base font-semibold text-default">{{ t('shipmentArrangement.table.pendingTitle') }}</h2>
-						<p class="text-sm text-muted">{{ t('shipmentArrangement.table.pendingCount', { count: store.total }) }}</p>
+						<p class="hidden text-sm text-muted lg:block">{{ t('shipmentArrangement.table.pendingCount', { count: store.total }) }}</p>
 					</div>
 					<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
 						<div v-if="isEasyParcelConnected" class="grid gap-2 sm:flex sm:flex-wrap">
@@ -114,7 +127,9 @@
 							:model-value="store.pageSize"
 							class="w-full sm:w-auto"
 							:page-size-options="options_page_size"
-							:export-enabled="false"
+							:loading="store.loading"
+							:page="store.page"
+							:total="store.total"
 							:column-options="columnOptions"
 							@update:model-value="store.setPageSize"
 						/>
@@ -187,7 +202,7 @@
 					v-if="!store.loading && (store.rows.length > 0 || store.page > 1)"
 					class="flex flex-col gap-3 border-t border-default px-4 py-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between"
 				>
-					<span v-if="store.rows.length">{{ t('shipmentArrangement.table.showing', { from: store.firstVisibleRow, to: store.lastVisibleRow, total: store.total }) }}</span>
+					<span v-if="store.rows.length" class="hidden lg:inline">{{ t('shipmentArrangement.table.showing', { from: store.firstVisibleRow, to: store.lastVisibleRow, total: store.total }) }}</span>
 					<ZPagination :page="store.page" :items-per-page="store.pageSize" :total="store.total" show-first show-last size="sm" @update:page="store.setPage" />
 				</div>
 			</section>
@@ -234,6 +249,7 @@ import { getShipmentArrangementColumns } from '~/utils/table-columns';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
 import { failedNotification, successNotification } from '~/stores/AppUi/AppUi';
 import type { CourierBookingTarget } from '~/utils/types/courier-booking';
+import type { ShipmentArrangementFilters } from '~/stores/ShipmentArrangement/ShipmentArrangement';
 import type { ShipmentArrangementListRow } from '~/utils/types/shipment-arrangement';
 
 const SHIPMENT_ARRANGEMENT_COLUMN_LABELS = {
@@ -249,6 +265,22 @@ const store = useShipmentArrangementStore();
 const { isConnected: isEasyParcelConnected } = useEasyParcelConnection();
 const { t } = useI18n();
 const fileInput = ref<HTMLInputElement>();
+const filtersOpen = ref(false);
+const draftFilters = ref<Omit<ShipmentArrangementFilters, 'search'>>({ shippingMethodId: undefined, dateRange: { start: undefined, end: undefined } });
+const filterCount = computed(() => Number(Boolean(store.filters.shippingMethodId)) + Number(Boolean(store.filters.dateRange.start || store.filters.dateRange.end)));
+watch(filtersOpen, (open) => {
+	if (open) {
+		draftFilters.value = { shippingMethodId: store.filters.shippingMethodId, dateRange: { ...store.filters.dateRange } };
+	}
+});
+function resetDraft() {
+	draftFilters.value = { shippingMethodId: undefined, dateRange: { start: undefined, end: undefined } };
+}
+function applyFilters() {
+	filtersOpen.value = false;
+	void store.applyListingFilters(draftFilters.value);
+}
+
 const selectedFulfillmentIds = ref(new Set<string>());
 const bookingTargets = ref<CourierBookingTarget[]>([]);
 const bookingModalOpen = ref(false);

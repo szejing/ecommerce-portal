@@ -5,8 +5,7 @@
 			<UButton
 				to="/settings/shipping/zones/create"
 				color="success"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('common.create')"
+				:label="t('pages.addShippingZone')"
 				class="min-h-11 min-w-11 justify-center lg:hidden"
 			/>
 		</template>
@@ -20,56 +19,60 @@
 				v-model:selected-column-keys="selectedColumnKeys"
 				desktop-columns
 				:page-size-options="options_page_size"
-				:export-enabled="true"
-				:exporting="exporting"
+				:loading="loading"
+				:page="filter.current_page"
+				:total="zoneStore.listError ? undefined : total_shipping_zones"
 				:column-options="columnOptions"
 				@update:model-value="zoneStore.updatePageSize"
-				@export="exportShippingZones"
 			/>
 
-			<template v-if="initialize">
-				<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
-					<div class="grid grid-cols-4 gap-4 p-4">
-						<USkeleton v-for="i in 4" :key="i" class="h-4 flex-1 min-w-0" />
-					</div>
-					<div v-for="i in 5" :key="i" class="grid grid-cols-4 gap-4 p-4 items-center">
-						<USkeleton v-for="j in 4" :key="j" class="h-4 flex-1 min-w-0" />
-					</div>
-				</div>
-			</template>
-			<UTable v-else class="hidden lg:block" :data="getDisplayZones" :columns="visibleColumns" :loading="loading" @select="selectZone">
-				<template #empty>
-					<div class="flex flex-col items-center justify-center py-12 gap-3">
-						<UIcon :name="ICONS.ADDITIONAL" class="w-12 h-12 text-gray-400" />
-						<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noShippingZonesFound') }}</p>
-						<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+			<ZListingError v-if="zoneStore.listError" :message="zoneStore.listError" @retry="zoneStore.getShippingZones().catch(() => undefined)" />
+			<template v-else>
+				<template v-if="initialize">
+					<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
+						<div class="grid grid-cols-4 gap-4 p-4">
+							<USkeleton v-for="i in 4" :key="i" class="h-4 flex-1 min-w-0" />
+						</div>
+						<div v-for="i in 5" :key="i" class="grid grid-cols-4 gap-4 p-4 items-center">
+							<USkeleton v-for="j in 4" :key="j" class="h-4 flex-1 min-w-0" />
+						</div>
 					</div>
 				</template>
-			</UTable>
-
-			<ZMobileRecordList
-				v-slot="{ item }"
-				:items="getDisplayZones"
-				item-key="code"
-				:label="t('pages.shippingZonesListingTitle')"
-				:empty-title="t('pages.noShippingZonesFound')"
-				:loading="initialize || loading"
-				record-path-prefix="/settings/shipping/zones/"
-			>
-				<ZRecordLink :to="`/settings/shipping/zones/${encodeURIComponent(item.code)}`">
-					<span class="block text-sm font-semibold text-highlighted">{{ item.description || item.code }}</span>
-					<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
-					<template #trailing>
-						<UBadge :color="item.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
-							{{ t(item.is_active ? 'common.active' : 'common.inactive') }}
-						</UBadge>
+				<UTable v-else class="hidden lg:block" :data="getDisplayZones" :columns="visibleColumns" :loading="loading" @select="selectZone">
+					<template #empty>
+						<div class="flex flex-col items-center justify-center py-12 gap-3">
+							<UIcon :name="ICONS.ADDITIONAL" class="w-12 h-12 text-gray-400" />
+							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noShippingZonesFound') }}</p>
+							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+						</div>
 					</template>
-				</ZRecordLink>
-			</ZMobileRecordList>
+				</UTable>
 
-			<div v-if="!initialize && (getDisplayZones.length > 0 || filter.current_page > 1)" class="section-pagination">
-				<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_shipping_zones" :disabled="loading" @update:page="updatePage" />
-			</div>
+				<ZMobileRecordList
+					v-slot="{ item }"
+					:items="getDisplayZones"
+					item-key="code"
+					:label="t('pages.shippingZonesListingTitle')"
+					:filtered="Boolean(filter.query || filter.status)"
+					:empty-title="t('pages.noShippingZonesFound')"
+					:loading="initialize || loading"
+					record-path-prefix="/settings/shipping/zones/"
+				>
+					<ZRecordLink :to="`/settings/shipping/zones/${encodeURIComponent(item.code)}`">
+						<span class="block text-sm font-semibold text-highlighted">{{ item.description || item.code }}</span>
+						<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
+						<template #trailing>
+							<UBadge :color="item.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
+								{{ t(item.is_active ? 'common.active' : 'common.inactive') }}
+							</UBadge>
+						</template>
+					</ZRecordLink>
+				</ZMobileRecordList>
+
+				<div v-if="!initialize && (getDisplayZones.length > 0 || filter.current_page > 1)" class="section-pagination">
+					<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_shipping_zones" :disabled="loading" @update:page="updatePage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
@@ -90,7 +93,7 @@ const SHIPPING_ZONE_COLUMN_LABELS = {
 
 const { t, locale, messages } = useI18n();
 const zoneStore = useShippingZoneStore();
-const { loading, getDisplayZones, total_shipping_zones, filter, exporting } = storeToRefs(zoneStore);
+const { loading, getDisplayZones, total_shipping_zones, filter } = storeToRefs(zoneStore);
 
 const initialize = ref(true);
 
@@ -115,9 +118,6 @@ const updatePage = async (page: number) => {
 	await zoneStore.updatePage(page);
 };
 
-const exportShippingZones = async () => {
-	await zoneStore.exportShippingZones();
-};
 
 useHead({ title: () => t('pages.shippingZonesPageTitle') });
 

@@ -1,35 +1,24 @@
-import { parseAbsolute, parseDateTime, toCalendarDateTime } from '@internationalized/date';
-import { EventStatus, ParticipantInformationPolicy, UserRoles } from 'yeppi-common';
+import { EventStatus, UserRoles } from 'yeppi-common';
 import { useAuthStore } from '~/stores/Auth/Auth';
+import { eventDetailsPayload, thumbnailFailureMessage, type EventTicketType, type MerchantEvent } from '~/utils/event-form';
+import { useEventBusy, useEventDetailsForm } from '~/composables/useEventDetailsForm';
 
-type TicketType = {
-	id: string; code: string; name: string; currency_code: string;
-	price: number; early_bird_price: number | null; is_active: boolean;
-};
-type EventDetail = {
-	id: string; name: string; description: string; venue: string; timezone: string;
-	starts_at: string; ends_at: string; sales_start: string; sales_end: string;
-	early_bird_start: string | null; early_bird_end: string | null;
-	participant_policy: ParticipantInformationPolicy | null; status: EventStatus;
-	policy_url: string | null; ticket_types: TicketType[];
-};
 type TicketRow = {
 	id: string; order_no: string; participant_name: string | null; status: string; refunded: boolean; record_type: 'order' | 'sale'; holder_customer_no: string | null;
 };
-type ScheduleField = 'starts_at' | 'ends_at' | 'sales_start' | 'sales_end' | 'early_bird_start' | 'early_bird_end';
 type RefundQuote = { amount: number; cash_charge_max: number; currency_code: string };
 
-export function useEventEditor(id: string) {
-	const { t } = useI18n();
-	const isNew = id === 'new';
+export function useCanManageEventMoney() {
+	const auth = useAuthStore();
+	return computed(() => auth.user?.role === UserRoles.MERCHANT_ADMIN);
+}
+
+export function useEventEditor(id: string, activeTab = ref('details')) {
+	const { t, busy, failure, run } = useEventBusy();
 	const api = `/merchant/events/${id}`;
 	const toast = useToast();
-	const auth = useAuthStore();
-	const canManageMoney = computed(() => auth.user?.role === UserRoles.MERCHANT_ADMIN);
+	const canManageMoney = useCanManageEventMoney();
 	const requestFetch = useRequestFetch();
-	const activeTab = ref('details');
-	const busy = ref(false);
-	const failure = ref('');
 	const email = useEventUpdateEmail(id);
 	const admission = useEventAdmissionHistory(id);
 	const cancelling = ref(false);
@@ -45,8 +34,7 @@ export function useEventEditor(id: string) {
 	const editType = ref<string | null>(null);
 	const typeOpen = ref(false);
 	const ticketPage = ref(1);
-	const ready = useAsyncData(`event-${id}`,
-		() => isNew ? Promise.resolve(null) : requestFetch<EventDetail>(api));
+	const ready = useAsyncData(`event-${id}`, () => requestFetch<MerchantEvent>(api));
 	const { data, error: fetchError, refresh } = ready;
 	const { data: ticketList, status: ticketStatus, error: ticketError, execute: loadTickets } = useAsyncData(
 		`event-tickets-${id}`,
@@ -56,35 +44,15 @@ export function useEventEditor(id: string) {
 	watch([activeTab, ticketPage], () => {
 		if (activeTab.value === 'participants') void loadTickets();
 	});
-	const inputDate = (value: string | null | undefined, timezone: string) => value
-		? toCalendarDateTime(parseAbsolute(value, timezone)).toString().slice(0, 16)
-		: '';
-
-	function initialForm(event?: EventDetail | null) {
-		const timezone = event?.timezone ?? 'Asia/Kuala_Lumpur';
-		return {
-			name: event?.name ?? '', venue: event?.venue ?? '', description: event?.description ?? '',
-			timezone,
-			starts_at: inputDate(event?.starts_at, timezone), ends_at: inputDate(event?.ends_at, timezone),
-			sales_start: inputDate(event?.sales_start, timezone), sales_end: inputDate(event?.sales_end, timezone),
-			early_bird_start: inputDate(event?.early_bird_start, timezone), early_bird_end: inputDate(event?.early_bird_end, timezone),
-			participant_policy: event?.participant_policy ?? 'inherit',
-		};
-	}
-	const form = reactive(initialForm(data.value));
-	if (!isNew && !data.value) {
+	const details = useEventDetailsForm(data.value);
+	if (!data.value) {
 		const stop = watch(data, (event) => {
 			if (!event) return;
-			Object.assign(form, initialForm(event));
+			details.applyEvent(event);
 			stop();
 		}, { flush: 'sync' });
 	}
 	const type = reactive({ code: '', name: '', currency_code: 'MYR', price: 0, early_bird_price: null as number | null, is_active: true });
-	const policies = computed(() => [
-		{ label: t('eventManagement.useMerchantDefault'), value: 'inherit' },
-		{ label: t('eventManagement.buyerOnly'), value: ParticipantInformationPolicy.BUYER_ONLY },
-		{ label: t('eventManagement.allParticipants'), value: ParticipantInformationPolicy.ALL_PARTICIPANTS },
-	]);
 	const tabs = computed(() => [
 		{ label: t('eventManagement.details'), value: 'details', icon: 'i-lucide-calendar-days' },
 		{ label: t('eventManagement.ticketTypes'), value: 'types', icon: 'i-lucide-ticket' },
@@ -93,45 +61,26 @@ export function useEventEditor(id: string) {
 	const cancelled = computed(() => data.value?.status === EventStatus.CANCELLED);
 	const formatMoney = (value: number, currency: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value);
 
-	async function run(work: () => Promise<void>) {
-		if (busy.value) return;
-		busy.value = true;
-		failure.value = '';
-		try {
-			await work();
-		} catch (error) {
-			const response = error as { data?: { message?: string }; message?: string };
-			failure.value = response.data?.message || (error instanceof RangeError ? t('eventManagement.timeZoneError') : t('eventManagement.saveFailed'));
-		} finally {
-			busy.value = false;
-		}
-	}
-
-	function scheduleValue(field: ScheduleField) {
-		const current = data.value;
-		const value = form[field];
-		if (current && form.timezone === current.timezone && value === inputDate(current[field], current.timezone)) {
-			return current[field];
-		}
-		return value ? parseDateTime(value).toDate(form.timezone, 'reject').toISOString() : null;
-	}
-
 	async function save() {
 		await run(async () => {
-			const event = await $fetch<EventDetail>(isNew ? '/merchant/events' : api, {
-				method: isNew ? 'POST' : 'PATCH',
-				body: { ...form, starts_at: scheduleValue('starts_at'), ends_at: scheduleValue('ends_at'),
-					sales_start: scheduleValue('sales_start'), sales_end: scheduleValue('sales_end'),
-					early_bird_start: scheduleValue('early_bird_start'), early_bird_end: scheduleValue('early_bird_end'),
-					participant_policy: form.participant_policy === 'inherit' ? null : form.participant_policy },
+			let thumbnail_urls: string[];
+			try {
+				thumbnail_urls = await details.resolveThumbnailUrls();
+			} catch (error) {
+				failure.value = thumbnailFailureMessage(error, t('eventManagement.imageUploadFailed'));
+				return;
+			}
+			const event = await $fetch<MerchantEvent>(api, {
+				method: 'PATCH',
+				body: eventDetailsPayload(details.form, thumbnail_urls, data.value),
 			});
+			details.applyThumbnails({ ...event, thumbnail_urls });
 			toast.add({ title: t('eventManagement.saved'), color: 'primary' });
-			if (isNew) await navigateTo(`/events/${event.id}`);
-			else await refresh();
+			await refresh();
 		});
 	}
 
-	function openType(row?: TicketType) {
+	function openType(row?: EventTicketType) {
 		editType.value = row?.id ?? null;
 		Object.assign(type, { code: row?.code ?? '', name: row?.name ?? '', price: row?.price ?? 0,
 			early_bird_price: row?.early_bird_price ?? null, currency_code: row?.currency_code ?? 'MYR',
@@ -217,10 +166,11 @@ export function useEventEditor(id: string) {
 	}
 
 	return {
-		ready, isNew, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, admission,
+		ready, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, admission,
 		refundOpen, refundTickets, refundReference, refundQuote, cashChargeRefund, refundTotal, orderFilter,
 		editType, typeOpen, ticketPage, data, fetchError, refresh, ticketList, ticketStatus, ticketError, loadTickets,
-		form, type, policies, tabs, cancelled, formatMoney, save, openType, saveType, setStatus, toggleRefund,
-		openRefund, recordRefund, uploadPolicy
+		form: details.form, type, policies: details.policies, tabs, cancelled, formatMoney, save, openType, saveType, setStatus, toggleRefund,
+		openRefund, recordRefund, uploadPolicy, thumbnailUrls: details.thumbnailUrls, thumbnailDropzoneKey: details.thumbnailDropzoneKey,
+		setPendingThumbnails: details.setPendingThumbnails, removeThumbnail: details.removeThumbnail,
 	};
 }

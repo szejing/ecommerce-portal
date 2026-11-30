@@ -48,6 +48,10 @@ _Avoid_: free-typed ID as the only booking UX, treating service_id as the point 
 The merchant-facing collection of orders and converted sales, and the loaded record for one of those entries.
 _Avoid_: Orders list, sales list, bill detail
 
+**Visitor Analytics**:
+The Portal report of a Merchant Store's browsing traffic, including new and returning Visitors and the sources that brought them to the store.
+_Avoid_: customer analytics (when referring to browsing traffic)
+
 **Shipping Summary**:
 The CRM analytics report of Courier-Booking shipping money by booking day. Shown only under Sales analytics (`/analytics/sales/shipping`). Bookings made before Sale conversion surface here when the Order converts (booking day kept). Distinct from Sale Summary and Order Summary bill tables.
 _Avoid_: Sale Summary shipping column, Order analytics shipping pages, one merged shipping list across Order and Sale

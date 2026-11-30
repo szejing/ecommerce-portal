@@ -85,18 +85,9 @@
 			</div>
 		</template>
 		<div ref="mobileContent" class="lg:hidden">
-			<ProductMobileListing v-model:selected-type="selectedTypeTab" :initialize="initialize" :type-options="showTypeFilter ? typeTabItems : []">
+			<ProductMobileListing v-model:selected-type="selectedTypeTab" :initialize="initialize" :type-options="showTypeFilter ? typeTabItems : []" export-enabled :exporting="exporting" @export="exportProducts">
 				<template #more>
 					<ZImportActions touch-friendly v-bind="importActionOptions" @download-template="downloadProductImportTemplate" @import="importProductFile" />
-					<UButton
-						:loading="exporting"
-						:disabled="exporting"
-						:label="t('common.export')"
-						icon="i-heroicons-arrow-down-tray"
-						variant="outline"
-						class="min-h-11"
-						@click="exportProducts"
-					/>
 				</template>
 			</ProductMobileListing>
 		</div>
