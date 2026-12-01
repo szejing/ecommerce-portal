@@ -1,11 +1,13 @@
 import { defineStore } from 'pinia';
 import { options_page_size } from '~/utils/options';
 import type { CategoryCreate } from '~/utils/types/form/category-creation';
+import type { CategoryUpdate } from '~/utils/types/form/category-update';
+import { activeCategoryTree, categoryPaths, searchCategoryTree } from '~/utils/category-tree';
+import type { CategoryDeleteWarning } from '~/repository/modules/product-category/models/response/delete-product-category.resp';
 import type { Category } from '~/utils/types/category';
 import { failedNotification, successNotification } from '../AppUi/AppUi';
 import type { ErrorResponse } from 'yeppi-common';
 import { dir } from '~/utils/constants/dir';
-import type { BaseODataReq } from '~/repository/base/base.req';
 import type { ImageReq } from '~/repository/modules/image/models/request/image.req';
 
 type CategoryFilter = {
@@ -49,10 +51,24 @@ export const useProductCategoryStore = defineStore('productCategoryStore', {
 		total_categories: 0 as number,
 		new_category: structuredClone(initialEmptyCategory),
 		errors: [] as string[],
-		filter: initialEmptyCategoryFilter,
+		filter: { ...initialEmptyCategoryFilter },
 	}),
 	getters: {
-		getDisplayCategories: (state) => state.categories.filter((category) => category.is_internal === false),
+		getDisplayCategories: state => searchCategoryTree(state.categories, state.filter.query),
+		assignableCategories: state => activeCategoryTree(state.categories),
+		getParentCategoryOptions: state => (editedCode?: string) => {
+			const paths = categoryPaths(state.categories);
+			const branchHeight = paths.reduce((height, path) => {
+				const editedIndex = path.findIndex(category => category.code === editedCode);
+				return editedIndex === -1 ? height : Math.max(height, path.length - editedIndex);
+			}, 1);
+
+			return paths.flatMap((path) => {
+				const category = path.at(-1);
+				if (!category || path.length + branchHeight > 3 || path.some(parent => parent.code === editedCode)) return [];
+				return [{ code: category.code, label: path.map(parent => parent.description || parent.code).join(' / ') }];
+			});
+		},
 	},
 	actions: {
 		resetNewCategory() {
@@ -87,17 +103,7 @@ export const useProductCategoryStore = defineStore('productCategoryStore', {
 
 			this.listError = undefined;
 			try {
-				// Backend returns a built tree (roots + nested children) with thumbnail/images.
-				// Do not send OData nested $expand(...) — the API parser rejects parentheses.
-				const queryParams: BaseODataReq = {
-					$count: true,
-				};
-
-				if (this.filter.query) {
-					queryParams.$search = this.filter.query;
-				}
-
-				const { data, '@odata.count': total } = await $api.category.getMany(queryParams);
+				const { data, '@odata.count': total } = await $api.category.getMany({ $count: true });
 
 				if (data) {
 					this.categories = data;
@@ -162,32 +168,24 @@ export const useProductCategoryStore = defineStore('productCategoryStore', {
 				this.loading = false;
 			}
 		},
-		async updateCategory(
-			code: string,
-			description: string,
-			is_active: boolean,
-			is_internal: boolean,
-			parent_category: Category,
-			new_thumbnail?: File,
-			new_images?: File[],
-		) {
+		async updateCategory(code: string, category: CategoryUpdate): Promise<boolean> {
 			this.updating = true;
 
 			const { $api } = useNuxtApp();
 
 			try {
-				let images: ImageReq[] | null = null;
-				if (new_images) {
-					const resp = await $api.image.uploadMultiple(new_images, `${dir.categories}/${code}`);
+				let images: ImageReq[] | undefined;
+				if (category.images) {
+					const resp = await $api.image.uploadMultiple(category.images, `${dir.categories}/${code}`);
 					images = resp.images.map((image) => ({
 						id: image.id,
 						url: image.url,
 					}));
 				}
 
-				let thumbnail: ImageReq | null = null;
-				if (new_thumbnail) {
-					const resp = await $api.image.upload(new_thumbnail, `${dir.categories}/${code}`);
+				let thumbnail: ImageReq | undefined;
+				if (category.thumbnail) {
+					const resp = await $api.image.upload(category.thumbnail, `${dir.categories}/${code}`);
 					thumbnail = {
 						id: resp.image.id,
 						url: resp.image.url,
@@ -195,42 +193,64 @@ export const useProductCategoryStore = defineStore('productCategoryStore', {
 				}
 
 				const data = await $api.category.update(code, {
-					description: description,
-					is_internal: is_internal,
-					is_active: is_active,
-					images: images,
-					thumbnail: thumbnail,
-					parent_category_code: parent_category?.code,
+					description: category.description,
+					is_active: category.is_active,
+					images,
+					thumbnail,
+					parent_category_code: category.parent_category === null ? null : category.parent_category?.code,
+					confirm_deactivation: category.confirm_deactivation,
 				});
 
-				if (data.category) {
-					successNotification(`Category Updated !`);
-					this.getCategoriesForTree();
-				}
+				if (!data.category) return false;
+				successNotification('categoryManagement.updateSuccess');
+				await this.getCategoriesForTree();
+				return true;
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process category';
 				failedNotification(message);
+				return false;
 			} finally {
 				this.updating = false;
 			}
 		},
-		async deleteCategory(code: string) {
-			this.loading = true;
-
+		async deleteCategory(code: string, confirm: (warning: CategoryDeleteWarning, isLast: boolean) => Promise<boolean>) {
 			const { $api } = useNuxtApp();
-
 			try {
-				await $api.category.delete({ code });
+				while (true) {
+					const preview = await $api.category.deletePreview(code);
+					if (preview.blocker) {
+						failedNotification('categoryManagement.deleteBlocked');
+						return;
+					}
+					if (!preview.confirmation_token || !preview.warnings.length) {
+						failedNotification('categoryManagement.deleteFailed');
+						return;
+					}
 
-				successNotification(`Category #${code} Deleted !`);
+					const acceptedWarningIds: CategoryDeleteWarning['id'][] = [];
+					for (const [index, warning] of preview.warnings.entries()) {
+						if (!await confirm(warning, index === preview.warnings.length - 1)) return;
+						acceptedWarningIds.push(warning.id);
+					}
 
-				const index = this.categories.findIndex((catg) => catg.code === code);
-				this.categories.splice(index, 1);
-			} catch (err: unknown | ErrorResponse) {
-				const message = (err as ErrorResponse).message ?? 'Failed to process category';
-				failedNotification(message);
-			} finally {
-				this.loading = false;
+					try {
+						const result = await $api.category.delete(code, {
+							confirmation_token: preview.confirmation_token,
+							accepted_warning_ids: acceptedWarningIds,
+						});
+						if (!result.success) {
+							failedNotification('categoryManagement.deleteFailed');
+							return;
+						}
+						successNotification('categoryManagement.deleteSuccess', { code });
+						await this.getCategoriesForTree();
+						return;
+					} catch (error) {
+						if ((error as ErrorResponse).statusCode !== 409) throw error;
+					}
+				}
+			} catch (error) {
+				failedNotification((error as ErrorResponse).message ?? 'categoryManagement.deleteFailed');
 			}
 		},
 	},

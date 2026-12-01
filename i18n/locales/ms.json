@@ -2918,5 +2918,40 @@
 			"appointmentStatusUpdated": "Status temujanji ialah {status}",
 			"schedule": "Jadual"
 		}
+	},
+	"categoryManagement": {
+		"noParent": "Tiada induk (peringkat teratas)",
+		"continue": "Teruskan",
+		"industry": "Industri",
+		"starterLabel": "Mulakan dengan kategori industri",
+		"starterHint": "Tambah kategori permulaan yang boleh disunting. Matikan pilihan ini untuk mencipta kategori sendiri. Produk dan perkhidmatan demo masih disertakan.",
+		"industries": {
+			"automotive": "Automotif",
+			"fashion_apparel": "Fesyen dan pakaian",
+			"food_beverage": "Makanan dan minuman",
+			"beauty_personal_care": "Kecantikan dan penjagaan diri",
+			"sports_outdoor": "Sukan dan aktiviti luar"
+		},
+		"updateSuccess": "Kategori dikemas kini",
+		"deleteSuccess": "Kategori {code} dipadam",
+		"deleteFailed": "Kategori tidak dapat dipadam",
+		"deleteBlocked": "Pindahkan atau padam subkategori sebelum memadam kategori ini.",
+		"deactivateTitle": "Sembunyikan cabang kategori ini?",
+		"deactivateMessage": "Kategori ini dan subkategorinya tidak akan muncul dalam penapis kedai atau penetapan baharu. Pautan produk dan perkhidmatan sedia ada dikekalkan.",
+		"deactivateAction": "Sembunyikan kategori",
+		"deleteWarnings": {
+			"category": {
+				"title": "Padam {category}?",
+				"message": "Kategori akan dipadam. Kod dan URLnya kekal dikhaskan."
+			},
+			"products": {
+				"title": "Buang pautan produk untuk {category}?",
+				"message": "Kategori ini dipautkan kepada {count} produk atau perkhidmatan. Memadamnya membuang pautan tersebut. Produk dan perkhidmatan kekal tersedia."
+			},
+			"discounts": {
+				"title": "Jeda diskaun yang dipautkan kepada {category}?",
+				"message": "Memadam kategori ini menjeda {count} diskaun. Syaratnya dikekalkan untuk semakan kakitangan."
+			}
+		}
 	}
 }

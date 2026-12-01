@@ -24,6 +24,10 @@
 				<UFormField :label="t('form.name')" required class="sm:col-span-2">
 					<UInput v-model="state.name" :placeholder="t('platformMerchants.namePlaceholder')" icon="i-lucide-store" />
 				</UFormField>
+				<UFormField :label="t('categoryManagement.industry')" class="sm:col-span-2">
+					<USelect v-model="state.industry" :items="industryOptions" class="w-full" />
+				</UFormField>
+				<UCheckbox v-model="state.apply_industry_category_starter" :label="t('categoryManagement.starterLabel')" :description="t('categoryManagement.starterHint')" class="sm:col-span-2" />
 			</div>
 		</section>
 
@@ -157,6 +161,8 @@ import { EXTEND_DURATION_NONE, type PlatformMerchantExtendDuration } from '~/uti
 
 export type BasicPlatformMerchantInfoState = {
 	name?: string;
+	industry?: string;
+	apply_industry_category_starter?: boolean;
 	package: Package;
 	account: AccountStatus;
 	duration?: SubsDuration;
@@ -217,6 +223,8 @@ const accountStatusLabel = (status: AccountStatus): string => {
 			return String(status);
 	}
 };
+
+const industryOptions = computed(() => ['automotive', 'fashion_apparel', 'food_beverage', 'beauty_personal_care', 'sports_outdoor'].map(value => ({ value, label: t(`categoryManagement.industries.${value}`) })));
 
 const packageOptions = computed(() =>
 	Object.values(Package).map((value) => ({

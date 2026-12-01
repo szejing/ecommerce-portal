@@ -109,12 +109,11 @@
 </template>
 
 <script lang="ts" setup>
-import { ZModalCategoryDetail, ZModalConfirmation } from '#components';
+import { ZModalCategoryDetail, FormProductCategoryDeleteWarning } from '#components';
 import { getCategoryTreeColumns } from '~/utils/table-columns';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
 import type { Category } from '~/utils/types/category';
 import { options_page_size } from '~/utils/options';
-import { failedNotification } from '~/stores/AppUi/AppUi';
 import { ICONS } from '~/utils/icons';
 
 const CATEGORY_COLUMN_LABELS = {
@@ -180,52 +179,33 @@ onMounted(async () => {
 	}
 });
 
-const deleteCategory = async (category: Category) => {
-	const hasProducts = category.total_products && category.total_products > 0;
+const modalOpen = ref(false);
 
-	const confirmModal = overlay.create(ZModalConfirmation, {
-		props: {
-			message: hasProducts ? t('pages.confirmDeleteCategoryWithProducts') : t('pages.confirmDeleteCategory'),
-			action: 'delete',
-			onConfirm: async () => {
-				await categoryStore.deleteCategory(category.code);
-				await categoryStore.getCategoriesForTree();
-				confirmModal.close();
-			},
-			onCancel: () => {
-				confirmModal.close();
-			},
-		},
+const deleteCategory = (category: Category) => categoryStore.deleteCategory(category.code, async (warning, isLast) => {
+	const modal = overlay.create(FormProductCategoryDeleteWarning, {
+		props: { categoryName: category.description || category.code, warning, isLast },
 	});
-
-	confirmModal.open();
-};
+	return (await modal.open().result) === true;
+});
 
 const openCategory = async (category: Category) => {
-	if (category.is_internal) {
-		failedNotification(t('pages.internalCategoriesCannotBeEdited'));
-		return;
+	if (modalOpen.value) return;
+	modalOpen.value = true;
+	try {
+		const categoryModal = overlay.create(ZModalCategoryDetail, {
+			props: {
+				category: structuredClone(toRaw(category)),
+				onUpdate: async (updates) => {
+					if (await categoryStore.updateCategory(category.code, updates)) categoryModal.close();
+				},
+			},
+		});
+		const action = await categoryModal.open().result;
+		if (action === 'delete') await deleteCategory(category);
+	} finally {
+		await nextTick();
+		modalOpen.value = false;
 	}
-
-	const categoryModal = overlay.create(ZModalCategoryDetail, {
-		props: {
-			category: JSON.parse(JSON.stringify(category)),
-			onUpdate: async ({ code, description, is_active, is_internal, parent_category, thumbnail, images }) => {
-				await categoryStore.updateCategory(code, description, is_active, is_internal, parent_category, thumbnail, images);
-				await categoryStore.getCategoriesForTree();
-				categoryModal.close();
-			},
-			onDelete: async () => {
-				categoryModal.close();
-				await deleteCategory(category);
-			},
-			onCancel: () => {
-				categoryModal.close();
-			},
-		},
-	});
-
-	categoryModal.open();
 };
 
 const updatePageSize = async (size: number) => {

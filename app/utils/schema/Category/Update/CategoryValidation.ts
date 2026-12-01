@@ -9,7 +9,6 @@ export function UpdateCategoryValidation(t: TranslateFn) {
 		code: z.string({ message: t('validation.category.codeRequired') }).max(16, t('validation.product.codeMax16')),
 		description: z.string({ message: t('validation.category.descriptionRequired') }),
 		is_active: z.boolean().default(true),
-		is_internal: z.boolean().default(false).nullable(),
 		parent_category: Category.optional().nullable(),
 	});
 }

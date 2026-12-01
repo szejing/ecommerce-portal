@@ -8,6 +8,7 @@ export type CreatePlatformMerchantReq = {
 	joined_date: string | Date;
 	account: AccountStatus;
 	industry?: string;
+	apply_industry_category_starter?: boolean;
 	company_name: string;
 	company_ssm: string;
 	company_email: string;

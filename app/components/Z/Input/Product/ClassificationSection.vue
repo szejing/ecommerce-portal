@@ -25,7 +25,7 @@
 						<div class="category-picker-content">
 							<template v-if="categoriesModel && categoriesModel.length > 0">
 								<div v-for="category in categoriesModel" :key="category.code" class="category-chip">
-									<p class="category-chip-label">{{ category.description }}</p>
+									<p class="category-chip-label">{{ category.description || category.code }}</p>
 									<UIcon :name="ICONS.CROSS" class="category-chip-remove" @click.stop="removeCategory(category)" />
 								</div>
 							</template>

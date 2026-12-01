@@ -7,5 +7,5 @@ export type CategoryCreate = {
 	is_internal: boolean;
 	images?: File[];
 	thumbnail?: File;
-	parent_category?: CategoryInput;
+	parent_category?: CategoryInput | null;
 };

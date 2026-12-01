@@ -2919,5 +2919,40 @@
 			"appointmentStatusUpdated": "Appointment status is {status}",
 			"schedule": "Schedule"
 		}
+	},
+	"categoryManagement": {
+		"noParent": "No parent (top level)",
+		"continue": "Continue",
+		"industry": "Industry",
+		"starterLabel": "Start with industry categories",
+		"starterHint": "Add an editable category starter. Leave this off to create your own categories. Demo products and services are still included.",
+		"industries": {
+			"automotive": "Automotive",
+			"fashion_apparel": "Fashion and apparel",
+			"food_beverage": "Food and beverage",
+			"beauty_personal_care": "Beauty and personal care",
+			"sports_outdoor": "Sports and outdoors"
+		},
+		"updateSuccess": "Category updated",
+		"deleteSuccess": "Category {code} deleted",
+		"deleteFailed": "Unable to delete category",
+		"deleteBlocked": "Move or delete child categories before deleting this category.",
+		"deactivateTitle": "Hide this category branch?",
+		"deactivateMessage": "This category and its descendants will disappear from storefront filters and new assignments. Existing product and service links will be kept.",
+		"deactivateAction": "Hide category",
+		"deleteWarnings": {
+			"category": {
+				"title": "Delete {category}?",
+				"message": "The category will be deleted. Its code and URL remain reserved."
+			},
+			"products": {
+				"title": "Remove product links for {category}?",
+				"message": "This category has {count} linked products or services. Deleting it removes those links. The products and services remain available."
+			},
+			"discounts": {
+				"title": "Pause discounts linked to {category}?",
+				"message": "Deleting this category pauses {count} linked discounts. Their conditions are kept for staff review."
+			}
+		}
 	}
 }

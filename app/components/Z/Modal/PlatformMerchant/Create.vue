@@ -45,6 +45,8 @@ const loading = ref(false);
 
 const form = reactive<BasicPlatformMerchantInfoState>({
 	name: '',
+	industry: 'automotive',
+	apply_industry_category_starter: false,
 	package: Package.ECOMMERCE,
 	duration: SubsDuration.ONE_YEAR,
 	joined_date: new Date().toISOString().slice(0, 10),

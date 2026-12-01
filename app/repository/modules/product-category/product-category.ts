@@ -1,6 +1,8 @@
 import HttpFactory from '~/repository/factory';
 import MerchantRoutes from '~/repository/routes.client';
 import type { CreateProductCategoryReq } from './models/request/create-product-category.req';
+import type { DeleteProductCategoryReq } from './models/request/delete-product-category.req';
+import type { CategoryDeletePreview, DeleteProductCategoryResp } from './models/response/delete-product-category.resp';
 import type { ProductCategoryReq } from './models/request/product-category.req';
 import type { UpdateProductCategoryReq } from './models/request/update-product-category.req';
 import type { ProductCategoryResp } from './models/response/product-category.resp';
@@ -42,10 +44,18 @@ class ProductCategoryModule extends HttpFactory {
 		});
 	}
 
-	async delete(category: ProductCategoryReq): Promise<ProductCategoryResp> {
-		return await this.call<ProductCategoryResp>({
+	async deletePreview(code: string): Promise<CategoryDeletePreview> {
+		return this.call<CategoryDeletePreview>({
+			method: 'POST',
+			url: this.RESOURCE.DeletePreview(code),
+		});
+	}
+
+	async delete(code: string, body: DeleteProductCategoryReq): Promise<DeleteProductCategoryResp> {
+		return this.call<DeleteProductCategoryResp>({
 			method: 'DELETE',
-			url: `${this.RESOURCE.Delete(category.code)}`,
+			url: this.RESOURCE.Delete(code),
+			body,
 		});
 	}
 

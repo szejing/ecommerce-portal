@@ -2919,5 +2919,40 @@
 			"appointmentStatusUpdated": "预约状态为 {status}",
 			"schedule": "时间安排"
 		}
+	},
+	"categoryManagement": {
+		"noParent": "无父分类（顶级）",
+		"continue": "继续",
+		"industry": "行业",
+		"starterLabel": "使用行业初始分类",
+		"starterHint": "添加可编辑的初始分类。不勾选则自行创建分类。仍会提供演示商品和服务。",
+		"industries": {
+			"automotive": "汽车",
+			"fashion_apparel": "时尚服饰",
+			"food_beverage": "餐饮",
+			"beauty_personal_care": "美容及个人护理",
+			"sports_outdoor": "运动户外"
+		},
+		"updateSuccess": "分类已更新",
+		"deleteSuccess": "分类 {code} 已删除",
+		"deleteFailed": "无法删除分类",
+		"deleteBlocked": "请先移动或删除子分类，然后再删除此分类。",
+		"deactivateTitle": "隐藏此分类分支？",
+		"deactivateMessage": "此分类及其子分类将不再出现在店铺筛选和新的分类分配中。现有商品及服务关联将保留。",
+		"deactivateAction": "隐藏分类",
+		"deleteWarnings": {
+			"category": {
+				"title": "删除 {category}？",
+				"message": "该分类将被删除，其代码和网址仍保留。"
+			},
+			"products": {
+				"title": "移除 {category} 的商品关联？",
+				"message": "此分类关联了 {count} 个商品或服务。删除分类将移除这些关联，商品及服务仍然可用。"
+			},
+			"discounts": {
+				"title": "暂停与 {category} 关联的折扣？",
+				"message": "删除此分类将暂停 {count} 个关联折扣。折扣条件将保留以供员工审核。"
+			}
+		}
 	}
 }
