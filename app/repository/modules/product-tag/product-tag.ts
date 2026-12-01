@@ -1,5 +1,6 @@
 import HttpFactory from '~/repository/factory';
 import MerchantRoutes from '~/repository/routes.client';
+import type { CatalogDeleteConfirmation, CatalogDeletePreview, CatalogDeleteResponse } from '~/repository/base/catalog-deletion';
 import type { CreateProductTagReq } from './models/request/create-product-tag.req';
 import type { UpdateProductTagReq } from './models/request/update-product-tag.req';
 import type { ProductTagResp } from './models/response/product-tag.resp';
@@ -42,11 +43,12 @@ class ProductTagModule extends HttpFactory {
 		});
 	}
 
-	async delete(tag: ProductTagReq): Promise<ProductTagResp> {
-		return await this.call<any>({
-			method: 'DELETE',
-			url: `${this.RESOURCE.Delete(tag.id)}`,
-		});
+	async deletePreview(id: number): Promise<CatalogDeletePreview> {
+		return this.call({ method: 'POST', url: this.RESOURCE.DeletePreview(id) });
+	}
+
+	async delete(tag: ProductTagReq, confirmation: CatalogDeleteConfirmation): Promise<CatalogDeleteResponse> {
+		return this.call({ method: 'DELETE', url: this.RESOURCE.Delete(tag.id), body: confirmation });
 	}
 
 	async restore(tag: ProductTagReq): Promise<ProductTagResp> {

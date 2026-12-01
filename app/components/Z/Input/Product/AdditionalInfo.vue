@@ -28,7 +28,7 @@
 					:variations="product.variations"
 					:variants="product.variants"
 					:product="product"
-					@delete:variant="deleteProductVariant"
+					:allow-variant-removal="allowVariantRemoval"
 					@update:variants="updateProductVariants"
 				/>
 			</div>
@@ -82,13 +82,14 @@ const props = defineProps({
 		type: Object as PropType<ProductCreate | Product>,
 		required: true,
 	},
+	allowVariantRemoval: Boolean,
 	section: {
 		type: String as PropType<'booking' | 'variations'>,
 		default: 'variations',
 	},
 });
 
-const emit = defineEmits(['update:variations', 'update:variants', 'delete:variant', 'update:metadata', 'update:appointmentDepositAmt']);
+const emit = defineEmits(['update:variations', 'update:variants', 'update:metadata', 'update:appointmentDepositAmt']);
 const { t } = useI18n();
 
 const variationCopy = computed(() => variationCopyKeys(props.section === 'booking' ? 'service' : 'product'));
@@ -133,10 +134,6 @@ const updateProductVariations = (value: ProductVariationInput[]) => {
 
 const updateProductVariants = (value: ProductVariantInput[]) => {
 	emit('update:variants', value);
-};
-
-const deleteProductVariant = (value: ProductVariantInput) => {
-	emit('delete:variant', value);
 };
 
 const updateProductMetadata = (value: Record<string, unknown>) => {

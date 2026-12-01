@@ -2920,6 +2920,25 @@
 			"schedule": "时间安排"
 		}
 	},
+	"catalogDeletion": {
+		"title": "删除{name}？",
+		"continue": "继续",
+		"variantRemovalTitle": "从{name}移除规格？",
+		"saveAndRemoveVariants": "保存并删除规格",
+		"removeVariant": "移除规格",
+		"deleted": "已删除{name}。",
+		"failed": "无法删除此记录。",
+		"updateFailed": "无法保存商品。",
+		"warnings": {
+			"brand": "确认删除此品牌。",
+			"tag": "确认删除此标签。",
+			"product": "确认删除此商品。",
+			"variant": "确认删除此规格。",
+			"products": "删除后将解除与 {count} 件商品的关联。这些商品仍然可用。",
+			"variants": "这将下架 {count} 个规格。",
+			"discounts": "这将暂停 {count} 项关联优惠。原有条件将保留，供日后审核。"
+		}
+	},
 	"categoryManagement": {
 		"noParent": "无父分类（顶级）",
 		"continue": "继续",

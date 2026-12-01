@@ -2920,6 +2920,25 @@
 			"schedule": "Schedule"
 		}
 	},
+	"catalogDeletion": {
+		"title": "Delete {name}?",
+		"continue": "Continue",
+		"variantRemovalTitle": "Remove variants from {name}?",
+		"saveAndRemoveVariants": "Save and delete variants",
+		"removeVariant": "Remove variant",
+		"deleted": "{name} deleted.",
+		"failed": "Could not delete the record.",
+		"updateFailed": "Could not save the product.",
+		"warnings": {
+			"brand": "Confirm to delete this brand.",
+			"tag": "Confirm to delete this tag.",
+			"product": "Confirm to delete this product.",
+			"variant": "Confirm to delete this variant.",
+			"products": "Deletion removes the link from {count} products. The products remain available.",
+			"variants": "This will remove {count} variants from sale.",
+			"discounts": "This will pause {count} linked discounts. Their conditions remain available for review."
+		}
+	},
 	"categoryManagement": {
 		"noParent": "No parent (top level)",
 		"continue": "Continue",

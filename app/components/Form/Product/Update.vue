@@ -77,6 +77,7 @@
 						<ZInputProductAdditionalInfo
 							:product="productForAdditionalInfo"
 							:section="formSections.showBooking ? 'booking' : 'variations'"
+							allow-variant-removal
 							@update:variations="updateProductVariations"
 							@update:variants="updateProductVariants"
 							@update:metadata="updateProductMetadata"
@@ -103,7 +104,7 @@ import type { Tag } from '~/utils/types/tag';
 import type { Brand } from '~/utils/types/brand';
 import type { ProductCreate, ProductUpdate } from '~/utils/types/form/product-creation';
 import { createUpdateProductValidation } from '~/utils/schema';
-import { ZModalConfirmation, ZModalLoading } from '#components';
+import { ZModalConfirmation } from '#components';
 import type { Image } from '~/utils/types/image';
 import type { FormErrorEvent } from '#ui/types';
 import type { ProductVariationInput } from '~/utils/types/product-variation';
@@ -115,6 +116,7 @@ import { catalogSectionsForKind } from '~/utils/catalog-form';
 const { t } = useI18n();
 const updateProductSchema = computed(() => createUpdateProductValidation(t));
 const formRef = ref();
+const confirmDeletion = useCatalogDeleteConfirmation();
 
 const props = defineProps({
 	returnTo: { type: String, default: undefined },
@@ -440,31 +442,14 @@ const hasZeroOrigSellPrice = () => {
 };
 
 const doUpdateProduct = async () => {
-	const overlay = useOverlay();
-	const loadingModal = overlay.create(ZModalLoading, {
-		props: { key: 'loading' },
-	});
-
-	loadingModal.open();
-
-	try {
-		const productStore = useProductStore();
-		const success = await productStore.updateProduct({
-			code: formState.value.code!,
-			...formState.value,
-			type_id: undefined,
-		});
-		if (success) {
-			// const product = await productStore.getProduct(formState.value.code!);
-			// productStore.current_product = product;
-
-			navigateTo(props.returnTo ?? '/products/listing');
-		}
-	} catch (error) {
-		console.error(error);
-	} finally {
-		loadingModal.close();
-	}
+	const code = formState.value.code;
+	if (!code) return;
+	const productStore = useProductStore();
+	const success = await productStore.updateProduct(
+		{ ...formState.value, code, type_id: undefined },
+		confirmDeletion(formState.value.name || code, 'catalogDeletion.saveAndRemoveVariants'),
+	);
+	if (success) await navigateTo(props.returnTo ?? '/products/listing');
 };
 
 const onSubmit = async () => {
@@ -486,8 +471,8 @@ const onSubmit = async () => {
 				titleVariant: 'danger',
 				action: 'confirm',
 				onConfirm: async () => {
-					await doUpdateProduct();
 					confirmModal.close();
+					await doUpdateProduct();
 				},
 				onCancel: () => {
 					confirmModal.close();

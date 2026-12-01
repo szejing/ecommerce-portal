@@ -105,7 +105,7 @@
 							</template>
 							<!-- Two variations with rowspan grouping -->
 							<template v-else>
-								<td v-if="isFirstInGroup(rowIdx)" :rowspan="groupSize" class="px-3 py-2 text-highlighted font-medium align-top border-r border-default">
+								<td v-if="isFirstInGroup(rowIdx)" :rowspan="groupSizes.get(row.optionLabels[0] ?? '')" class="px-3 py-2 text-highlighted font-medium align-top border-r border-default">
 									{{ row.optionLabels[0] }}
 								</td>
 								<td class="px-3 py-2 text-default">
@@ -174,14 +174,25 @@
 							</td>
 
 							<td class="px-3 py-2 align-top">
-								<UButton
-									:icon="ICONS.PENCIL"
-									color="neutral"
-									variant="ghost"
-									size="xs"
-									:aria-label="t('components.variantList.edit')"
-									@click.stop="openVariantDetail(rowIdx)"
-								/>
+								<div class="flex items-center gap-1">
+									<UButton
+										:icon="ICONS.PENCIL"
+										color="neutral"
+										variant="ghost"
+										size="xs"
+										:aria-label="t('components.variantList.edit')"
+										@click.stop="openVariantDetail(rowIdx)"
+									/>
+									<UButton
+										v-if="allowVariantRemoval"
+										:icon="ICONS.TRASH"
+										color="error"
+										variant="ghost"
+										size="xs"
+										:aria-label="t('catalogDeletion.removeVariant')"
+										@click.stop="stageVariantRemoval(row.key)"
+									/>
+								</div>
 							</td>
 						</tr>
 					</template>
@@ -219,9 +230,10 @@ const props = defineProps<{
 	product: Product | ProductCreate;
 	variations: ProductVariationInput[] | undefined;
 	variants: ProductVariantInput[] | undefined;
+	allowVariantRemoval?: boolean;
 }>();
 
-const emit = defineEmits(['update:variants', 'delete:variant']);
+const emit = defineEmits(['update:variants']);
 
 const applyAll = reactive({
 	orig: undefined as number | undefined,
@@ -259,6 +271,7 @@ type VariantRow = {
 };
 
 const variantRows = ref<VariantRow[]>([]);
+const removedKeys = new Set<string>();
 
 const showStockColumn = computed(() => variantRows.value.some((row) => row.variant.manage_inventory));
 
@@ -271,16 +284,17 @@ const variationDisplayName = (variation: ProductVariationInput, index: number) =
 	return trimmed || t('components.variations.variationLabel', { index: index + 1 });
 };
 
-const groupSize = computed(() => {
-	const second = validVariations.value[1];
-	if (validVariations.value.length < 2 || !second) return 1;
-	return validOptions(second).length;
+const groupSizes = computed(() => {
+	const sizes = new Map<string, number>();
+	for (const row of variantRows.value) {
+		const label = row.optionLabels[0] ?? '';
+		sizes.set(label, (sizes.get(label) ?? 0) + 1);
+	}
+	return sizes;
 });
 
-const isFirstInGroup = (rowIdx: number) => {
-	if (validVariations.value.length < 2) return true;
-	return rowIdx % groupSize.value === 0;
-};
+const isFirstInGroup = (rowIdx: number) =>
+	variantRows.value[rowIdx - 1]?.optionLabels[0] !== variantRows.value[rowIdx]?.optionLabels[0];
 
 const currencyCode = computed(() => {
 	return props.product.price_types?.[0]?.currency_code ?? 'MYR';
@@ -290,6 +304,7 @@ const createDefaultVariant = (name: string, options: ProductOptionInput[]): Prod
 	const basePrice = props.product.price_types?.[0];
 	const variant: ProductVariantInput = {
 		name,
+		is_active: true,
 		variant_code: props.product.code ? `${props.product.code}_${name}` : name,
 		product_code: props.product.code,
 		options,
@@ -315,6 +330,12 @@ const emitVariants = () => {
 	const variants = variantRows.value.map((row) => JSON.parse(JSON.stringify(row.variant)));
 	emit('update:variants', variants);
 	syncApplyAllInventoryFromRows();
+};
+
+const stageVariantRemoval = (key: string) => {
+	removedKeys.add(key);
+	variantRows.value = variantRows.value.filter(row => row.key !== key);
+	emitVariants();
 };
 
 const clearInvalidSale = (variant: ProductVariantInput) => {
@@ -376,54 +397,49 @@ watch(
 		}
 
 		const propsMap = new Map<string, ProductVariantInput>();
-		(props.variants ?? []).forEach((v) => {
-			if (v.name) propsMap.set(v.name, v);
-		});
+		for (const variant of props.variants ?? []) {
+			const savedValues = vars.map(variation => {
+				const id = resolveProductVariationId(variation);
+				if (id === undefined) return;
+				return variant.options?.find(option => (option.variation_id ?? ('option_id' in option ? option.option_id : undefined)) === id)?.value;
+			});
+			const key = savedValues.every(Boolean) ? savedValues.join('_') : variant.name;
+			if (key) propsMap.set(key, variant);
+		}
 
 		const newRows: VariantRow[] = [];
-		const first = vars[0];
-		const second = vars[1];
-
-		if (!first) return;
-
-		if (vars.length === 1) {
-			for (const opt of validOptions(first)) {
-				const key = opt.value;
-				const existing = oldMap.get(key);
-				if (existing) {
-					newRows.push(existing);
-				} else {
-					const propsVariant = propsMap.get(key);
-					const options: ProductOptionInput[] = [{ variation_id: resolveProductVariationId(first, opt), value: opt.value }];
-					newRows.push({
-						key,
-						optionLabels: [opt.value],
-						options,
-						variant: propsVariant ? JSON.parse(JSON.stringify(propsVariant)) : createDefaultVariant(key, options),
-					});
-				}
+		const addRow = (key: string, optionLabels: string[], options: ProductOptionInput[]) => {
+			if (removedKeys.has(key)) return;
+			const existing = oldMap.get(key);
+			if (existing) {
+				newRows.push(existing);
+				return;
 			}
-		} else if (second) {
-			for (const opt1 of validOptions(first)) {
-				for (const opt2 of validOptions(second)) {
-					const key = `${opt1.value}_${opt2.value}`;
-					const existing = oldMap.get(key);
-					if (existing) {
-						newRows.push(existing);
-					} else {
-						const propsVariant = propsMap.get(key);
-						const options: ProductOptionInput[] = [
-							{ variation_id: resolveProductVariationId(first, opt1), value: opt1.value },
-							{ variation_id: resolveProductVariationId(second, opt2), value: opt2.value },
-						];
-						newRows.push({
-							key,
-							optionLabels: [opt1.value, opt2.value],
-							options,
-							variant: propsVariant ? JSON.parse(JSON.stringify(propsVariant)) : createDefaultVariant(key, options),
-						});
-					}
-				}
+			const saved = propsMap.get(key);
+			if (props.allowVariantRemoval && !hasInitializedVariantRows.value && !saved) {
+				// The saved product can already have individual combinations removed.
+				removedKeys.add(key);
+				return;
+			}
+			newRows.push({
+				key,
+				optionLabels,
+				options,
+				variant: saved ? JSON.parse(JSON.stringify(saved)) : createDefaultVariant(key, options),
+			});
+		};
+
+		const [first, second] = vars;
+		if (!first) return;
+		for (const firstOption of validOptions(first)) {
+			const firstValue = { variation_id: resolveProductVariationId(first, firstOption), value: firstOption.value };
+			if (!second) {
+				addRow(firstOption.value, [firstOption.value], [firstValue]);
+				continue;
+			}
+			for (const secondOption of validOptions(second)) {
+				const secondValue = { variation_id: resolveProductVariationId(second, secondOption), value: secondOption.value };
+				addRow(`${firstOption.value}_${secondOption.value}`, [firstOption.value, secondOption.value], [firstValue, secondValue]);
 			}
 		}
 

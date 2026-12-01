@@ -1,5 +1,6 @@
 import HttpFactory from '~/repository/factory';
 import MerchantRoutes from '~/repository/routes.client';
+import type { CatalogDeleteConfirmation, CatalogDeletePreview, CatalogDeleteResponse } from '~/repository/base/catalog-deletion';
 import type { CreateProductBrandReq } from './models/request/create-product-brand.req';
 import type { UpdateProductBrandReq } from './models/request/update-product-brand.req';
 import type { ProductBrandResp } from './models/response/product-brand.resp';
@@ -42,11 +43,12 @@ class ProductBrandModule extends HttpFactory {
 		});
 	}
 
-	async delete(brand: ProductBrandReq): Promise<ProductBrandResp> {
-		return await this.call<any>({
-			method: 'DELETE',
-			url: `${this.RESOURCE.Delete(brand.code)}`,
-		});
+	async deletePreview(code: string): Promise<CatalogDeletePreview> {
+		return this.call({ method: 'POST', url: this.RESOURCE.DeletePreview(code) });
+	}
+
+	async delete(brand: ProductBrandReq, confirmation: CatalogDeleteConfirmation): Promise<CatalogDeleteResponse> {
+		return this.call({ method: 'DELETE', url: this.RESOURCE.Delete(brand.code), body: confirmation });
 	}
 
 	async restore(brand: ProductBrandReq): Promise<ProductBrandResp> {

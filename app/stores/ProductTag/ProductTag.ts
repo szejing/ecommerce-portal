@@ -5,6 +5,7 @@ import type { Tag } from '~/utils/types/tag';
 import { failedNotification, successNotification } from '../AppUi/AppUi';
 import type { ErrorResponse } from 'yeppi-common';
 import type { BaseODataReq } from '~/repository/base/base.req';
+import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/utils/confirm-catalog-deletion';
 
 type TagFilter = {
 	query: string;
@@ -160,20 +161,29 @@ export const useProductTagStore = defineStore('productTagStore', {
 			}
 		},
 
-		async deleteTag(tag: Tag) {
+		async deleteTag(tag: Tag, confirm: ConfirmCatalogWarning): Promise<boolean> {
+			if (this.loading) return false;
 			this.loading = true;
 
 			const { $api } = useNuxtApp();
 
 			try {
-				await $api.tag.delete({ id: tag.id });
+				const result = await confirmCatalogDeletion(
+					() => $api.tag.deletePreview(tag.id),
+					confirm,
+					confirmation => $api.tag.delete({ id: tag.id }, confirmation),
+				);
+				if (!result) return false;
+				if (!result.success) throw new Error(result.message || 'catalogDeletion.failed');
 				successNotification(`Tag #${tag.value} Deleted !`);
 
-				const index = this.tags.findIndex((t) => t.id === tag.id);
-				this.tags.splice(index, 1);
+				this.tags = this.tags.filter(({ id }) => id !== tag.id);
+				this.total_tags = Math.max(0, this.total_tags - 1);
+				return true;
 			} catch (err: unknown | ErrorResponse) {
-				const message = (err as ErrorResponse).message ?? 'Failed to process product tag';
+				const message = (err as ErrorResponse).message ?? 'catalogDeletion.failed';
 				failedNotification(message);
+				return false;
 			} finally {
 				this.loading = false;
 			}

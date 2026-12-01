@@ -2919,6 +2919,25 @@
 			"schedule": "Jadual"
 		}
 	},
+	"catalogDeletion": {
+		"title": "Padam {name}?",
+		"continue": "Teruskan",
+		"variantRemovalTitle": "Buang varian daripada {name}?",
+		"saveAndRemoveVariants": "Simpan dan padam varian",
+		"removeVariant": "Buang varian",
+		"deleted": "{name} dipadam.",
+		"failed": "Rekod tidak dapat dipadam.",
+		"updateFailed": "Produk tidak dapat disimpan.",
+		"warnings": {
+			"brand": "Sahkan untuk memadam jenama ini.",
+			"tag": "Sahkan untuk memadam tag ini.",
+			"product": "Sahkan untuk memadam produk ini.",
+			"variant": "Sahkan untuk memadam varian ini.",
+			"products": "Pemadaman membuang pautan daripada {count} produk. Produk tersebut masih tersedia.",
+			"variants": "Ini akan mengeluarkan {count} varian daripada jualan.",
+			"discounts": "Ini akan menjeda {count} diskaun yang dipautkan. Syarat diskaun kekal tersedia untuk semakan."
+		}
+	},
 	"categoryManagement": {
 		"noParent": "Tiada induk (peringkat teratas)",
 		"continue": "Teruskan",

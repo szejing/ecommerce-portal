@@ -1,23 +1,9 @@
-import { signedFetch } from '#root/server/base_api';
+import { sendCatalogRequest } from '#root/server/utils/catalog-deletion';
 import { Routes } from '#root/server/routes.server';
 
 export default defineEventHandler(async (event) => {
-	try {
-		const code = getRouterParams(event).code;
-		const variant_code = getRouterParams(event).variant_code;
-
-		if (!code || !variant_code) {
-			throw createError({
-				statusCode: 400,
-				statusMessage: 'Product Code is required',
-			});
-		}
-
-		const result = await $fetch(`${Routes.Products.DeleteVariant(code, variant_code)}`, {
-			method: 'DELETE',
-		});
-		return result;
-	} catch (err) {
-		return err;
-	}
+	const code = getRouterParam(event, 'code', { decode: true });
+	const variant_code = getRouterParam(event, 'variant_code', { decode: true });
+	if (!code || !variant_code) throw createError({ statusCode: 400, statusMessage: 'Missing catalog record identifier' });
+	return sendCatalogRequest(event, Routes.Products.DeleteVariant(code, variant_code), 'DELETE', await readBody(event));
 });

@@ -49,8 +49,11 @@ const MerchantRoutes = {
 		ImportTemplate: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/import/template`,
 		Update: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${code}`,
 		Stock: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${encodeURIComponent(code)}/stock`,
-		Delete: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${code}`,
-		DeleteVariant: (code: string, variant_code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${code}/variants/${variant_code}`,
+		Delete: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${encodeURIComponent(code)}`,
+		DeletePreview: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${encodeURIComponent(code)}/delete-preview`,
+		DeleteVariant: (code: string, variantCode: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${encodeURIComponent(code)}/variants/${encodeURIComponent(variantCode)}`,
+		DeleteVariantPreview: (code: string, variantCode: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${encodeURIComponent(code)}/variants/${encodeURIComponent(variantCode)}/delete-preview`,
+		VariantDeletionsPreview: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/${encodeURIComponent(code)}/variant-deletions/preview`,
 		Restore: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD}/restore/${code}`,
 	},
 	ProductBrands: {
@@ -58,7 +61,8 @@ const MerchantRoutes = {
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_BRANDS}/${code}`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_BRANDS}/many`,
 		Update: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_BRANDS}/${code}`,
-		Delete: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_BRANDS}/${code}`,
+		Delete: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_BRANDS}/${encodeURIComponent(code)}`,
+		DeletePreview: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_BRANDS}/${encodeURIComponent(code)}/delete-preview`,
 		Restore: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_BRANDS}/restore/${code}`,
 	},
 	ProductTags: {
@@ -67,6 +71,7 @@ const MerchantRoutes = {
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_TAGS}/many`,
 		Update: (id: number) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_TAGS}/${id}`,
 		Delete: (id: number) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_TAGS}/${id}`,
+		DeletePreview: (id: number) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_TAGS}/${id}/delete-preview`,
 		Restore: (id: number) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PROD_TAGS}/restore/${id}`,
 	},
 	ProductTypes: {
