@@ -61,18 +61,18 @@ describe('catalog deletion confirmations', () => {
 		expect(await store.updateProduct({
 			code: 'P1',
 			name: 'Edited product',
-			variants: [{ variant_code: 'REPLACEMENT', is_active: true }],
+			variants: [{ variant_code: 'REPLACEMENT', is_active: true, price_types: [{ orig_sell_price: 0 }] }],
 		}, confirm)).toBe(true);
 
 		expect(previewVariantDeletions).toHaveBeenCalledWith('P1', {
 			variant_codes: ['REPLACEMENT'],
-			active_variant_codes: ['REPLACEMENT'],
+			sellable_variant_codes: ['REPLACEMENT'],
 		});
 		expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ id: 'variants' }), true);
 		expect(update).toHaveBeenCalledOnce();
 		expect(update).toHaveBeenCalledWith('P1', {
 			name: 'Edited product',
-			variants: [{ variant_code: 'REPLACEMENT', is_active: true }],
+			variants: [{ variant_code: 'REPLACEMENT', is_active: true, price_types: [{ orig_sell_price: 0 }] }],
 			variant_deletion_confirmation: {
 				confirmation_token: 'preview',
 				accepted_warning_ids: ['variants'],

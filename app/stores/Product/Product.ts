@@ -3,7 +3,7 @@ import { getFormattedDate, ProductStatus, type ErrorResponse } from 'yeppi-commo
 import { options_page_size } from '~/utils/options';
 import type { Product } from '~/utils/types/product';
 import type { CatalogDeleteConfirmation, ProductVariantDeletionsPreviewRequest } from '~/repository/base/catalog-deletion';
-import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/utils/confirm-catalog-deletion';
+import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/composables/confirmCatalogDeletion';
 import { failedNotification, successNotification } from '../AppUi/AppUi';
 import type { ProductCreate, ProductUpdate } from '~/utils/types/form/product-creation';
 import { dir } from '~/utils/constants/dir';
@@ -536,9 +536,11 @@ export const useProductStore = defineStore('productStore', {
 					const request: ProductVariantDeletionsPreviewRequest = {
 						variant_codes: variants.flatMap(variant => variant.variant_code ? [variant.variant_code] : []),
 					};
-					if (variants.every(variant => variant.is_active !== undefined)) {
-						request.active_variant_codes = variants.flatMap(variant => variant.is_active && variant.variant_code ? [variant.variant_code] : []);
-					}
+					request.sellable_variant_codes = variants.flatMap((variant) =>
+						variant.variant_code && variant.is_active !== false &&
+						variant.price_types?.some(price => price.orig_sell_price != null || price.sale_price != null)
+							? [variant.variant_code] : [],
+					);
 					if (product.is_active !== undefined) request.is_active = product.is_active;
 					if (product.status !== undefined) request.status = product.status;
 					updated = await confirmCatalogDeletion(

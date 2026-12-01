@@ -1,5 +1,5 @@
 import { FormProductCatalogDeleteWarning } from '#components';
-import type { ConfirmCatalogWarning } from '~/utils/confirm-catalog-deletion';
+import type { ConfirmCatalogWarning } from '~/composables/confirmCatalogDeletion';
 
 export function useCatalogDeleteConfirmation() {
 	const overlay = useOverlay();

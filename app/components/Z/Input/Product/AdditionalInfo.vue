@@ -89,7 +89,12 @@ const props = defineProps({
 	},
 });
 
-const emit = defineEmits(['update:variations', 'update:variants', 'update:metadata', 'update:appointmentDepositAmt']);
+const emit = defineEmits<{
+	'update:variations': [value: ProductVariationInput[]];
+	'update:variants': [value: ProductVariantInput[]];
+	'update:metadata': [value: Record<string, unknown>];
+	'update:appointmentDepositAmt': [value: number | null];
+}>();
 const { t } = useI18n();
 
 const variationCopy = computed(() => variationCopyKeys(props.section === 'booking' ? 'service' : 'product'));

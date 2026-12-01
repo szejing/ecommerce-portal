@@ -1,3 +1,5 @@
+import type { ProductStatus } from 'yeppi-common';
+
 export type CatalogDeleteWarning = {
 	id: string;
 	message: string;
@@ -23,7 +25,7 @@ export type CatalogDeleteResponse = {
 
 export type ProductVariantDeletionsPreviewRequest = {
 	variant_codes: string[];
-	active_variant_codes?: string[];
+	sellable_variant_codes?: string[];
 	is_active?: boolean;
-	status?: string;
+	status?: ProductStatus;
 };

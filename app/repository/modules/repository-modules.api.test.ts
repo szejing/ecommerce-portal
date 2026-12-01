@@ -509,7 +509,7 @@ describe('ProductModule', () => {
 	});
 
 	it('previews variant removal during a product edit', async () => {
-		const changes = { variant_codes: ['V2'], active_variant_codes: ['V2'], is_active: true };
+		const changes = { variant_codes: ['V2'], sellable_variant_codes: ['V2'], is_active: true };
 		await mod.previewVariantDeletions('P1', changes);
 		expect(lastFetch().url).toBe(MerchantRoutes.Products.VariantDeletionsPreview('P1'));
 		expect(lastFetch().opts.method).toBe('POST');

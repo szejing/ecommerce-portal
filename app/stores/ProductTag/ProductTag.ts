@@ -5,7 +5,7 @@ import type { Tag } from '~/utils/types/tag';
 import { failedNotification, successNotification } from '../AppUi/AppUi';
 import type { ErrorResponse } from 'yeppi-common';
 import type { BaseODataReq } from '~/repository/base/base.req';
-import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/utils/confirm-catalog-deletion';
+import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/composables/confirmCatalogDeletion';
 
 type TagFilter = {
 	query: string;

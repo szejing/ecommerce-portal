@@ -14,8 +14,8 @@
 		</template>
 		<template #footer>
 			<div class="flex w-full justify-between gap-3">
-				<UButton color="neutral" variant="outline" @click="settle(false)">{{ t('common.cancel') }}</UButton>
-				<UButton :color="isLast ? 'error' : 'primary'" @click="settle(true)">
+				<UButton color="neutral" variant="outline" class="min-h-11 min-w-11 justify-center" @click="settle(false)">{{ t('common.cancel') }}</UButton>
+				<UButton :color="isLast ? 'error' : 'primary'" class="min-h-11 min-w-11 justify-center" @click="settle(true)">
 					{{ t(isLast ? finalAction : 'catalogDeletion.continue') }}
 				</UButton>
 			</div>

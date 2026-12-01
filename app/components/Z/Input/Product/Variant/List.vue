@@ -189,6 +189,7 @@
 										color="error"
 										variant="ghost"
 										size="xs"
+										class="min-h-11 min-w-11 justify-center"
 										:aria-label="t('catalogDeletion.removeVariant')"
 										@click.stop="stageVariantRemoval(row.key)"
 									/>
@@ -233,7 +234,7 @@ const props = defineProps<{
 	allowVariantRemoval?: boolean;
 }>();
 
-const emit = defineEmits(['update:variants']);
+const emit = defineEmits<{ 'update:variants': [variants: ProductVariantInput[]] }>();
 
 const applyAll = reactive({
 	orig: undefined as number | undefined,

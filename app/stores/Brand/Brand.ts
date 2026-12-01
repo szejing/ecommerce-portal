@@ -4,7 +4,7 @@ import type { ErrorResponse } from 'yeppi-common';
 import type { Brand } from '~/utils/types/brand';
 import type { BrandCreate } from '~/utils/types/form/brand-creation';
 import type { BaseODataReq } from '~/repository/base/base.req';
-import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/utils/confirm-catalog-deletion';
+import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/composables/confirmCatalogDeletion';
 
 type BrandFilter = {
 	query: string;
