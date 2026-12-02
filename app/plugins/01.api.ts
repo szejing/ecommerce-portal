@@ -16,6 +16,7 @@ import {
 	PaymentMethodModule,
 	CountryModule,
 	SaleSummaryModule,
+	VisitorAnalyticsModule,
 	SaleModule,
 	CustomerModule,
 	ProductBrandModule,
@@ -55,6 +56,7 @@ interface IApiInstance {
 	productType: ProductTypeModule;
 	summOrder: SummOrderModule;
 	summSales: SaleSummaryModule;
+	visitorAnalytics: VisitorAnalyticsModule;
 	order: OrderModule;
 	productVariant: ProductVariantModule;
 	paymentTypeGroup: PaymentTypeGroupModule;
@@ -150,6 +152,7 @@ export default defineNuxtPlugin((_) => {
 		productType: productTypeModule,
 		summOrder: summOrderModule,
 		summSales: summSalesModule,
+		visitorAnalytics: new VisitorAnalyticsModule(),
 		order: orderModule,
 		productVariant: productVariantModule,
 		paymentTypeGroup: paymentTypeGroupModule,

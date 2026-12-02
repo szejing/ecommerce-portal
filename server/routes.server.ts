@@ -1,6 +1,7 @@
 import { API_PATH } from 'yeppi-common';
 
 export const Routes = {
+	VisitorAnalytics: { Report: () => 'visitor-analytics' },
 	Events: {
 		List: () => `events`,
 		Export: () => `events/export`,

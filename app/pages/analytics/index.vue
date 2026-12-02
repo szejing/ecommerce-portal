@@ -54,5 +54,12 @@ const analyticsGroups = computed(() => [
 			{ label: t('pages.salesShippingDetails'), to: '/analytics/sales/shipping-details' },
 		],
 	},
+	{
+		title: t('visitorAnalytics.storeTraffic'),
+		description: t('visitorAnalytics.description'),
+		icon: ICONS.ANALYTICS,
+		color: 'purple' as const,
+		items: [{ label: t('visitorAnalytics.title'), to: '/analytics/visitors' }],
+	},
 ]);
 </script>
