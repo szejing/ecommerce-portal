@@ -33,6 +33,7 @@ const initialEmptyCrmUser: CrmUserCreate = {
 export const useCRMUserStore = defineStore('crmUserStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		new_crm_user: structuredClone(initialEmptyCrmUser),
@@ -57,16 +58,15 @@ export const useCRMUserStore = defineStore('crmUserStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-			if (this.filter.current_page < 1 || this.crm_users.length === this.total_count) {
-				return;
-			}
 			await this.getCrmUsers();
 		},
 
 		async getCrmUsers() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -86,6 +86,7 @@ export const useCRMUserStore = defineStore('crmUserStore', {
 				this.total_count = total;
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load staff';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

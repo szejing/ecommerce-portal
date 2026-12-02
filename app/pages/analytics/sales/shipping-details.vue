@@ -6,11 +6,13 @@
 
 		<div class="min-w-0 space-y-3 lg:space-y-6">
 			<ZAnalyticsReportMobileControls
+				:load-failed="Boolean(saleSummStore.listFailure?.message)"
 				v-model:filters-open="filtersOpen"
 				v-model:selected-column-keys="selectedColumnKeys"
 				:filters="sale_summ_shipping.filter"
 				:fields="[]"
 				:page-size="sale_summ_shipping.page_size"
+				:page="sale_summ_shipping.current_page"
 				:column-options="columnOptions"
 				:loading="sale_summ_shipping.loading"
 				:exporting="sale_summ_shipping.exporting"
@@ -31,32 +33,35 @@
 				@export="exportDetails"
 			/>
 
-			<UCard class="w-full overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
-				<ZAnalyticsReportTable
-					role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')"
-					:data="sale_summ_shipping.details"
-					:columns="visibleColumns" :column-options="columnOptions" :primary-keys="['order_no', 'biz_date', 'shipment_status', 'shipping_fee', 'integrator_charge']"
-					:empty-title="t('pages.noSalesShippingDetailsFound')" :loading="sale_summ_shipping.loading" :ui="shippingDetailsTableUi"
-					@edit-filters="filtersOpen = true"
-				>
-					<template #empty>
-						<div class="flex flex-col items-center justify-center py-12 gap-3">
-							<UIcon :name="ICONS.REPORT_SALES" class="w-12 h-12 text-gray-400" />
-							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noSalesShippingDetailsFound') }}</p>
-							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
-						</div>
-					</template>
-				</ZAnalyticsReportTable>
-			</UCard>
+			<ZListingError v-if="saleSummStore.listFailure?.message" :message="saleSummStore.listFailure?.message" @retry="saleSummStore.refreshShippingDetailsListing()" />
+			<template v-else>
+				<UCard class="w-full overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
+					<ZAnalyticsReportTable
+						role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')"
+						:data="sale_summ_shipping.details"
+						:columns="visibleColumns" :column-options="columnOptions" :primary-keys="['order_no', 'biz_date', 'shipment_status', 'shipping_fee', 'integrator_charge']"
+						:empty-title="t('pages.noSalesShippingDetailsFound')" :loading="sale_summ_shipping.loading" :ui="shippingDetailsTableUi"
+						@edit-filters="filtersOpen = true"
+					>
+						<template #empty>
+							<div class="flex flex-col items-center justify-center py-12 gap-3">
+								<UIcon :name="ICONS.REPORT_SALES" class="w-12 h-12 text-gray-400" />
+								<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noSalesShippingDetailsFound') }}</p>
+								<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+							</div>
+						</template>
+					</ZAnalyticsReportTable>
+				</UCard>
 
-			<div v-if="sale_summ_shipping.details.length > 0" class="section-pagination">
-				<ZPagination
-					:page="sale_summ_shipping.current_page"
-					:items-per-page="sale_summ_shipping.page_size"
-					:total="sale_summ_shipping.total_data"
-					@update:page="(page) => saleSummStore.setShippingPage(page, 'details')"
-				/>
-			</div>
+				<div v-if="sale_summ_shipping.details.length > 0 || sale_summ_shipping.current_page > 1" class="section-pagination">
+					<ZPagination
+						:page="sale_summ_shipping.current_page"
+						:items-per-page="sale_summ_shipping.page_size"
+						:total="sale_summ_shipping.total_data"
+						@update:page="(page) => saleSummStore.setShippingPage(page, 'details')"
+					/>
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
@@ -72,7 +77,7 @@ const { t } = useI18n();
 useHead({ title: () => t('pages.salesShippingDetailsTitle') });
 
 const saleSummStore = useSummSaleStore();
-const { sale_summ_shipping, listFailure } = storeToRefs(saleSummStore);
+const { sale_summ_shipping } = storeToRefs(saleSummStore);
 const { filtersOpen, applyMobileFilters, setMobilePageSize } = useAnalyticsReportControls(sale_summ_shipping, saleSummStore.refreshShippingDetailsListing);
 
 const shippingDetailsTableUi = {
@@ -83,9 +88,6 @@ const shippingDetailsTableUi = {
 	tfoot: 'bg-elevated/50 border-t border-default',
 } as const;
 
-watch(listFailure, (failure) => {
-	if (failure) failedNotification(failure.message);
-});
 
 onMounted(async () => {
 	await saleSummStore.refreshShippingDetailsListing();

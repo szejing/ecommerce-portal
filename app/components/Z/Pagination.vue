@@ -7,7 +7,7 @@
 		class="hidden lg:block"
 		v-bind="$attrs"
 	/>
-	<nav v-if="pageCount > 1 || page > 1" :aria-label="t('portalMobile.pagination')" class="flex min-w-0 flex-wrap items-center gap-2 lg:hidden">
+	<nav v-if="pageCount > 1 || page > 1" :aria-label="t('portalMobile.pagination')" class="flex w-full min-w-0 flex-wrap items-center justify-between gap-2 lg:hidden">
 		<UButton
 			color="neutral"
 			variant="outline"

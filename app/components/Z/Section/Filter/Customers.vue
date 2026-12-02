@@ -4,16 +4,7 @@
 			<!-- Customer Search -->
 			<div class="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-48 lg:basis-64">
 				<label for="customers-list-search" class="text-xs font-medium text-gray-700 max-lg:sr-only dark:text-gray-300">{{ t('components.filter.searchLabel') }}</label>
-				<UInput
-					id="customers-list-search"
-					v-model="filter.query"
-					type="search"
-					:placeholder="t('components.filter.searchByNamePhoneEmail')"
-					:icon="ICONS.SEARCH_ROUNDED"
-					class="w-full"
-					@update:model-value="debouncedSearch"
-					@keyup.enter="search"
-				/>
+				<ZFilterSearchInput id="customers-list-search" v-model="filter.query" :placeholder="t('components.filter.searchByNamePhoneEmail')" @input="debouncedSearch" @search="search" @clear="clearFilter('query')" />
 			</div>
 
 			<!-- Actions -->

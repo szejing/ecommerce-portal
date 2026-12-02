@@ -5,8 +5,7 @@
 			<UButton
 				to="/settings/taxes/rules/create"
 				color="success"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('common.addTaxRule')"
+				:label="t('common.addTaxRule')"
 				class="min-h-11 min-w-11 justify-center lg:hidden"
 			/>
 		</template>
@@ -21,53 +20,57 @@
 				v-model:selected-column-keys="selectedColumnKeys"
 				desktop-columns
 				:page-size-options="options_page_size"
-				:export-enabled="true"
-				:exporting="exporting"
+				:loading="loading"
+				:page="filter.current_page"
+				:total="taxRuleStore.listError ? undefined : total_tax_rules"
 				:column-options="columnOptions"
 				@update:model-value="updatePageSize"
-				@export="exportTaxes"
 			/>
 
-			<template v-if="initialize">
-				<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
-					<div class="grid grid-cols-[1fr_auto] gap-4 p-4">
-						<USkeleton class="h-4 w-24" />
-						<USkeleton class="h-4 w-16" />
-					</div>
-					<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_auto] gap-4 p-4 items-center">
-						<USkeleton class="h-4 w-40" />
-						<USkeleton class="h-4 w-12" />
-					</div>
-				</div>
-			</template>
-			<UTable v-else class="hidden lg:block" :data="tax_rules" :columns="visibleColumns" :loading="loading" @select="selectTaxRule">
-				<template #empty-state>
-					<div class="flex-col-center section-empty">
-						<h2>{{ t('pages.noTaxRulesFound') }}</h2>
-						<p>{{ t('pages.tryAdjustingFilters') }}</p>
+			<ZListingError v-if="taxRuleStore.listError" :message="taxRuleStore.listError" @retry="taxRuleStore.getTaxRules()" />
+			<template v-else>
+				<template v-if="initialize">
+					<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
+						<div class="grid grid-cols-[1fr_auto] gap-4 p-4">
+							<USkeleton class="h-4 w-24" />
+							<USkeleton class="h-4 w-16" />
+						</div>
+						<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_auto] gap-4 p-4 items-center">
+							<USkeleton class="h-4 w-40" />
+							<USkeleton class="h-4 w-12" />
+						</div>
 					</div>
 				</template>
-			</UTable>
+				<UTable v-else class="hidden lg:block" :data="tax_rules" :columns="visibleColumns" :loading="loading" @select="selectTaxRule">
+					<template #empty-state>
+						<div class="flex-col-center section-empty">
+							<h2>{{ t('pages.noTaxRulesFound') }}</h2>
+							<p>{{ t('pages.tryAdjustingFilters') }}</p>
+						</div>
+					</template>
+				</UTable>
 
-			<ZMobileRecordList
-				v-slot="{ item }"
-				:items="tax_rules"
-				item-key="code"
-				:label="t('nav.taxRules')"
-				:empty-title="t('pages.noTaxRulesFound')"
-				:loading="initialize || loading"
-				record-path-prefix="/settings/taxes/rules/"
-			>
-				<ZRecordLink :to="`/settings/taxes/rules/${encodeURIComponent(item.code)}`">
-					<span class="block text-sm font-semibold text-highlighted">{{ item.description || item.code }}</span>
-					<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
-				</ZRecordLink>
-			</ZMobileRecordList>
+				<ZMobileRecordList
+					v-slot="{ item }"
+					:items="tax_rules"
+					item-key="code"
+					:label="t('nav.taxRules')"
+					:filtered="Boolean(filter.query)"
+					:empty-title="t('pages.noTaxRulesFound')"
+					:loading="initialize || loading"
+					record-path-prefix="/settings/taxes/rules/"
+				>
+					<ZRecordLink :to="`/settings/taxes/rules/${encodeURIComponent(item.code)}`">
+						<span class="block text-sm font-semibold text-highlighted">{{ item.description || item.code }}</span>
+						<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
+					</ZRecordLink>
+				</ZMobileRecordList>
 
-			<!-- Pagination  -->
-			<div v-if="!initialize && (tax_rules.length > 0 || filter.current_page > 1)" class="section-pagination">
-				<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_tax_rules" :disabled="loading" @update:page="updatePage" />
-			</div>
+				<!-- Pagination  -->
+				<div v-if="!initialize && (tax_rules.length > 0 || filter.current_page > 1)" class="section-pagination">
+					<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_tax_rules" :disabled="loading" @update:page="updatePage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
@@ -94,7 +97,7 @@ const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(tax_rule
 const loadingModal = overlay.create(ZModalLoading, { props: { key: 'loading' } });
 useHead({ title: () => t('pages.taxRulesTitle') });
 
-const { loading, updating, exporting, tax_rules, filter, total_tax_rules } = storeToRefs(taxRuleStore);
+const { loading, updating, tax_rules, filter, total_tax_rules } = storeToRefs(taxRuleStore);
 const initialize = ref(true);
 
 onMounted(async () => {
@@ -132,9 +135,6 @@ const updatePageSize = async (size: number) => {
 	await taxRuleStore.updatePageSize(size);
 };
 
-const exportTaxes = async () => {
-	// await taxRuleStore.exportTaxes();
-};
 </script>
 
 <style scoped>

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { flushPromises } from '@vue/test-utils';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import ZDropzone from '~/components/Z/Dropzone/index.vue';
 
@@ -34,5 +35,24 @@ describe('ZDropzone', () => {
 
 		expect(wrapper.find('.preview-item').exists()).toBe(false);
 		expect(wrapper.text()).toContain('Drop a file here or click to upload');
+	});
+
+	it('keeps saved images visible beside newly selected files', async () => {
+		vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:added');
+		vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+		const wrapper = await mountSuspended(ZDropzone, {
+			props: {
+				multiple: true,
+				existingImages: ['https://cdn.example.com/saved.webp'],
+			},
+		});
+
+		await wrapper.getComponent({ name: 'UFileUpload' }).vm.$emit(
+			'update:modelValue',
+			[new File(['image'], 'added.png', { type: 'image/png' })],
+		);
+		await flushPromises();
+
+		expect(wrapper.findAll('.preview-item')).toHaveLength(2);
 	});
 });

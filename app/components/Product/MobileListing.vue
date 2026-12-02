@@ -11,25 +11,14 @@
 				:ui="{ base: 'min-h-11 text-base' }"
 				@update:model-value="productStore.setSearch"
 			/>
-			<UDrawer v-model:open="filtersOpen" :title="t('productMobileListing.filters')" :close="{ class: 'min-h-11 min-w-11 justify-center' }">
-				<UButton color="neutral" variant="outline" :icon="ICONS.FILTER" class="min-h-11" :label="filtersLabel" />
-				<template #body>
-					<div class="space-y-4">
-						<UFormField :label="t('components.filter.status')">
-							<USelect v-model="draftStatus" :items="statusOptions" class="w-full min-h-11" />
-						</UFormField>
-						<UFormField :label="t('productMobileListing.sort')">
-							<USelect v-model="draftSort" :items="sortOptions" class="w-full min-h-11" />
-						</UFormField>
-					</div>
-				</template>
-				<template #footer>
-					<div class="grid grid-cols-2 gap-2 pb-[env(safe-area-inset-bottom)]">
-						<UButton color="neutral" variant="outline" class="min-h-11 justify-center" :label="t('components.filter.clear')" @click="resetDraft" />
-						<UButton class="min-h-11 justify-center" :label="t('common.apply')" @click="applyFilters" />
-					</div>
-				</template>
-			</UDrawer>
+			<ZListingFilterDrawer v-model:open="filtersOpen" :count="filterCount" :loading="busy" @clear="resetDraft" @apply="applyFilters">
+				<UFormField :label="t('components.filter.status')">
+					<USelect v-model="draftStatus" :items="statusOptions" class="w-full min-h-11" />
+				</UFormField>
+				<UFormField :label="t('productMobileListing.sort')">
+					<USelect v-model="draftSort" :items="sortOptions" class="w-full min-h-11" />
+				</UFormField>
+			</ZListingFilterDrawer>
 		</div>
 
 		<div v-if="typeOptions.length" class="flex flex-wrap gap-1" role="group" :aria-label="t('components.filter.productType')">
@@ -45,22 +34,24 @@
 			/>
 		</div>
 
-		<div class="flex min-h-11 items-center justify-between gap-2">
-			<p role="status" class="text-sm text-muted">
-				{{ busy ? t('common.loading') : !listFailure && total_products ? t('pages.showingProducts', { ...pageRange, total: total_products }) : '' }}
-			</p>
-			<UDrawer :title="t('productMobileListing.more')" :close="{ class: 'min-h-11 min-w-11 justify-center' }">
-				<UButton color="neutral" variant="ghost" :icon="ICONS.HORIZONTAL_ELLIPSIS" :label="t('productMobileListing.more')" class="min-h-11 shrink-0" />
-				<template #body>
-					<div class="space-y-4 pb-[env(safe-area-inset-bottom)]">
-						<slot name="more" />
-					</div>
-				</template>
-			</UDrawer>
-		</div>
+		<ZListingActions
+			:summary="busy ? t('common.loading') : !listFailure && total_products ? t('pages.showingProducts', { ...pageRange, total: total_products }) : undefined"
+			:page-size="filters.page_size"
+			:loading="busy"
+			:export-enabled="exportEnabled"
+			:exporting="exporting"
+			:export-hint="exportEnabled && (filters.query || filters.status || selectedType !== 'all') ? t('portalMobile.catalogueExportScope') : undefined"
+			@update:page-size="productStore.setPageSize"
+			@export="$emit('export')"
+		>
+			<template v-if="$slots.more" #more>
+				<slot name="more" />
+			</template>
+		</ZListingActions>
 
 		<section :aria-label="t('productMobileListing.results')" :aria-busy="busy">
-			<div v-if="busy" class="divide-y divide-default">
+			<div v-if="busy" class="divide-y divide-default" role="status">
+				<span class="sr-only">{{ t('common.loading') }}</span>
 				<div v-for="index in 5" :key="index" class="flex items-center gap-3 py-3" aria-hidden="true">
 					<USkeleton class="size-10 shrink-0 rounded-md" />
 					<div class="flex-1 space-y-2">
@@ -69,13 +60,9 @@
 					</div>
 				</div>
 			</div>
-			<div v-else-if="listFailure" class="space-y-3 py-6">
-				<p>{{ t('productMobileListing.loadFailed') }}</p>
-				<UButton variant="outline" class="min-h-11" :label="t('error.tryAgain')" @click="productStore.refreshListing" />
-			</div>
+			<ZListingError v-else-if="listFailure" :message="listFailure.message" @retry="productStore.refreshListing" />
 			<div v-else-if="!rows.length" class="space-y-1 py-6">
-				<p>{{ t('pages.noProductsFound') }}</p>
-				<p class="text-sm text-muted">{{ t('pages.tryAdjustingFilters') }}</p>
+				<p>{{ t(filters.query || filters.status || selectedType !== 'all' ? 'portalMobile.noMatches' : 'pages.noProductsFound') }}</p>
 			</div>
 			<ul v-else class="divide-y divide-default border-y border-default">
 				<li v-for="{ product, sku, type } in rows" :key="product.code">
@@ -101,25 +88,9 @@
 					</NuxtLink>
 				</li>
 			</ul>
-			<nav v-if="!busy && !listFailure && pageCount > 1" :aria-label="t('productMobileListing.pagination')" class="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-				<UButton
-					color="neutral"
-					variant="outline"
-					:label="t('productMobileListing.previous')"
-					:disabled="filters.current_page <= 1"
-					class="min-h-11 justify-center"
-					@click="changePage(filters.current_page - 1)"
-				/>
-				<span class="text-center text-xs text-muted">{{ t('productMobileListing.page', { page: filters.current_page, total: pageCount }) }}</span>
-				<UButton
-					color="neutral"
-					variant="outline"
-					:label="t('productMobileListing.next')"
-					:disabled="filters.current_page >= pageCount"
-					class="min-h-11 justify-center"
-					@click="changePage(filters.current_page + 1)"
-				/>
-			</nav>
+			<div v-if="!busy && !listFailure && (total_products > 0 || filters.current_page > 1)" class="mt-3">
+				<ZPagination :page="filters.current_page" :items-per-page="filters.page_size" :total="total_products" @update:page="changePage" />
+			</div>
 		</section>
 	</div>
 </template>
@@ -135,10 +106,12 @@ import type { ProductListingSort } from '~/stores/Product/Product';
 
 const props = defineProps<{
 	initialize: boolean;
+	exportEnabled?: boolean;
+	exporting?: boolean;
 	typeOptions: { label: string; value: string }[];
 	selectedType: string;
 }>();
-defineEmits<{ 'update:selectedType': [value: string] }>();
+defineEmits<{ export: []; 'update:selectedType': [value: string] }>();
 
 const { t } = useI18n();
 const productStore = useProductStore();
@@ -154,9 +127,8 @@ const sortOptions = computed(() => [
 ]);
 
 const busy = computed(() => props.initialize || loading.value);
-const pageCount = computed(() => Math.ceil(total_products.value / filters.value.page_size));
 const pageRange = computed(() => listingRange(filters.value.current_page, filters.value.page_size, total_products.value));
-const filtersLabel = computed(() => filters.value.status ? t('productMobileListing.filtersCount', { count: 1 }) : t('productMobileListing.filters'));
+const filterCount = computed(() => Number(Boolean(filters.value.status)) + Number(filters.value.sort !== 'recent'));
 
 const rows = computed(() => {
 	const term = filters.value.query.trim().toLowerCase();

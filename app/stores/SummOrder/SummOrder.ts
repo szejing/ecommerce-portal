@@ -61,6 +61,8 @@ export const useSummOrderStore = defineStore('summOrderStore', {
 		order_summ: structuredClone(initialEmptyOrderSumm),
 		order_summ_item: structuredClone(initialEmptyOrderSummItem),
 		order_summ_customer: structuredClone(initialEmptyOrderSummCustomer),
+		orderCustomerListError: undefined as string | undefined,
+		orderItemListError: undefined as string | undefined,
 		listFailure: undefined as Extract<SummOrderFailure, { kind: 'request_failed' }> | undefined,
 		listingGeneration: 0 as number,
 	}),
@@ -253,6 +255,7 @@ export const useSummOrderStore = defineStore('summOrderStore', {
 			this.order_summ_item.loading = true;
 			const { $api } = useNuxtApp();
 
+			this.orderItemListError = undefined;
 			try {
 				const filter = buildSummOrderItemODataFilter(this.order_summ_item.filter);
 
@@ -270,6 +273,7 @@ export const useSummOrderStore = defineStore('summOrderStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load order summary';
+				this.orderItemListError = message;
 				failedNotification(message);
 			} finally {
 				this.order_summ_item.loading = false;
@@ -335,6 +339,7 @@ export const useSummOrderStore = defineStore('summOrderStore', {
 			this.order_summ_customer.loading = true;
 			const { $api } = useNuxtApp();
 
+			this.orderCustomerListError = undefined;
 			try {
 				let filter = '';
 
@@ -371,6 +376,7 @@ export const useSummOrderStore = defineStore('summOrderStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load order summary';
+				this.orderCustomerListError = message;
 				failedNotification(message);
 			} finally {
 				this.order_summ_customer.loading = false;

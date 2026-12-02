@@ -11,57 +11,61 @@
 				v-model:selected-column-keys="selectedColumnKeys"
 				desktop-columns
 				:page-size-options="options_page_size"
-				:export-enabled="true"
-				:exporting="exporting"
+				:loading="loading"
+				:page="filter.current_page"
+				:total="paymentMethodStore.listError ? undefined : total_payment_methods"
 				:column-options="columnOptions"
 				@update:model-value="updatePageSize"
-				@export="exportPaymentMethods"
 			/>
 
-			<template v-if="initialize">
-				<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
-					<div class="grid grid-cols-[1fr_auto] gap-4 p-4">
-						<USkeleton class="h-4 w-24" />
-						<USkeleton class="h-4 w-16" />
-					</div>
-					<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_auto] gap-4 p-4 items-center">
-						<USkeleton class="h-4 w-40" />
-						<USkeleton class="h-4 w-12" />
-					</div>
-				</div>
-			</template>
-			<UTable v-else class="hidden lg:block" :data="payment_methods" :columns="visibleColumns" :loading="loading" @select="selectPaymentMethod">
-				<template #empty>
-					<div class="flex flex-col items-center justify-center py-12 gap-3">
-						<UIcon :name="ICONS.PAYMENT_METHODS" class="w-12 h-12 text-gray-400" />
-						<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noPaymentMethodsFound') }}</p>
-						<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+			<ZListingError v-if="paymentMethodStore.listError" :message="paymentMethodStore.listError" @retry="paymentMethodStore.getPaymentMethods()" />
+			<template v-else>
+				<template v-if="initialize">
+					<div class="hidden lg:block rounded-lg overflow-hidden divide-y divide-neutral-200 dark:divide-neutral-700">
+						<div class="grid grid-cols-[1fr_auto] gap-4 p-4">
+							<USkeleton class="h-4 w-24" />
+							<USkeleton class="h-4 w-16" />
+						</div>
+						<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_auto] gap-4 p-4 items-center">
+							<USkeleton class="h-4 w-40" />
+							<USkeleton class="h-4 w-12" />
+						</div>
 					</div>
 				</template>
-			</UTable>
-
-			<ZMobileRecordList
-				v-slot="{ item }"
-				:items="payment_methods"
-				item-key="code"
-				:label="t('nav.paymentMethods')"
-				:empty-title="t('pages.noPaymentMethodsFound')"
-				:loading="initialize || loading"
-			>
-				<ZRecordLink @click="openPaymentMethod(item)">
-					<span class="block text-sm font-semibold text-highlighted">{{ item.short_desc || item.desc || item.code }}</span>
-					<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
-					<template #trailing>
-						<UBadge :color="item.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
-							{{ t(item.is_active ? 'common.active' : 'common.inactive') }}
-						</UBadge>
+				<UTable v-else class="hidden lg:block" :data="payment_methods" :columns="visibleColumns" :loading="loading" @select="selectPaymentMethod">
+					<template #empty>
+						<div class="flex flex-col items-center justify-center py-12 gap-3">
+							<UIcon :name="ICONS.PAYMENT_METHODS" class="w-12 h-12 text-gray-400" />
+							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noPaymentMethodsFound') }}</p>
+							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+						</div>
 					</template>
-				</ZRecordLink>
-			</ZMobileRecordList>
+				</UTable>
 
-			<div v-if="!initialize && (payment_methods.length > 0 || filter.current_page > 1)" class="section-pagination">
-				<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_payment_methods" :disabled="loading" @update:page="updatePage" />
-			</div>
+				<ZMobileRecordList
+					v-slot="{ item }"
+					:items="payment_methods"
+					item-key="code"
+					:label="t('nav.paymentMethods')"
+					:filtered="Boolean(filter.query)"
+					:empty-title="t('pages.noPaymentMethodsFound')"
+					:loading="initialize || loading"
+				>
+					<ZRecordLink @click="openPaymentMethod(item)">
+						<span class="block text-sm font-semibold text-highlighted">{{ item.short_desc || item.desc || item.code }}</span>
+						<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
+						<template #trailing>
+							<UBadge :color="item.is_active ? 'success' : 'neutral'" variant="subtle" size="sm">
+								{{ t(item.is_active ? 'common.active' : 'common.inactive') }}
+							</UBadge>
+						</template>
+					</ZRecordLink>
+				</ZMobileRecordList>
+
+				<div v-if="!initialize && (payment_methods.length > 0 || filter.current_page > 1)" class="section-pagination">
+					<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_payment_methods" :disabled="loading" @update:page="updatePage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
@@ -91,7 +95,7 @@ useHead({ title: () => t('pages.paymentMethodsTitle') });
 
 const overlay = useOverlay();
 const paymentMethodStore = usePaymentMethodStore();
-const { payment_methods, filter, total_payment_methods, loading, exporting, updating } = storeToRefs(paymentMethodStore);
+const { payment_methods, filter, total_payment_methods, loading, updating } = storeToRefs(paymentMethodStore);
 const initialize = ref(true);
 
 onMounted(async () => {
@@ -142,9 +146,6 @@ const openPaymentMethod = async (paymentMethod: PaymentMethod) => {
 	paymentMethodModal.open();
 };
 
-const exportPaymentMethods = async () => {
-	await paymentMethodStore.exportPaymentMethods();
-};
 </script>
 
 <style scoped></style>

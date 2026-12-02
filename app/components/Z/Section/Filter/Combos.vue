@@ -18,24 +18,13 @@
 				<ZSelectMenuProductStatus :status="combo_filters.status" @update:status="productStore.setComboStatus" />
 			</div>
 
-			<UDrawer :title="t('portalMobile.filters')" :close="{ class: 'min-h-11 min-w-11 justify-center' }">
-				<UButton color="neutral" variant="outline" :icon="ICONS.FILTER" :label="t('portalMobile.filters')" class="min-h-11 shrink-0 lg:hidden" />
-				<template #body>
-					<div class="space-y-3 pb-[env(safe-area-inset-bottom)]">
-						<UFormField :label="t('components.filter.status')">
-							<ZSelectMenuProductStatus :status="combo_filters.status" class="min-h-11 w-full" @update:status="productStore.setComboStatus" />
-						</UFormField>
-						<UButton
-							v-if="combo_filters.status"
-							color="neutral"
-							variant="outline"
-							:label="t('components.filter.clear')"
-							class="min-h-11"
-							@click="productStore.setComboStatus(undefined)"
-						/>
-					</div>
-				</template>
-			</UDrawer>
+			<div class="lg:hidden">
+				<ZListingFilterDrawer v-model:open="filtersOpen" :count="combo_filters.status ? 1 : 0" :loading="is_loading" @clear="draftStatus = undefined" @apply="applyFilters">
+					<UFormField :label="t('components.filter.status')">
+						<ZSelectMenuProductStatus v-model:status="draftStatus" :empty-label="t('components.filter.allStatus')" class="min-h-11 w-full" />
+					</UFormField>
+				</ZListingFilterDrawer>
+			</div>
 
 			<div class="hidden shrink-0 items-end gap-2 lg:flex">
 				<div class="flex gap-2">
@@ -74,6 +63,15 @@ const { t } = useI18n();
 const productStore = useProductStore();
 const { combo_filters, combo_loading } = storeToRefs(productStore);
 
+const filtersOpen = ref(false);
+const draftStatus = ref(combo_filters.value.status);
+watch(filtersOpen, (open) => {
+	if (open) draftStatus.value = combo_filters.value.status;
+});
+function applyFilters() {
+	filtersOpen.value = false;
+	void productStore.setComboStatus(draftStatus.value);
+}
 const is_loading = computed(() => combo_loading.value);
 
 const hasActiveFilters = computed(() => {

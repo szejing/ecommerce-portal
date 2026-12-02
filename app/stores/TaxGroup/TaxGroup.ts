@@ -25,6 +25,7 @@ const initialEmptyTaxGroup: TaxGroupCreate = {
 export const useTaxGroupStore = defineStore('taxGroupStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		exporting: false as boolean,
@@ -46,18 +47,15 @@ export const useTaxGroupStore = defineStore('taxGroupStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.tax_groups.length === this.total_tax_groups) {
-				return;
-			}
-
-			this.getTaxGroups();
+			await this.getTaxGroups();
 		},
 
 		async getTaxGroups() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const search = this.filter.query.trim();
 				const { data, '@odata.count': total } = await $api.taxGroup.getMany({
@@ -73,6 +71,7 @@ export const useTaxGroupStore = defineStore('taxGroupStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process tax group';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

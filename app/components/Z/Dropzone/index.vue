@@ -28,9 +28,8 @@
 					:class="{ 'has-content': hasContent }"
 					@click="!disabled && open()"
 				>
-					<!-- Previews section for new files -->
-					<div v-if="previews.length > 0" class="preview-section">
-						<div class="preview-grid">
+					<div v-if="previews.length > 0 || (currentImages != null && currentImages.length > 0)" class="preview-section space-y-4">
+						<div v-if="previews.length > 0" class="preview-grid">
 							<div v-for="(preview, index) in previews" :key="`preview-${index}`" class="preview-item">
 								<div class="preview-item-container group">
 									<ZImage :src="preview" alt="Preview image" fill />
@@ -40,11 +39,7 @@
 								</div>
 							</div>
 						</div>
-					</div>
-
-					<!-- Previews section for existing images -->
-					<div v-else-if="currentImages != null && currentImages.length > 0" class="preview-section">
-						<div class="preview-grid">
+						<div v-if="currentImages != null && currentImages.length > 0" class="preview-grid">
 							<div v-for="(preview, index) in currentImages" :key="`existing-${index}`" class="preview-item">
 								<div class="preview-item-container group">
 									<ZImage v-if="preview != null" :src="preview.url || preview" alt="Preview image" fill />

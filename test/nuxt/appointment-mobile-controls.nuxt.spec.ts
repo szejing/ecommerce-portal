@@ -22,7 +22,7 @@ describe('Appointment mobile controls', () => {
 	it('offers a touch-sized search field and a filter sheet', async () => {
 		const wrapper = await mountSuspended(AppointmentsFilter);
 		expect(wrapper.get('input[type="search"]').attributes('aria-label')).toBeTruthy();
-		expect(wrapper.findAll('button').some(button => button.text() === 'Filters')).toBe(true);
+		expect(wrapper.findAll('button').some(button => /^Filters(?: \(\d+\))?$/.test(button.text()))).toBe(true);
 	});
 
 	it('switches a phone search to List and marks results busy immediately', async () => {

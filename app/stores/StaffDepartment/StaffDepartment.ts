@@ -30,6 +30,7 @@ const initialEmptyNewStaffDepartment: StaffDepartmentFormFields = {
 export const useStaffDepartmentStore = defineStore('staffDepartmentStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		removing: false as boolean,
@@ -72,6 +73,7 @@ export const useStaffDepartmentStore = defineStore('staffDepartmentStore', {
 		async getStaffDepartments(query?: BaseODataReq) {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq =
 					query ??
@@ -95,6 +97,7 @@ export const useStaffDepartmentStore = defineStore('staffDepartmentStore', {
 				return this.departments;
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load staff departments';
+				this.listError = message;
 				failedNotification(message);
 				return [];
 			} finally {

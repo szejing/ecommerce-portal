@@ -26,7 +26,7 @@
 				</UInput>
 			</div>
 
-			<div class="flex w-24 shrink-0 sm:w-36 lg:w-44 flex-col gap-1.5">
+			<div class="hidden lg:flex w-24 shrink-0 sm:w-36 lg:w-44 flex-col gap-1.5">
 				<label class="text-xs font-medium text-gray-700 max-lg:sr-only dark:text-gray-300">{{ t('components.filter.status') }}</label>
 				<USelect
 					:model-value="statusSelectValue"
@@ -39,6 +39,14 @@
 					:ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform' }"
 					@update:model-value="onStatusChange"
 				/>
+			</div>
+
+			<div class="lg:hidden">
+				<ZListingFilterDrawer v-model:open="mobileFiltersOpen" :count="Number(Boolean(filter.status))" :loading="is_loading" @clear="resetDraft" @apply="applyMobileFilters">
+					<UFormField :label="t('components.filter.status')">
+						<USelect v-model="draftStatus" :items="statusItems" class="min-h-11 w-full" />
+					</UFormField>
+				</ZListingFilterDrawer>
 			</div>
 
 			<div class="hidden shrink-0 items-end gap-2 lg:flex">
@@ -127,6 +135,23 @@ const clearFilter = async (filterKey: string) => {
 	}
 	await search();
 };
+
+const mobileFiltersOpen = ref(false);
+const draftStatus = ref<string>(STATUS_FILTER_ALL);
+
+watch(mobileFiltersOpen, (open) => {
+	if (!open) return;
+	draftStatus.value = statusSelectValue.value;
+});
+
+function resetDraft() {
+	draftStatus.value = STATUS_FILTER_ALL;
+}
+
+function applyMobileFilters() {
+	mobileFiltersOpen.value = false;
+	void onStatusChange(draftStatus.value);
+}
 
 onUnmounted(() => {
 	if (searchTimeout.value) {

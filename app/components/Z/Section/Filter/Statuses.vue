@@ -10,6 +10,7 @@
 			value-key="value"
 			selected-icon="i-lucide-check"
 			:placeholder="placeholder || t('components.selectMenu.selectStatus')"
+			:aria-label="label || t('components.filter.status')"
 			:disabled="disabled"
 			color="neutral"
 			variant="outline"
@@ -18,7 +19,7 @@
 				placeholder: 'Search status…',
 				icon: 'i-lucide-search',
 			}"
-			:ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform' }"
+			:ui="{ base: 'max-lg:min-h-11', trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform' }"
 		>
 			<template #default>
 				<span v-if="selectedLabels.length === 0" class="text-neutral-400">

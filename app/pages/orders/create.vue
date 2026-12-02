@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="counter-sale" :title="t('pages.newSale')" back-to="/orders">
-		<div class="mx-auto flex w-full max-w-[480px] flex-col gap-4 pb-28">
+		<div class="mx-auto flex w-full max-w-[480px] flex-col gap-4 pb-28 lg:pb-0">
 			<p class="text-sm text-muted">{{ stepLabel }}</p>
 
 			<template v-if="step === 1">
@@ -132,7 +132,7 @@
 			</template>
 		</div>
 
-		<div class="fixed inset-x-0 bottom-0 border-t border-default bg-default p-3">
+		<div class="fixed inset-x-0 bottom-0 border-t border-default bg-default p-3 lg:hidden">
 			<div class="mx-auto w-full max-w-[480px]">
 				<UButton v-if="step === 1" block class="min-h-12" :disabled="!canContinue" :loading="busy" :label="t('common.next')" @click="goToPayment" />
 				<UButton
@@ -147,6 +147,21 @@
 				<UButton v-else block class="min-h-12" :label="t('pages.newSale')" @click="resetSale" />
 			</div>
 		</div>
+
+		<template #footer>
+			<div class="hidden w-full items-center justify-end gap-3 border-t border-default px-6 py-4 lg:flex">
+				<UButton v-if="step === 1" size="lg" :disabled="!canContinue" :loading="busy" :label="t('common.next')" @click="goToPayment" />
+				<UButton
+					v-else-if="step === 2"
+					size="lg"
+					:disabled="!paymentMethod || !quote || (outlets.length > 1 && !outletCode)"
+					:loading="busy"
+					:label="t('pages.counterSaleTakePayment')"
+					@click="takePayment"
+				/>
+				<UButton v-else size="lg" :label="t('pages.newSale')" @click="resetSale" />
+			</div>
+		</template>
 	</ZPagePanel>
 </template>
 

@@ -153,6 +153,13 @@ export const useShipmentArrangementStore = defineStore('shipment-arrangement', (
 		scheduleFilterRefresh();
 	}
 
+	function applyListingFilters({ shippingMethodId, dateRange }: Omit<ShipmentArrangementFilters, 'search'>) {
+		shippingMethodIdState.value = shippingMethodId;
+		dateRangeState.value = dateRange;
+		pageState.value = 1;
+		return refreshPending();
+	}
+
 	async function refreshPending(): Promise<ShipmentArrangementRefreshOutcome> {
 		cancelFilterRefresh();
 		return requestPending(++listGeneration);
@@ -348,6 +355,7 @@ export const useShipmentArrangementStore = defineStore('shipment-arrangement', (
 		setSearch,
 		setShippingMethod,
 		setDateRange,
+		applyListingFilters,
 		clearFilters,
 		dispose,
 		$reset,

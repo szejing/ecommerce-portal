@@ -31,6 +31,7 @@ const initialEmptyNewShippingMethod: ShippingMethodFormFields = {
 export const useShippingMethodStore = defineStore('shippingMethodStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		removing: false as boolean,
@@ -69,6 +70,7 @@ export const useShippingMethodStore = defineStore('shippingMethodStore', {
 		async getShippingMethods(append = false) {
 			const { $api } = useNuxtApp();
 
+			if (!append) this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -99,6 +101,7 @@ export const useShippingMethodStore = defineStore('shippingMethodStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load shipping methods';
+				if (!append) this.listError = message;
 				failedNotification(message);
 				throw err;
 			}

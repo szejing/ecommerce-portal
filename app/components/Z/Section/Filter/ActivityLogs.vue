@@ -1,12 +1,12 @@
 <template>
 	<div class="flex w-full min-w-0 flex-col gap-2">
 		<div class="flex w-full min-w-0 flex-wrap items-end gap-2">
-			<div class="flex shrink-0 flex-col gap-1.5">
+			<div class="hidden shrink-0 flex-col gap-1.5 lg:flex">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('components.filter.dateRange') }}</label>
 				<ZDateRange :model-value="filters.date_range" @update:model-value="activityLogStore.setDateRange" />
 			</div>
 
-			<div class="flex min-w-48 flex-1 basis-64 flex-col gap-1.5">
+			<div class="flex min-w-0 flex-1 flex-col gap-1.5 lg:min-w-48 lg:basis-64">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('components.filter.search') }}</label>
 				<UInput
 					:model-value="filters.query"
@@ -16,7 +16,7 @@
 				/>
 			</div>
 
-			<div class="flex w-44 shrink-0 flex-col gap-1.5">
+			<div class="hidden w-44 shrink-0 flex-col gap-1.5 lg:flex">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('table.action') }}</label>
 				<USelect
 					:model-value="actionSelectValue"
@@ -30,7 +30,7 @@
 				/>
 			</div>
 
-			<div class="flex w-44 shrink-0 flex-col gap-1.5">
+			<div class="hidden w-44 shrink-0 flex-col gap-1.5 lg:flex">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('table.actor') }}</label>
 				<USelect
 					:model-value="actorTypeSelectValue"
@@ -44,7 +44,7 @@
 				/>
 			</div>
 
-			<div class="flex w-44 shrink-0 flex-col gap-1.5">
+			<div class="hidden w-44 shrink-0 flex-col gap-1.5 lg:flex">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('table.source') }}</label>
 				<USelect
 					:model-value="sourceSelectValue"
@@ -58,7 +58,7 @@
 				/>
 			</div>
 
-			<div class="flex w-44 shrink-0 flex-col gap-1.5">
+			<div class="hidden w-44 shrink-0 flex-col gap-1.5 lg:flex">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300">{{ t('table.visibility') }}</label>
 				<USelect
 					:model-value="visibilitySelectValue"
@@ -72,7 +72,27 @@
 				/>
 			</div>
 
-			<div class="flex shrink-0 items-end gap-2">
+			<div class="lg:hidden">
+				<ZListingFilterDrawer v-model:open="mobileFiltersOpen" :count="mobileFilterCount" :loading="loading" @clear="resetDraft" @apply="applyMobileFilters">
+					<UFormField :label="t('components.filter.dateRange')">
+						<ZDateRange v-model="draft.date_range" />
+					</UFormField>
+					<UFormField :label="t('table.action')">
+						<USelect v-model="draft.action" :items="actionItems" class="min-h-11 w-full" />
+					</UFormField>
+					<UFormField :label="t('table.actor')">
+						<USelect v-model="draft.actor_type" :items="actorTypeItems" class="min-h-11 w-full" />
+					</UFormField>
+					<UFormField :label="t('table.source')">
+						<USelect v-model="draft.source" :items="sourceItems" class="min-h-11 w-full" />
+					</UFormField>
+					<UFormField :label="t('table.visibility')">
+						<USelect v-model="draft.visibility" :items="visibilityItems" class="min-h-11 w-full" />
+					</UFormField>
+				</ZListingFilterDrawer>
+			</div>
+
+			<div class="hidden shrink-0 items-end gap-2 lg:flex">
 				<div class="flex gap-2">
 					<UButton variant="outline" color="neutral" :disabled="is_loading" @click="activityLogStore.clearFilters">
 						<UIcon name="i-heroicons-arrow-path" class="w-4 h-4" />
@@ -86,7 +106,7 @@
 			</div>
 		</div>
 
-		<div v-if="hasActiveFilters" class="flex flex-wrap gap-2 items-center">
+		<div v-if="hasActiveFilters" class="hidden flex-wrap gap-2 items-center lg:flex">
 			<span class="text-xs text-gray-600 dark:text-gray-400">{{ t('components.filter.activeFilters') }}</span>
 			<UBadge v-if="hasDateFilter" color="primary" variant="subtle" size="sm" @click="clearFilter('date')">
 				{{ t('components.filter.date') }}: {{ formatDateRange(filters.date_range) }}
@@ -117,7 +137,7 @@
 </template>
 
 <script lang="ts" setup>
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { ICONS } from '~/utils/icons';
 import {
 	ACTIVITY_LOG_FILTER_ALL,
@@ -150,6 +170,56 @@ const sourceSelectValue = computed(() => filters.value.source ?? ACTIVITY_LOG_FI
 const visibilitySelectValue = computed(() => filters.value.visibility ?? ACTIVITY_LOG_FILTER_ALL);
 
 const hasDateFilter = computed(() => filters.value.date_range && (filters.value.date_range.start || filters.value.date_range.end));
+const mobileFiltersOpen = ref(false);
+type All = typeof ACTIVITY_LOG_FILTER_ALL;
+const draft = ref<{
+	date_range: Range;
+	action: ActivityLogAction | All;
+	actor_type: ActivityLogActorType | All;
+	source: ActivityLogSource | All;
+	visibility: ActivityLogVisibility | All;
+}>({
+	date_range: { ...filters.value.date_range },
+	action: ACTIVITY_LOG_FILTER_ALL,
+	actor_type: ACTIVITY_LOG_FILTER_ALL,
+	source: ACTIVITY_LOG_FILTER_ALL,
+	visibility: ACTIVITY_LOG_FILTER_ALL,
+});
+const mobileFilterCount = computed(() => [hasDateFilter.value, filters.value.action, filters.value.actor_type, filters.value.source, filters.value.visibility].filter(Boolean).length);
+
+watch(mobileFiltersOpen, (open) => {
+	if (!open) return;
+	draft.value = {
+		date_range: { ...filters.value.date_range },
+		action: actionSelectValue.value,
+		actor_type: actorTypeSelectValue.value,
+		source: sourceSelectValue.value,
+		visibility: visibilitySelectValue.value,
+	};
+});
+
+function resetDraft() {
+	const today = new Date();
+	draft.value = {
+		date_range: { start: subDays(today, 30), end: today },
+		action: ACTIVITY_LOG_FILTER_ALL,
+		actor_type: ACTIVITY_LOG_FILTER_ALL,
+		source: ACTIVITY_LOG_FILTER_ALL,
+		visibility: ACTIVITY_LOG_FILTER_ALL,
+	};
+}
+
+function applyMobileFilters() {
+	mobileFiltersOpen.value = false;
+	void activityLogStore.applyListingFilters({
+		date_range: draft.value.date_range,
+		action: draft.value.action === ACTIVITY_LOG_FILTER_ALL ? undefined : draft.value.action,
+		actor_type: draft.value.actor_type === ACTIVITY_LOG_FILTER_ALL ? undefined : draft.value.actor_type,
+		source: draft.value.source === ACTIVITY_LOG_FILTER_ALL ? undefined : draft.value.source,
+		visibility: draft.value.visibility === ACTIVITY_LOG_FILTER_ALL ? undefined : draft.value.visibility,
+	});
+}
+
 const hasActiveFilters = computed(
 	() => filters.value.query || filters.value.action || filters.value.actor_type || filters.value.source || filters.value.visibility || hasDateFilter.value,
 );

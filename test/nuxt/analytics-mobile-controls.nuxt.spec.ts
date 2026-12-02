@@ -53,7 +53,7 @@ describe('Analytics mobile controls', () => {
 			const wrapper = await mountSuspended(TestPage, {
 				global: {
 					stubs: {
-						UDrawer: { template: '<section><slot /><slot name="body" /><slot name="footer" /></section>' },
+						UDrawer: { template: '<section><slot /><div data-drawer-body><slot name="body" /></div><slot name="footer" /></section>' },
 						ZDateRange: true,
 					},
 				},
@@ -80,6 +80,8 @@ describe('Analytics mobile controls', () => {
 				expect(refresh).toHaveBeenCalledTimes(2);
 				expect(wrapper.text()).toContain('Visible fields');
 				expect(button('Export CSV')?.attributes('disabled')).toBeDefined();
+				expect(button('More')).toBeDefined();
+				expect(button('Export CSV')?.element.closest('[data-drawer-body]')).toBeTruthy();
 				total.value = 50;
 				await wrapper.vm.$nextTick();
 				await button('Export CSV')?.trigger('click');

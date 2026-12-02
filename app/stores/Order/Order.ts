@@ -5,6 +5,7 @@ import {
 	getFormattedDate,
 	removeDuplicateExpands,
 	OrderStatus,
+	OrderType,
 	PaymentStatus,
 	type OrderResendEmailAction,
 	type ErrorResponse,
@@ -28,6 +29,7 @@ export type OrderHistoryOwner = 'order' | 'sale';
 export type OrderHistoryFilters = {
 	search: string;
 	statuses: OrderStatus[];
+	orderType: OrderType | undefined;
 	paymentStatus: PaymentStatus | undefined;
 	paymentMethod: string | undefined;
 	dateRange: Range;
@@ -88,6 +90,7 @@ const parseDate = (value: unknown): Date | undefined => {
 };
 
 const VALID_ORDER_STATUSES = new Set(Object.values(OrderStatus));
+const VALID_ORDER_TYPES = new Set(Object.values(OrderType));
 const VALID_PAYMENT_STATUSES = new Set(Object.values(PaymentStatus));
 
 const parseStatuses = (value: unknown): OrderStatus[] => {
@@ -133,6 +136,7 @@ const buildDateFilter = (range: Range): string => {
 export const useOrderStore = defineStore('orderStore', () => {
 	const searchState = ref('');
 	const statusesState = ref<OrderStatus[]>(readStoredStatuses());
+	const orderTypeState = ref<OrderType>();
 	const paymentStatusState = ref<PaymentStatus>();
 	const paymentMethodState = ref<string>();
 	const dateRangeState = ref<Range>(defaultDateRange());
@@ -171,13 +175,14 @@ export const useOrderStore = defineStore('orderStore', () => {
 	const filters = computed<OrderHistoryFilters>(() => ({
 		search: searchState.value,
 		statuses: [...statusesState.value],
+		orderType: orderTypeState.value,
 		paymentStatus: paymentStatusState.value,
 		paymentMethod: paymentMethodState.value,
 		dateRange: { ...dateRangeState.value },
 		currencyCode: currencyCodeState.value,
 	}));
 
-	const toListQuery = (range: Range, statuses: OrderStatus[], extras?: { excludeCompleted?: boolean; paymentMethod?: string; paymentStatus?: PaymentStatus; search?: string; top?: number; skip?: number }) => {
+	const toListQuery = (range: Range, statuses: OrderStatus[], extras?: { excludeCompleted?: boolean; paymentMethod?: string; paymentStatus?: PaymentStatus; orderType?: OrderType; search?: string; top?: number; skip?: number }) => {
 		let filter = buildOrderStatusODataFilter(statuses, {
 			payment_method: extras?.paymentMethod,
 			excludeCompleted: extras?.excludeCompleted,
@@ -185,6 +190,10 @@ export const useOrderStore = defineStore('orderStore', () => {
 		if (extras?.paymentStatus) {
 			const paymentFilter = `payment_status eq '${extras.paymentStatus}'`;
 			filter = filter ? `${filter} and ${paymentFilter}` : paymentFilter;
+		}
+		if (extras?.orderType) {
+			const orderTypeFilter = `order_type eq '${extras.orderType}'`;
+			filter = filter ? `${filter} and ${orderTypeFilter}` : orderTypeFilter;
 		}
 		const dateFilter = buildDateFilter(range);
 		filter = filter ? `${filter} and ${dateFilter}` : dateFilter;
@@ -228,6 +237,7 @@ export const useOrderStore = defineStore('orderStore', () => {
 				toListQuery(dateRangeState.value, statusesState.value, {
 					paymentMethod: paymentMethodState.value,
 					paymentStatus: paymentStatusState.value,
+					orderType: orderTypeState.value,
 					search: searchState.value,
 				}),
 			);
@@ -274,10 +284,29 @@ export const useOrderStore = defineStore('orderStore', () => {
 		void refreshListing();
 	}
 
+	function setOrderType(orderType: OrderType | undefined): void {
+		orderTypeState.value = orderType;
+		pageState.value = 1;
+		void refreshListing();
+	}
+
 	function setDateRange(dateRange: Range): void {
 		dateRangeState.value = dateRange;
 		pageState.value = 1;
 		void refreshListing();
+	}
+
+	function applyListingFilters({ dateRange, statuses, orderType }: { dateRange: Range; statuses: OrderStatus[]; orderType?: OrderType }) {
+		if (statuses.length !== statusesState.value.length || statuses.some(status => !statusesState.value.includes(status))) {
+			paymentStatusState.value = undefined;
+			paymentMethodState.value = undefined;
+		}
+		dateRangeState.value = dateRange;
+		statusesState.value = statuses;
+		orderTypeState.value = orderType;
+		pageState.value = 1;
+		persistStatuses(statuses);
+		return refreshListing();
 	}
 
 	function hydrateFromQuery(query: Record<string, unknown>): void {
@@ -296,6 +325,10 @@ export const useOrderStore = defineStore('orderStore', () => {
 		}
 		const paymentMethod = firstString(query.payment_method);
 		if (paymentMethod) paymentMethodState.value = paymentMethod;
+		const orderType = firstString(query.order_type);
+		if (orderType && VALID_ORDER_TYPES.has(orderType as OrderType)) {
+			orderTypeState.value = orderType as OrderType;
+		}
 		persistStatuses(statusesState.value);
 	}
 
@@ -313,6 +346,7 @@ export const useOrderStore = defineStore('orderStore', () => {
 	async function clearFilters(): Promise<OrderHistoryRefreshOutcome> {
 		searchState.value = '';
 		statusesState.value = getDefaultOrderStatuses();
+		orderTypeState.value = undefined;
 		paymentStatusState.value = undefined;
 		paymentMethodState.value = undefined;
 		currencyCodeState.value = 'MYR';
@@ -561,6 +595,7 @@ export const useOrderStore = defineStore('orderStore', () => {
 		dispose();
 		searchState.value = '';
 		statusesState.value = getDefaultOrderStatuses();
+		orderTypeState.value = undefined;
 		paymentStatusState.value = undefined;
 		paymentMethodState.value = undefined;
 		dateRangeState.value = defaultDateRange();
@@ -613,7 +648,9 @@ export const useOrderStore = defineStore('orderStore', () => {
 		sessionFailure: computed(() => sessionFailureState.value),
 		setSearch,
 		setStatuses,
+		setOrderType,
 		setDateRange,
+		applyListingFilters,
 		hydrateFromQuery,
 		setPage,
 		setPageSize,

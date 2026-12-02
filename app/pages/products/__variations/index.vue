@@ -1,17 +1,16 @@
 <template>
 	<ZPagePanel id="products-options" :title="t('nav.options')" inline-mobile-actions>
 		<template #navbar-right>
-			<ZCreateButton class="hidden lg:flex" to="/products/options/create" :label="t('common.addOption')" />
+			<ZCreateButton class="hidden lg:flex" to="/products/__variations/create" :label="t('common.addOption')" />
 			<UButton
-				to="/products/options/create"
+				to="/products/__variations/create"
 				color="success"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('common.addOption')"
+				:label="t('common.addOption')"
 				class="min-h-11 min-w-11 justify-center lg:hidden"
 			/>
 		</template>
 		<template #toolbar>
-			<ZSectionFilterBrands />
+			<ZSectionFilterOptions />
 		</template>
 		<div class="flex min-w-0 flex-col gap-3 lg:gap-6">
 			<ZTableToolbar
@@ -19,64 +18,68 @@
 				v-model:selected-column-keys="selectedColumnKeys"
 				desktop-columns
 				:page-size-options="options_page_size"
-				:export-enabled="true"
-				:exporting="exporting"
+				:loading="loading"
+				:page="filter.current_page"
+				:total="productOptionsStore.listError ? undefined : total_variations"
 				:column-options="columnOptions"
-				@update:model-value="productOptionsStore.updatePage"
-				@export="exportOptions"
+				@update:model-value="productOptionsStore.updatePageSize"
 			/>
 
-			<template v-if="initialize">
-				<div class="hidden rounded-lg overflow-hidden divide-y divide-neutral-200 lg:block dark:divide-neutral-700">
-					<!-- Header: Name | Values -->
-					<div class="grid grid-cols-[1fr_1fr] gap-4 p-4">
-						<USkeleton class="h-4 w-24" />
-						<div class="flex justify-center">
-							<USkeleton class="h-4 w-20" />
+			<ZListingError v-if="productOptionsStore.listError" :message="productOptionsStore.listError" @retry="productOptionsStore.getProductVariations()" />
+			<template v-else>
+				<template v-if="initialize">
+					<div class="hidden rounded-lg overflow-hidden divide-y divide-neutral-200 lg:block dark:divide-neutral-700">
+						<!-- Header: Name | Values -->
+						<div class="grid grid-cols-[1fr_1fr] gap-4 p-4">
+							<USkeleton class="h-4 w-24" />
+							<div class="flex justify-center">
+								<USkeleton class="h-4 w-20" />
+							</div>
 						</div>
-					</div>
-					<!-- Rows: option name + pill-shaped value placeholders -->
-					<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_1fr] gap-4 p-4 items-center">
-						<USkeleton class="h-4 w-32" />
-						<div class="flex justify-center flex-wrap gap-1">
-							<USkeleton v-for="j in 3" :key="j" class="h-6 w-14 rounded-full" />
+						<!-- Rows: option name + pill-shaped value placeholders -->
+						<div v-for="i in 5" :key="i" class="grid grid-cols-[1fr_1fr] gap-4 p-4 items-center">
+							<USkeleton class="h-4 w-32" />
+							<div class="flex justify-center flex-wrap gap-1">
+								<USkeleton v-for="j in 3" :key="j" class="h-6 w-14 rounded-full" />
+							</div>
 						</div>
-					</div>
-				</div>
-			</template>
-			<UTable v-else class="hidden lg:block" :data="prod_variations" :columns="visibleColumns" :loading="loading" @select="selectProductOption">
-				<template #empty>
-					<div class="flex flex-col items-center justify-center py-12 gap-3">
-						<UIcon :name="ICONS.ADDITIONAL" class="w-12 h-12 text-gray-400" />
-						<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noOptionsFound') }}</p>
-						<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
 					</div>
 				</template>
-			</UTable>
+				<UTable v-else class="hidden lg:block" :data="prod_variations" :columns="visibleColumns" :loading="loading" @select="selectProductOption">
+					<template #empty>
+						<div class="flex flex-col items-center justify-center py-12 gap-3">
+							<UIcon :name="ICONS.ADDITIONAL" class="w-12 h-12 text-gray-400" />
+							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noOptionsFound') }}</p>
+							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+						</div>
+					</template>
+				</UTable>
 
-			<ZMobileRecordList
-				v-slot="{ item }"
-				:items="prod_variations"
-				item-key="id"
-				:label="t('nav.options')"
-				:empty-title="t('pages.noOptionsFound')"
-				:loading="initialize || loading"
-			>
-				<ZRecordLink @click="openProductOption(item)">
-					<span class="block text-sm font-semibold text-highlighted">{{ item.name }}</span>
-					<span v-if="item.options.length" class="mt-1 flex flex-wrap gap-1">
-						<UBadge v-for="option in item.options" :key="option.id" color="info" variant="subtle" size="sm">
-							{{ option.value }}
-						</UBadge>
-					</span>
-					<span v-else class="block text-xs text-muted">{{ t('table.noOptions') }}</span>
-				</ZRecordLink>
-			</ZMobileRecordList>
+				<ZMobileRecordList
+					v-slot="{ item }"
+					:items="prod_variations"
+					item-key="id"
+					:label="t('nav.options')"
+					:filtered="Boolean(filter.query)"
+					:empty-title="t('pages.noOptionsFound')"
+					:loading="initialize || loading"
+				>
+					<ZRecordLink @click="openProductOption(item)">
+						<span class="block text-sm font-semibold text-highlighted">{{ item.name }}</span>
+						<span v-if="item.options.length" class="mt-1 flex flex-wrap gap-1">
+							<UBadge v-for="option in item.options" :key="option.id" color="info" variant="subtle" size="sm">
+								{{ option.value }}
+							</UBadge>
+						</span>
+						<span v-else class="block text-xs text-muted">{{ t('table.noOptions') }}</span>
+					</ZRecordLink>
+				</ZMobileRecordList>
 
-			<!-- Pagination  -->
-			<div v-if="prod_variations.length > 0" class="section-pagination">
-				<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_variations" @update:page="updatePage" />
-			</div>
+				<!-- Pagination  -->
+				<div v-if="prod_variations.length > 0" class="section-pagination">
+					<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_variations" :disabled="loading" @update:page="updatePage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
@@ -103,9 +106,9 @@ const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(product_
 useHead({ title: () => t('pages.optionsTitle') });
 
 const overlay = useOverlay();
-const productOptionsStore = useProductOptionStore();
+const productOptionsStore = useProductVariationStore();
 
-const { loading, prod_variations, filter, exporting } = storeToRefs(productOptionsStore);
+const { loading, prod_variations, filter } = storeToRefs(productOptionsStore);
 const { total_variations } = storeToRefs(productOptionsStore);
 const initialize = ref(true);
 
@@ -167,9 +170,6 @@ const updatePage = async (page: number) => {
 	await productOptionsStore.updatePage(page);
 };
 
-const exportOptions = async () => {
-	// await productOptionsStore.exportOptions();
-};
 </script>
 
 <style scoped>

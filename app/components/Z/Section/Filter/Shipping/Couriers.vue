@@ -6,7 +6,7 @@
 				<ZFilterSearchInput v-model="filter.query" :placeholder="t('components.filter.searchCouriers')" @input="debouncedSearch" @search="search" @clear="clearFilter('query')" />
 			</div>
 
-			<div class="flex w-24 shrink-0 flex-col gap-1 sm:w-36 lg:w-44 lg:gap-1.5">
+			<div class="hidden lg:flex w-24 shrink-0 flex-col gap-1 sm:w-36 lg:w-44 lg:gap-1.5">
 				<label class="text-xs font-medium text-gray-700 dark:text-gray-300 max-lg:sr-only">{{ t('components.filter.status') }}</label>
 				<USelect
 					:aria-label="t('components.filter.status')"
@@ -19,6 +19,14 @@
 					:ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform' }"
 					@update:model-value="onStatusChange"
 				/>
+			</div>
+
+			<div class="lg:hidden">
+				<ZListingFilterDrawer v-model:open="mobileFiltersOpen" :count="Number(Boolean(filter.status))" :loading="is_loading" @clear="resetDraft" @apply="applyMobileFilters">
+					<UFormField :label="t('components.filter.status')">
+						<USelect v-model="draftStatus" :items="statusItems" class="min-h-11 w-full" />
+					</UFormField>
+				</ZListingFilterDrawer>
 			</div>
 
 			<div class="hidden shrink-0 items-end gap-2 lg:flex">
@@ -94,8 +102,7 @@ const onStatusChange = async (value: string | undefined) => {
 	} else {
 		filter.value.status = value as 'active' | 'inactive';
 	}
-	filter.value.current_page = 1;
-	await courierStore.getCouriers();
+	await search();
 };
 
 const clearFilters = async () => {
@@ -114,6 +121,23 @@ const clearFilter = async (filterKey: string) => {
 	filter.value.current_page = 1;
 	await courierStore.getCouriers();
 };
+
+const mobileFiltersOpen = ref(false);
+const draftStatus = ref<string>(STATUS_FILTER_ALL);
+
+watch(mobileFiltersOpen, (open) => {
+	if (!open) return;
+	draftStatus.value = statusSelectValue.value;
+});
+
+function resetDraft() {
+	draftStatus.value = STATUS_FILTER_ALL;
+}
+
+function applyMobileFilters() {
+	mobileFiltersOpen.value = false;
+	void onStatusChange(draftStatus.value);
+}
 
 onUnmounted(() => {
 	if (searchTimeout.value) {

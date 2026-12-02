@@ -4,7 +4,7 @@
 			<span class="sr-only">{{ t('common.loading') }}</span>
 			<USkeleton v-for="index in 3" :key="index" class="h-14 w-full" />
 		</div>
-		<UEmpty v-else-if="!items.length" :title="emptyTitle" :description="t('pages.tryAdjustingFilters')" />
+		<UEmpty v-else-if="!items.length" :title="filtered ? t('portalMobile.noMatches') : emptyTitle" :description="filtered ? t('pages.tryAdjustingFilters') : undefined" />
 		<ul v-else class="divide-y divide-default border-y border-default">
 			<li v-for="item in items" :key="String(item[itemKey])">
 				<slot :item="item" />
@@ -20,6 +20,7 @@ const props = defineProps<{
 	label: string;
 	emptyTitle: string;
 	loading: boolean;
+	filtered?: boolean;
 	recordPathPrefix?: string;
 }>();
 

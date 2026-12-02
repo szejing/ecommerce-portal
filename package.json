@@ -32,9 +32,10 @@
 	"dependencies": {
 		"@nuxt/eslint": "^1.16.0",
 		"@nuxt/image": "2.0.0",
-		"@nuxt/ui": "^4.8.2",
+		"@nuxt/ui": "^4.12.1",
 		"@nuxtjs/i18n": "^10.4.0",
 		"@pinia/nuxt": "^0.11.3",
+		"@tanstack/charts": "^1",
 		"@types/uuid": "^11.0.0",
 		"@unovis/ts": "^1.6.5",
 		"@unovis/vue": "^1.6.5",
@@ -54,7 +55,7 @@
 		"vee-validate": "^4.15.1",
 		"vue": "latest",
 		"vue-router": "latest",
-		"yeppi-common": "git+https://github.com/szejing/yeppi-common.git",
+		"yeppi-common": "git+https://github.com/szejing/yeppi-common.git#76207df93b6272d5070c5d989153af0ac52a507a",
 		"zod": "^4.0.17"
 	},
 	"devDependencies": {

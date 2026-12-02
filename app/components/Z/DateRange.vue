@@ -8,16 +8,17 @@
 				value-attribute="value"
 				color="neutral"
 				variant="outline"
+				:disabled="disabled"
 				class="min-h-11 min-w-0 flex-1"
 				:aria-label="rangeLabel"
 				:ui="{ trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform' }"
 				@update:model-value="onPresetSelect"
 			/>
 			<UPopover v-model:open="popoverOpen" :content="{ align: 'end' }" :modal="true">
-				<UButton icon="i-lucide-calendar" color="neutral" variant="outline" size="md" class="min-h-11 min-w-11 shrink-0 justify-center" :aria-label="`${t('components.dateRange.custom')} · ${rangeLabel}`" />
+				<UButton icon="i-lucide-calendar" color="neutral" variant="outline" size="md" class="min-h-11 min-w-11 shrink-0 justify-center" :disabled="disabled" :aria-label="`${t('components.dateRange.custom')} · ${rangeLabel}`" />
 				<template #content>
 					<div class="p-2">
-						<ZDateRangePicker :model-value="draftForPicker" @update:model-value="onDraftUpdate" @close="applyCalendar" />
+						<ZDateRangePicker :model-value="draftForPicker" :min-date="minDate" :max-date="maxDate" @update:model-value="onDraftUpdate" @close="applyCalendar" />
 						<div class="flex justify-end gap-2 pt-2 border-t border-default mt-2">
 							<UButton :label="t('common.cancel')" color="neutral" variant="ghost" class="max-lg:min-h-11" @click="popoverOpen = false" />
 							<UButton :label="t('common.apply')" color="primary" class="max-lg:min-h-11" @click="applyCalendar" />
@@ -34,13 +35,14 @@
 					v-if="!hidePresets && !isMobile"
 					:label="t(`components.dateRange.${preset.key}`)"
 					color="primary"
-					:variant="isPresetActive(preset) ? 'solid' : 'soft'"
+					:variant="selectedPresetKey === preset.key ? 'solid' : 'soft'"
 					size="xs"
+					:disabled="disabled"
 					@click="applyPreset(preset)"
 				/>
 			</template>
 			<UPopover v-model:open="popoverOpen" :content="{ align: 'end' }" :modal="true">
-				<UButton icon="i-lucide-calendar" color="neutral" variant="outline" class="group min-w-0 justify-between max-lg:min-h-11 lg:min-w-56">
+				<UButton icon="i-lucide-calendar" color="neutral" variant="outline" class="group min-w-0 justify-between max-lg:min-h-11 lg:min-w-56" :disabled="disabled">
 					<span class="truncate">
 						{{ rangeLabel }}
 					</span>
@@ -48,7 +50,7 @@
 				</UButton>
 				<template #content>
 					<div class="p-2">
-						<ZDateRangePicker :model-value="draftForPicker" @update:model-value="onDraftUpdate" @close="applyCalendar" />
+						<ZDateRangePicker :model-value="draftForPicker" :min-date="minDate" :max-date="maxDate" @update:model-value="onDraftUpdate" @close="applyCalendar" />
 						<div class="flex justify-end gap-2 pt-2 border-t border-default mt-2">
 							<UButton :label="t('common.cancel')" color="neutral" variant="ghost" class="max-lg:min-h-11" @click="popoverOpen = false" />
 							<UButton :label="t('common.apply')" color="primary" class="max-lg:min-h-11" @click="applyCalendar" />
@@ -61,17 +63,21 @@
 </template>
 
 <script setup lang="ts">
-import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear, subWeeks } from 'date-fns';
+import { startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear, subWeeks, isSameDay } from 'date-fns';
 import { getFormattedDate } from 'yeppi-common';
 import type { Range } from '~/utils/interface';
 import type { DateRange as PickerDateRange } from '~/components/Z/DateRangePicker.vue';
 
 const model = defineModel<Range>({ required: true });
 
-withDefaults(
+const props = withDefaults(
 	defineProps<{
 		/** When true, preset shortcuts are hidden (desktop chips + mobile preset select). Custom range popover remains. */
 		hidePresets?: boolean;
+		disabled?: boolean;
+		minDate?: Date;
+		maxDate?: Date;
+		referenceDate?: Date;
 	}>(),
 	{
 		hidePresets: false,
@@ -80,12 +86,13 @@ withDefaults(
 
 const { t } = useI18n();
 
-const presets = [
-	{ key: 'today', getRange: () => ({ start: startOfDay(new Date()), end: endOfDay(new Date()) }) },
+const now = () => props.referenceDate ?? new Date();
+const presetDefinitions = [
+	{ key: 'today', getRange: () => ({ start: startOfDay(now()), end: endOfDay(now()) }) },
 	{
 		key: 'yesterday',
 		getRange: () => {
-			const d = new Date();
+			const d = new Date(now());
 			d.setDate(d.getDate() - 1);
 			return { start: startOfDay(d), end: endOfDay(d) };
 		},
@@ -93,7 +100,7 @@ const presets = [
 	{
 		key: 'tomorrow',
 		getRange: () => {
-			const d = new Date();
+			const d = new Date(now());
 			d.setDate(d.getDate() + 1);
 			return { start: startOfDay(d), end: endOfDay(d) };
 		},
@@ -101,15 +108,14 @@ const presets = [
 	{
 		key: 'thisWeek',
 		getRange: () => ({
-			start: startOfWeek(new Date(), { weekStartsOn: 1 }),
-			end: endOfWeek(new Date(), { weekStartsOn: 1 }),
+			start: startOfWeek(now(), { weekStartsOn: 1 }),
+			end: endOfWeek(now(), { weekStartsOn: 1 }),
 		}),
 	},
 	{
 		key: 'lastWeek',
 		getRange: () => {
-			const now = new Date();
-			const lastWeek = subWeeks(now, 1);
+			const lastWeek = subWeeks(now(), 1);
 			return {
 				start: startOfWeek(lastWeek, { weekStartsOn: 1 }),
 				end: endOfWeek(lastWeek, { weekStartsOn: 1 }),
@@ -119,24 +125,34 @@ const presets = [
 	{
 		key: 'thisMonth',
 		getRange: () => ({
-			start: startOfMonth(new Date()),
-			end: endOfMonth(new Date()),
+			start: startOfMonth(now()),
+			end: endOfMonth(now()),
 		}),
 	},
 	{
 		key: 'thisYear',
 		getRange: () => ({
-			start: startOfYear(new Date()),
-			end: endOfYear(new Date()),
+			start: startOfYear(now()),
+			end: endOfYear(now()),
 		}),
 	},
 ];
+
+function getBoundedRange(range: { start: Date; end: Date }) {
+	const minDate = props.minDate && startOfDay(props.minDate);
+	const maxDate = props.maxDate && endOfDay(props.maxDate);
+	const start = minDate && range.start < minDate ? minDate : range.start;
+	const end = maxDate && range.end > maxDate ? maxDate : range.end;
+	return start <= end ? { start, end } : undefined;
+}
+
+const presets = computed(() => presetDefinitions.filter((preset) => getBoundedRange(preset.getRange())));
 
 const rangeLabel = computed(() => {
 	const { start, end } = model.value;
 	if (!start) return t('components.filter.selectDateRange');
 	// Single date: only start, or start and end on same day
-	if (!end || start.getTime() === end.getTime()) {
+	if (!end || isSameDay(start, end)) {
 		return getFormattedDate(start, 'dd-MM-yyyy');
 	}
 	return `${getFormattedDate(start, 'dd-MM-yyyy')} - ${getFormattedDate(end, 'dd-MM-yyyy')}`;
@@ -157,17 +173,12 @@ onUnmounted(() => {
 
 // Mobile USelect: presets + custom option
 const presetSelectItems = computed(() => [
-	...presets.map((p) => ({ value: p.key, label: t(`components.dateRange.${p.key}`) })),
+	...presets.value.map((p) => ({ value: p.key, label: t(`components.dateRange.${p.key}`) })),
 	{ value: 'custom', label: t('components.dateRange.custom') },
 ]);
 
 const selectedPresetKey = computed(() => {
-	const r = model.value;
-	if (!r?.start || !r?.end) return 'custom';
-	const matched = presets.find((preset) => {
-		const presetRange = preset.getRange();
-		return r.start!.getTime() === presetRange.start.getTime() && r.end!.getTime() === presetRange.end.getTime();
-	});
+	const matched = presets.value.find(isPresetActive);
 	return matched?.key ?? 'custom';
 });
 
@@ -176,7 +187,7 @@ const onPresetSelect = (value: string) => {
 		popoverOpen.value = true;
 		return;
 	}
-	const preset = presets.find((p) => p.key === value);
+	const preset = presets.value.find((p) => p.key === value);
 	if (preset) applyPreset(preset);
 };
 
@@ -211,22 +222,23 @@ const onDraftUpdate = (v: PickerDateRange | null) => {
 	};
 };
 
-const isPresetActive = (preset: (typeof presets)[0]) => {
-	const r = model.value;
-	if (!r?.start || !r?.end) return false;
-	const presetRange = preset.getRange();
-	return r.start.getTime() === presetRange.start.getTime() && r.end.getTime() === presetRange.end.getTime();
-};
+function isPresetActive(preset: (typeof presets.value)[number]) {
+	const { start, end } = model.value;
+	const presetRange = getBoundedRange(preset.getRange());
+	return Boolean(start && end && presetRange && isSameDay(start, presetRange.start) && isSameDay(end, presetRange.end));
+}
 
-const applyPreset = (preset: (typeof presets)[0]) => {
-	model.value = preset.getRange();
+const applyPreset = (preset: (typeof presets.value)[number]) => {
+	const range = getBoundedRange(preset.getRange());
+	if (range) model.value = range;
 };
 
 const applyCalendar = () => {
 	const { start, end } = draftRange.value ?? {};
 	// Commit single date (start only) or range (start + end; end defaults to start when missing)
 	if (start) {
-		model.value = { start, end: end ?? start };
+		const range = getBoundedRange({ start, end: end ?? start });
+		if (range) model.value = range;
 	}
 
 	popoverOpen.value = false;

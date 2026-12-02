@@ -27,6 +27,7 @@ const initialEmptyTaxRule: TaxRuleCreate = {
 export const useTaxRuleStore = defineStore('taxRuleStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		exporting: false as boolean,
@@ -48,18 +49,15 @@ export const useTaxRuleStore = defineStore('taxRuleStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.tax_rules.length === this.total_tax_rules) {
-				return;
-			}
-
-			this.getTaxRules();
+			await this.getTaxRules();
 		},
 
 		async getTaxRules() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const search = this.filter.query.trim();
 				const { data, '@odata.count': total } = await $api.taxRule.getMany({
@@ -76,6 +74,7 @@ export const useTaxRuleStore = defineStore('taxRuleStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process tax rule';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

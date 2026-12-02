@@ -52,7 +52,20 @@ export function getOrderColumns(t: TranslateFn): TableColumn<OrderHistory>[] {
 			header: ({ column }) => getSortableHeader(column, t('table.orderNo')),
 			cell: ({ row }) => {
 				const hasPreorder = (row.original.items ?? []).some((item) => !!item.is_preorder && item.status !== OrderItemStatus.VOIDED);
+				const orderType = row.original.order_type ?? OrderType.PICKUP;
+				const isDelivery = orderType === OrderType.DELIVERY;
+				const orderTypeLabel = isDelivery ? t('components.orderDetail.orderTypeDelivery') : t('components.orderDetail.orderTypePickup');
+				const descriptions = getFulfillmentMethodDescriptions(row.original.fulfillments ?? []);
+				const tooltipText = descriptions.length > 0 ? descriptions.join(', ') : orderTypeLabel;
+				const iconName = isDelivery ? 'i-heroicons-truck' : 'i-heroicons-building-storefront';
 				const orderNoRow = [
+					h(UTooltip, { text: tooltipText, popper: { placement: 'top' } }, () =>
+						h(UIcon, {
+							name: iconName,
+							class: 'size-5 shrink-0 text-main',
+						}),
+					),
+					h('p', { class: 'font-medium text-default whitespace-nowrap' }, row.original.order_no),
 					...(hasPreorder
 						? [
 								h(
@@ -67,35 +80,13 @@ export function getOrderColumns(t: TranslateFn): TableColumn<OrderHistory>[] {
 								),
 							]
 						: []),
-					h('p', { class: 'font-medium text-default' }, row.original.order_no),
 				];
 
 				return h('div', { class: 'flex flex-col gap-1' }, [
-					h('div', { class: 'flex items-center gap-1.5 flex-wrap' }, orderNoRow),
+					h('div', { class: 'flex items-center gap-1.5' }, orderNoRow),
 					h('p', { class: 'text-sm text-muted' }, row.original.order_date_time),
 				]);
 			},
-		},
-		{
-			id: 'order_type',
-			accessorFn: (row) => ((row.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY ? 1 : 0),
-			header: ({ column }) => getSortableHeader(column, t('table.type'), 'center'),
-			cell: ({ row }) => {
-				const orderType = row.original.order_type ?? OrderType.PICKUP;
-				const isDelivery = orderType === OrderType.DELIVERY;
-				const orderTypeLabel = isDelivery ? t('components.orderDetail.orderTypeDelivery') : t('components.orderDetail.orderTypePickup');
-				const descriptions = getFulfillmentMethodDescriptions(row.original.fulfillments ?? []);
-				const tooltipText = descriptions.length > 0 ? descriptions.join(', ') : orderTypeLabel;
-				const iconName = isDelivery ? 'i-heroicons-truck' : 'i-heroicons-building-storefront';
-
-				return h(UTooltip, { text: tooltipText, popper: { placement: 'top' } }, () =>
-					h(UIcon, {
-						name: iconName,
-						class: 'size-5 shrink-0 text-main',
-					}),
-				);
-			},
-			...tableCellMeta.center,
 		},
 		{
 			id: 'customer',

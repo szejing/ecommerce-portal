@@ -24,6 +24,7 @@ export const usePaymentTypeStore = defineStore('paymentTypeStore', {
 		total_payment_type_groups: 0 as number,
 		filter: initialEmptyPaymentTypeFilter,
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		exporting: false as boolean,
 	}),
 
@@ -35,18 +36,15 @@ export const usePaymentTypeStore = defineStore('paymentTypeStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.payment_type_groups.length === this.total_payment_type_groups) {
-				return;
-			}
-
-			this.getPaymentTypeGroups();
+			await this.getPaymentTypeGroups();
 		},
 
 		async getPaymentTypeGroups() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const { query, currency_code } = this.filter;
 
@@ -83,6 +81,7 @@ export const usePaymentTypeStore = defineStore('paymentTypeStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load payment types';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

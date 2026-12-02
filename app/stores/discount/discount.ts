@@ -39,6 +39,7 @@ const initialEmptyDiscount: DiscountCreate = {
 export const useDiscountStore = defineStore('discountStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		listingRequestId: 0,
 		adding: false as boolean,
 		updating: false as boolean,
@@ -69,6 +70,7 @@ export const useDiscountStore = defineStore('discountStore', {
 			const requestId = ++this.listingRequestId;
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -96,7 +98,10 @@ export const useDiscountStore = defineStore('discountStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process discount';
-				if (requestId === this.listingRequestId) failedNotification(message);
+				if (requestId === this.listingRequestId) {
+					this.listError = message;
+					failedNotification(message);
+				}
 			} finally {
 				if (requestId === this.listingRequestId) this.loading = false;
 			}

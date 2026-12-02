@@ -29,6 +29,7 @@ const initialEmptyTax: TaxCreate = {
 export const useTaxStore = defineStore('taxStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		exporting: false as boolean,
@@ -50,18 +51,15 @@ export const useTaxStore = defineStore('taxStore', {
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.taxes.length === this.total_taxes) {
-				return;
-			}
-
-			this.getTaxes();
+			await this.getTaxes();
 		},
 
 		async getTaxes() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -82,6 +80,7 @@ export const useTaxStore = defineStore('taxStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process tax';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

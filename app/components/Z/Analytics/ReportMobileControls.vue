@@ -1,106 +1,76 @@
 <template>
 	<div v-if="!desktop" class="space-y-2 lg:hidden">
-		<div class="flex flex-wrap items-center justify-between gap-2">
-			<UDrawer
-				v-model:open="filtersOpen"
-				:title="t('portalMobile.filters')"
-				:close="{ class: 'min-h-11 min-w-11 justify-center' }"
-			>
-				<UButton color="neutral" variant="outline" icon="i-lucide-filter" :label="filtersLabel" class="min-h-11" />
-				<template #body>
-					<div class="space-y-4">
-						<div class="space-y-1.5">
-							<p class="text-sm font-medium">{{ t('components.filter.dateRange') }}</p>
-							<ZDateRange v-model="draft.date_range" />
-						</div>
-						<div v-if="fields.includes('status')" class="space-y-1.5">
-							<p class="text-sm font-medium">{{ t('components.filter.status') }}</p>
-							<USelect
-								:model-value="draft.status ?? 'All'"
-								:items="orderStatuses"
-								:aria-label="t('components.filter.status')"
-								class="min-h-11 w-full"
-								@update:model-value="draft.status = orderStatusValues.find((status) => status === $event)"
-							/>
-						</div>
-						<div v-if="fields.includes('item_status')" class="space-y-1.5">
-							<p class="text-sm font-medium">{{ t('components.filter.itemStatus') }}</p>
-							<USelect
-								:model-value="draft.item_status ?? 'All'"
-								:items="itemStatuses"
-								:aria-label="t('components.filter.itemStatus')"
-								class="min-h-11 w-full"
-								@update:model-value="draft.item_status = itemStatusValues.find((status) => status === $event)"
-							/>
-						</div>
-						<div v-if="fields.includes('payment_status')" class="space-y-1.5">
-							<p class="text-sm font-medium">{{ t('components.filter.paymentStatus') }}</p>
-							<USelect
-								:model-value="draft.payment_status ?? 'All'"
-								:items="paymentStatuses"
-								:aria-label="t('components.filter.paymentStatus')"
-								class="min-h-11 w-full"
-								@update:model-value="draft.payment_status = $event === 'All' ? undefined : $event"
-							/>
-						</div>
-					</div>
-				</template>
-				<template #footer>
-					<div class="flex w-full flex-wrap justify-end gap-2 pb-[env(safe-area-inset-bottom)]">
-						<UButton color="neutral" variant="outline" :label="t('analyticsMobile.resetFilters')" class="min-h-11" @click="resetDraft" />
-						<UButton :label="t('analyticsMobile.applyFilters')" class="min-h-11" :disabled="loading" @click="emit('applyFilters', draft)" />
-					</div>
-				</template>
-			</UDrawer>
-
-			<UDrawer :title="t('analyticsMobile.reportOptions')" :close="{ class: 'min-h-11 min-w-11 justify-center' }">
-				<UButton color="neutral" variant="outline" icon="i-lucide-ellipsis" :label="t('analyticsMobile.reportOptions')" class="min-h-11" />
-				<template #body>
-					<div class="space-y-4 pb-[env(safe-area-inset-bottom)]">
-						<div class="space-y-1">
-							<UButton
-								block
-								variant="soft"
-								icon="i-lucide-download"
-								:label="t('analyticsMobile.exportCsv')"
-								:loading="exporting"
-								:disabled="loading || exporting || noResults"
-								:aria-describedby="noResults ? emptyExportHintId : undefined"
-								class="min-h-11"
-								@click="emit('export')"
-							/>
-							<p v-if="noResults" :id="emptyExportHintId" class="text-sm text-muted">{{ t('analyticsMobile.noRowsToExport') }}</p>
-							<p v-else-if="exporting" role="status" class="text-sm text-muted">{{ t('analyticsMobile.exporting') }}</p>
-						</div>
-						<div class="space-y-1.5 border-t border-default pt-4">
-							<p class="text-sm font-medium">{{ t('catalogMobile.rowsPerPage') }}</p>
-							<USelect
-								:model-value="pageSize"
-								:items="options_page_size"
-								:aria-label="t('catalogMobile.rowsPerPage')"
-								class="min-h-11 w-full"
-								:disabled="loading"
-								@update:model-value="emit('update:pageSize', $event)"
-							/>
-						</div>
-						<fieldset class="border-t border-default pt-3">
-							<legend class="px-1 text-sm font-medium">{{ t('analyticsMobile.visibleFields') }}</legend>
-							<UCheckbox
-								v-for="option in columnOptions"
-								:key="option.key"
-								:label="option.label"
-								:model-value="selectedColumnKeys.includes(option.key)"
-								:disabled="selectedColumnKeys.length === 1 && selectedColumnKeys.includes(option.key)"
-								variant="card"
-								class="mb-1 min-h-11"
-								@update:model-value="toggleColumn(option.key, $event === true)"
-							/>
-						</fieldset>
-					</div>
-				</template>
-			</UDrawer>
-		</div>
+		<ZListingFilterDrawer
+			v-model:open="filtersOpen"
+			:count="activeFilters.length"
+			:loading="loading"
+			:apply-label="t('analyticsMobile.applyFilters')"
+			@clear="resetDraft"
+			@apply="emit('applyFilters', draft)"
+		>
+			<div class="space-y-1.5">
+				<p class="text-sm font-medium">{{ t('components.filter.dateRange') }}</p>
+				<ZDateRange v-model="draft.date_range" />
+			</div>
+			<div v-if="fields.includes('status')" class="space-y-1.5">
+				<p class="text-sm font-medium">{{ t('components.filter.status') }}</p>
+				<USelect
+					:model-value="draft.status ?? 'All'"
+					:items="orderStatuses"
+					:aria-label="t('components.filter.status')"
+					class="min-h-11 w-full"
+					@update:model-value="draft.status = orderStatusValues.find((status) => status === $event)"
+				/>
+			</div>
+			<div v-if="fields.includes('item_status')" class="space-y-1.5">
+				<p class="text-sm font-medium">{{ t('components.filter.itemStatus') }}</p>
+				<USelect
+					:model-value="draft.item_status ?? 'All'"
+					:items="itemStatuses"
+					:aria-label="t('components.filter.itemStatus')"
+					class="min-h-11 w-full"
+					@update:model-value="draft.item_status = itemStatusValues.find((status) => status === $event)"
+				/>
+			</div>
+			<div v-if="fields.includes('payment_status')" class="space-y-1.5">
+				<p class="text-sm font-medium">{{ t('components.filter.paymentStatus') }}</p>
+				<USelect
+					:model-value="draft.payment_status ?? 'All'"
+					:items="paymentStatuses"
+					:aria-label="t('components.filter.paymentStatus')"
+					class="min-h-11 w-full"
+					@update:model-value="draft.payment_status = $event === 'All' ? undefined : $event"
+				/>
+			</div>
+		</ZListingFilterDrawer>
 		<p v-if="activeFilters.length" class="text-xs text-muted wrap-anywhere">{{ activeFilters.join(' · ') }}</p>
+		<ZListingActions
+			export-enabled
+			:exporting="exporting"
+			:export-disabled="loading || loadFailed || noResults"
+			:export-hint="noResults ? t('analyticsMobile.noRowsToExport') : undefined"
+			:summary="loading ? t('common.loading') : !loadFailed ? t('pages.showingToOf', { ...resultRange, total }) : undefined"
+			:page-size="pageSize"
+			:loading="loading"
+			@export="emit('export')"
+			@update:page-size="emit('update:pageSize', $event)"
+		>
+			<template #more>
+				<fieldset class="border-t border-default pt-3">
+					<legend class="px-1 text-sm font-medium">{{ t('analyticsMobile.visibleFields') }}</legend>
+					<UCheckbox
+						v-for="option in columnOptions"
+						:key="option.key"
+						:label="option.label"
+						:model-value="selectedColumnKeys.includes(option.key)"
+						:disabled="selectedColumnKeys.length === 1 && selectedColumnKeys.includes(option.key)"
+						variant="card"
+						class="mb-1 min-h-11"
+						@update:model-value="toggleColumn(option.key, $event === true)"
+					/>
+				</fieldset>
+			</template>
+		</ZListingActions>
 	</div>
 </template>
 
@@ -108,16 +78,19 @@
 import { subDays } from 'date-fns';
 import { useMediaQuery } from '@vueuse/core';
 import { OrderStatus, OrderItemStatus } from 'yeppi-common';
-import { getOrderStatusOptions, getOrderItemStatusOptions, getPaymentStatusOptions, options_page_size } from '~/utils/options';
+import { getOrderStatusOptions, getOrderItemStatusOptions, getPaymentStatusOptions } from '~/utils/options';
 import type { AnalyticsReportFilters } from '~/composables/useAnalyticsReportControls';
+import { listingRange } from '~/utils/listing-range';
 import type { ColumnOption } from '~/utils/table-columns/visibility';
 
 const props = defineProps<{
 	filters: AnalyticsReportFilters;
 	fields: (Exclude<keyof AnalyticsReportFilters, 'date_range' | 'currency_code'>)[];
 	pageSize: number;
+	page?: number;
 	columnOptions: ColumnOption[];
 	loading: boolean;
+	loadFailed?: boolean;
 	exporting: boolean;
 	total: number;
 }>();
@@ -132,11 +105,11 @@ const selectedColumnKeys = defineModel<string[]>('selectedColumnKeys', { require
 const filtersOpen = defineModel<boolean>('filtersOpen', { required: true });
 const draft = ref<AnalyticsReportFilters>({ ...props.filters, date_range: { ...props.filters.date_range } });
 const { t, locale } = useI18n();
-const emptyExportHintId = useId();
+const resultRange = computed(() => listingRange(props.page ?? 1, props.pageSize, props.total));
 const desktop = useMediaQuery('(min-width: 1024px)', { ssrWidth: 1024 });
 const orderStatusValues = Object.values(OrderStatus);
 const itemStatusValues = Object.values(OrderItemStatus);
-const noResults = computed(() => !props.loading && !props.exporting && props.total === 0);
+const noResults = computed(() => !props.loading && !props.loadFailed && !props.exporting && props.total === 0);
 const orderStatuses = computed(() => getOrderStatusOptions(t));
 const itemStatuses = computed(() => getOrderItemStatusOptions(t));
 const paymentStatuses = computed(() => [{ label: t('options.all'), value: 'All' as const }, ...getPaymentStatusOptions(t)]);
@@ -171,11 +144,6 @@ const activeFilters = computed(() => {
 	].filter(Boolean);
 });
 
-const filtersLabel = computed(() =>
-	activeFilters.value.length
-		? t('productMobileListing.filtersCount', { count: activeFilters.value.length })
-		: t('portalMobile.filters'),
-);
 
 function toggleColumn(key: string, checked: boolean) {
 	selectedColumnKeys.value = checked

@@ -27,6 +27,7 @@ const initialEmptyVariationFilter: ProductVariationFilter = {
 export const useProductVariationStore = defineStore('productVariationStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		exporting: false as boolean,
@@ -43,23 +44,14 @@ export const useProductVariationStore = defineStore('productVariationStore', {
 
 		async updatePageSize(size: number) {
 			this.filter.page_size = size;
-
-			if (this.filter.page_size > this.prod_variations.length) {
-				this.filter.current_page = 1;
-				return;
-			}
-
-			this.getProductVariations();
+			this.filter.current_page = 1;
+			await this.getProductVariations();
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.prod_variations.length === this.total_variations) {
-				return;
-			}
-
-			this.getProductVariations();
+			await this.getProductVariations();
 		},
 
 		currentProdVariation() {
@@ -69,6 +61,7 @@ export const useProductVariationStore = defineStore('productVariationStore', {
 		async getProductVariations() {
 			this.loading = true;
 			const { $api } = useNuxtApp();
+			this.listError = undefined;
 			try {
 				const queryParams: BaseODataReq = {
 					$top: this.filter.page_size,
@@ -90,6 +83,7 @@ export const useProductVariationStore = defineStore('productVariationStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process product option';
+				this.listError = message;
 				failedNotification(message);
 			} finally {
 				this.loading = false;

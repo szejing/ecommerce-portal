@@ -36,6 +36,7 @@ const initialEmptyNewShippingZone: ShippingZoneFormFields = {
 export const useShippingZoneStore = defineStore('shippingZoneStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		removing: false as boolean,
@@ -72,6 +73,7 @@ export const useShippingZoneStore = defineStore('shippingZoneStore', {
 
 		async getShippingZones(append = false) {
 			this.loading = true;
+			if (!append) this.listError = undefined;
 			try {
 				const { $api } = useNuxtApp();
 				const queryParams: BaseODataReq = {
@@ -103,6 +105,7 @@ export const useShippingZoneStore = defineStore('shippingZoneStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? (err instanceof Error ? err.message : 'Failed to load shipping zones');
+				if (!append) this.listError = message;
 				failedNotification(message);
 				throw err;
 			} finally {

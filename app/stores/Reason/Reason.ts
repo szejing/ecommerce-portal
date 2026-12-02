@@ -53,6 +53,7 @@ const buildODataFilter = (filter: ReasonFilter): string | undefined => {
 export const useReasonStore = defineStore('reasonStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		removing: false as boolean,
@@ -88,6 +89,7 @@ export const useReasonStore = defineStore('reasonStore', {
 
 		async getReasons(append = false) {
 			this.loading = true;
+			if (!append) this.listError = undefined;
 			try {
 				const { $api } = useNuxtApp();
 				const queryParams: BaseODataReq = {
@@ -115,6 +117,7 @@ export const useReasonStore = defineStore('reasonStore', {
 				this.total_reasons = total ?? 0;
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? (err instanceof Error ? err.message : 'Failed to load reasons');
+				if (!append) this.listError = message;
 				failedNotification(message);
 				throw err;
 			} finally {

@@ -6,11 +6,13 @@
 
 		<div class="min-w-0 space-y-3 lg:space-y-6">
 			<ZAnalyticsReportMobileControls
+				:load-failed="Boolean(saleSummStore.saleCustomerListError)"
 				v-model:filters-open="filtersOpen"
 				v-model:selected-column-keys="selectedColumnKeys"
 				:filters="sale_summ_customer.filter"
 				:fields="['status']"
 				:page-size="sale_summ_customer.page_size"
+				:page="sale_summ_customer.current_page"
 				:column-options="columnOptions"
 				:loading="sale_summ_customer.loading"
 				:exporting="sale_summ_customer.exporting"
@@ -28,24 +30,27 @@
 				:column-options="columnOptions"
 				class="max-lg:hidden"
 				@update:model-value="updatePageSize"
-				@export="saleSummStore.exportSaleCustomerSummary"
+				@export="saleSummStore.exportSaleCustomerSummary('matching')"
 			/>
 
-			<UCard class="w-full overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
-				<ZAnalyticsReportTable role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')" :data="data" :columns="visibleColumns" :column-options="columnOptions" :primary-keys="['customer', 'biz_date', 'status', 'net_amt', 'total_txns']" :empty-title="t('pages.noSalesCustomerSummaryFound')" :loading="loading" :ui="saleCustomerTableUi" @edit-filters="filtersOpen = true">
-					<template #empty>
-						<div class="flex flex-col items-center justify-center py-12 gap-3">
-							<UIcon :name="ICONS.REPORT_SALES" class="w-12 h-12 text-gray-400" />
-							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noSalesCustomerSummaryFound') }}</p>
-							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
-						</div>
-					</template>
-				</ZAnalyticsReportTable>
-			</UCard>
+			<ZListingError v-if="saleSummStore.saleCustomerListError" :message="saleSummStore.saleCustomerListError" @retry="saleSummStore.getSaleCustomerSummary()" />
+			<template v-else>
+				<UCard class="w-full overflow-hidden" :ui="{ body: 'p-0 sm:p-0' }">
+					<ZAnalyticsReportTable role="region" tabindex="0" :aria-label="t('portalMobile.reportTable')" :data="data" :columns="visibleColumns" :column-options="columnOptions" :primary-keys="['customer', 'biz_date', 'status', 'net_amt', 'total_txns']" :empty-title="t('pages.noSalesCustomerSummaryFound')" :loading="loading" :ui="saleCustomerTableUi" @edit-filters="filtersOpen = true">
+						<template #empty>
+							<div class="flex flex-col items-center justify-center py-12 gap-3">
+								<UIcon :name="ICONS.REPORT_SALES" class="w-12 h-12 text-gray-400" />
+								<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noSalesCustomerSummaryFound') }}</p>
+								<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+							</div>
+						</template>
+					</ZAnalyticsReportTable>
+				</UCard>
 
-			<div v-if="data.length > 0" class="section-pagination">
-				<ZPagination :page="current_page" :items-per-page="sale_summ_customer.page_size" :total="sale_summ_customer.total_data" @update:page="updatePage" />
-			</div>
+				<div v-if="data.length > 0 || sale_summ_customer.current_page > 1" class="section-pagination">
+					<ZPagination :page="current_page" :items-per-page="sale_summ_customer.page_size" :total="sale_summ_customer.total_data" @update:page="updatePage" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>

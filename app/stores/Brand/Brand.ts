@@ -26,6 +26,7 @@ const initialEmptyFilter: BrandFilter = {
 export const useBrandStore = defineStore('brandStore', {
 	state: () => ({
 		loading: false as boolean,
+		listError: undefined as string | undefined,
 		adding: false as boolean,
 		updating: false as boolean,
 		exporting: false as boolean,
@@ -45,23 +46,14 @@ export const useBrandStore = defineStore('brandStore', {
 
 		async updatePageSize(size: number) {
 			this.filter.page_size = size;
-
-			if (this.filter.page_size > this.brands.length) {
-				this.filter.current_page = 1;
-				return;
-			}
-
-			this.getBrands();
+			this.filter.current_page = 1;
+			await this.getBrands();
 		},
 
 		async updatePage(page: number) {
+			if (page < 1) return;
 			this.filter.current_page = page;
-
-			if (this.filter.current_page < 0 || this.brands.length === this.total_brands) {
-				return;
-			}
-
-			this.getBrands();
+			await this.getBrands();
 		},
 
 		async getBrand(code: string): Promise<Brand | undefined> {
@@ -82,6 +74,7 @@ export const useBrandStore = defineStore('brandStore', {
 		async fetchBrands(append = false) {
 			const { $api } = useNuxtApp();
 
+			if (!append) this.listError = undefined;
 			try {
 				const { query } = this.filter;
 				const queryParams: BaseODataReq = {
@@ -102,6 +95,7 @@ export const useBrandStore = defineStore('brandStore', {
 				}
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to process brand';
+				if (!append) this.listError = message;
 				failedNotification(message);
 			}
 		},

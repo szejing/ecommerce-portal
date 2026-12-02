@@ -139,6 +139,30 @@ describe('Mobile voucher listing', () => {
 });
 
 describe('Mobile discount listing', () => {
+	it('offers a retry after a failed request and hides the unsupported export', async () => {
+		const load = vi.spyOn(useNuxtApp().$api.discount, 'getMany')
+			.mockRejectedValueOnce(new Error('Connection interrupted'))
+			.mockResolvedValueOnce({ data: [discount], value: [discount], count: 1, '@odata.count': 1 });
+		const wrapper = await mountSuspended(DiscountsPage, {
+			global: { stubs: { ZPagePanel: panelStubs.ZPagePanel } },
+		});
+		try {
+			await flushPromises();
+			expect(wrapper.get('[role="alert"]').text()).toContain('Connection interrupted');
+			expect(wrapper.find('section[aria-label="Discounts"]').exists()).toBe(false);
+			expect(wrapper.findAll('button').some(button => button.text() === 'Export CSV')).toBe(false);
+			const retry = wrapper.findAll('button').find(button => button.text() === 'Try again');
+			expect(retry).toBeDefined();
+			await retry!.trigger('click');
+			await flushPromises();
+			expect(load).toHaveBeenCalledTimes(2);
+			expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+			expect(wrapper.get('section[aria-label="Discounts"]').text()).toContain('Ten percent off');
+		} finally {
+			wrapper.unmount();
+		}
+	});
+
 	it('shows the discount value and applies search with the selected status', async () => {
 		const load = vi.spyOn(useNuxtApp().$api.discount, 'getMany').mockResolvedValue({
 			'data': [discount],

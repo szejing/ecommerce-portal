@@ -4,8 +4,7 @@
 			<ZCreateButton class="hidden lg:flex" :label="t('common.addTaxGroup')" @click="createOpen = true" />
 			<UButton
 				color="success"
-				:label="t('productMobileListing.add')"
-				:aria-label="t('common.addTaxGroup')"
+				:label="t('common.addTaxGroup')"
 				class="min-h-11 min-w-11 justify-center lg:hidden"
 				@click="createOpen = true"
 			/>
@@ -21,43 +20,47 @@
 				v-model:selected-column-keys="selectedColumnKeys"
 				desktop-columns
 				:page-size-options="options_page_size"
-				:export-enabled="true"
-				:exporting="exporting"
+				:loading="loading"
+				:page="filter.current_page"
+				:total="taxGroupStore.listError ? undefined : total_tax_groups"
 				:column-options="columnOptions"
 				@update:model-value="updatePageSize"
-				@export="exportTaxGroups"
 			/>
 
-			<!-- Table  -->
-			<UTable class="hidden lg:block" :data="tax_groups" :columns="visibleColumns" :loading="loading" @select="selectTaxGroup">
-				<template #empty>
-					<div class="flex flex-col items-center justify-center py-12 gap-3">
-						<UIcon :name="ICONS.TAX" class="w-12 h-12 text-gray-400" />
-						<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noTaxGroupsFound') }}</p>
-						<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
-					</div>
-				</template>
-			</UTable>
+			<ZListingError v-if="taxGroupStore.listError" :message="taxGroupStore.listError" @retry="taxGroupStore.getTaxGroups()" />
+			<template v-else>
+				<!-- Table  -->
+				<UTable class="hidden lg:block" :data="tax_groups" :columns="visibleColumns" :loading="loading" @select="selectTaxGroup">
+					<template #empty>
+						<div class="flex flex-col items-center justify-center py-12 gap-3">
+							<UIcon :name="ICONS.TAX" class="w-12 h-12 text-gray-400" />
+							<p class="text-sm text-gray-600 dark:text-gray-400">{{ t('pages.noTaxGroupsFound') }}</p>
+							<p class="text-xs text-gray-500 dark:text-gray-500">{{ t('pages.tryAdjustingFilters') }}</p>
+						</div>
+					</template>
+				</UTable>
 
-			<ZMobileRecordList
-				v-slot="{ item }"
-				:items="tax_groups"
-				item-key="code"
-				:label="t('nav.taxGroups')"
-				:empty-title="t('pages.noTaxGroupsFound')"
-				:loading="loading"
-			>
-				<ZRecordLink @click="openTaxGroup(item)">
-					<span class="block text-sm font-semibold text-highlighted">{{ item.description || item.code }}</span>
-					<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
-					<span class="block text-xs text-muted">{{ item.taxes?.map((tax) => tax.code).join(', ') }}</span>
-				</ZRecordLink>
-			</ZMobileRecordList>
+				<ZMobileRecordList
+					v-slot="{ item }"
+					:items="tax_groups"
+					item-key="code"
+					:label="t('nav.taxGroups')"
+					:filtered="Boolean(filter.query)"
+					:empty-title="t('pages.noTaxGroupsFound')"
+					:loading="loading"
+				>
+					<ZRecordLink @click="openTaxGroup(item)">
+						<span class="block text-sm font-semibold text-highlighted">{{ item.description || item.code }}</span>
+						<span v-if="item.code" class="block text-xs text-muted">{{ item.code }}</span>
+						<span class="block text-xs text-muted">{{ item.taxes?.map((tax) => tax.code).join(', ') }}</span>
+					</ZRecordLink>
+				</ZMobileRecordList>
 
-			<!-- Pagination  -->
-			<div v-if="(tax_groups.length > 0 || filter.current_page > 1)" class="section-pagination">
-				<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_tax_groups" :disabled="loading" @update:page="updatePage" />
-			</div>
+				<!-- Pagination  -->
+				<div v-if="(tax_groups.length > 0 || filter.current_page > 1)" class="section-pagination">
+					<ZPagination :page="filter.current_page" :items-per-page="filter.page_size" :total="total_tax_groups" :disabled="loading" @update:page="updatePage" />
+				</div>
+			</template>
 		</div>
 		<UModal v-model:open="createOpen" :title="t('common.addTaxGroup')">
 			<template #body>
@@ -79,7 +82,7 @@ import { ICONS } from '~/utils/icons';
 const overlay = useOverlay();
 const createOpen = ref(false);
 const taxGroupStore = useTaxGroupStore();
-const { loading, tax_groups, filter, total_tax_groups, exporting } = storeToRefs(taxGroupStore);
+const { loading, tax_groups, filter, total_tax_groups } = storeToRefs(taxGroupStore);
 
 const TAX_GROUP_COLUMN_LABELS = {
 	code: 'table.code',
@@ -148,9 +151,6 @@ const updatePageSize = async (size: number) => {
 	await taxGroupStore.updatePageSize(size);
 };
 
-const exportTaxGroups = async () => {
-	// await taxGroupStore.exportTaxGroups();
-};
 </script>
 
 <style scoped></style>

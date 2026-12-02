@@ -7,6 +7,7 @@ import { isMasterLoginId, KEY, type NotificationType, type ErrorResponse } from 
 type NotificationQueryOptions = BaseODataReq & {
 	includeRead?: boolean;
 	append?: boolean;
+	page?: number;
 };
 
 type NotificationListFilter = {
@@ -49,6 +50,8 @@ export const useNotificationStore = defineStore('notificationStore', {
 		notifications: [] as Notification[],
 		all_notifications: [] as Notification[],
 		all_filter: { ...initialNotificationListFilter },
+		allListError: undefined as string | undefined,
+		allListRequestId: 0,
 		handled_scenarios: [] as NotificationCenter['handled_scenarios'],
 	}),
 	getters: {
@@ -74,15 +77,19 @@ export const useNotificationStore = defineStore('notificationStore', {
 				this.all_notifications = [];
 				this.total_count = 0;
 				this.all_total_count = 0;
+				this.allListError = undefined;
+				this.allListRequestId += 1;
 				this.loading = false;
 				this.loadingMore = false;
 				return;
 			}
 
-			const { includeRead, append = false, ...query } = options;
+			const { includeRead, append = false, page = 1, ...query } = options;
+			const requestId = includeRead ? ++this.allListRequestId : undefined;
 
 			if (!append) {
 				this.loading = true;
+				if (includeRead) this.allListError = undefined;
 			}
 
 			const { $api } = useNuxtApp();
@@ -91,7 +98,7 @@ export const useNotificationStore = defineStore('notificationStore', {
 
 				if (includeRead) {
 					if (!append) {
-						this.all_filter.current_page = 1;
+						this.all_filter.current_page = page;
 					}
 
 					queryParams.$top = this.all_filter.page_size;
@@ -101,6 +108,7 @@ export const useNotificationStore = defineStore('notificationStore', {
 				}
 
 				const data = await $api.notification.getMany(queryParams);
+				if (includeRead && requestId !== this.allListRequestId) return;
 
 				this.total_count = data.total_count ?? 0;
 				this.generated_at = data.generated_at;
@@ -115,10 +123,12 @@ export const useNotificationStore = defineStore('notificationStore', {
 
 				this.handled_scenarios = data.handled_scenarios ?? [];
 			} catch (err: unknown | ErrorResponse) {
+				if (includeRead && requestId !== this.allListRequestId) return;
 				const message = (err as ErrorResponse).message ?? 'Failed to load notifications';
-				failedNotification(message);
+				if (includeRead && !append) this.allListError = message;
+				else failedNotification(message);
 			} finally {
-				if (!append) {
+				if (!append && (!includeRead || requestId === this.allListRequestId)) {
 					this.loading = false;
 				}
 			}
