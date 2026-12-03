@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils';
 import { useNuxtApp } from '#app';
 import CreateAppointment from '~/pages/appointments/create.vue';
 import PaymentQr from '~/components/Z/Modal/Appointment/PaymentQr.vue';
+import CounterSaleCatalogue from '~/components/Z/Modal/Order/CounterSaleCatalogue.vue';
 
 const overlayOpen = vi.fn();
 mockNuxtImport('useOverlay', () => () => ({ create: () => ({ open: overlayOpen }) }));
@@ -57,6 +58,30 @@ describe('staff appointment entry', () => {
 		expect(create).not.toHaveBeenCalled();
 		wrapper.unmount();
 	}, 12000);
+});
+
+describe('service catalogue request', () => {
+	it('requests services by type_id query param, not a type_id OData filter', async () => {
+		const getMany = vi.spyOn(useNuxtApp().$api.product, 'getMany').mockResolvedValue({ 'data': [], '@odata.count': 0 } as never);
+		const wrapper = await mountSuspended(CounterSaleCatalogue, {
+			props: { servicesOnly: true },
+			global: { stubs: { UModal: modalStub } },
+		});
+		await flushPromises();
+		expect(getMany).toHaveBeenCalledWith(expect.objectContaining({ type_id: 2, $filter: 'is_active eq true' }));
+		expect(getMany.mock.calls[0]?.[0]?.$filter).not.toContain('type_id');
+		wrapper.unmount();
+	});
+
+	it('does not scope the counter sale catalogue by type', async () => {
+		const getMany = vi.spyOn(useNuxtApp().$api.product, 'getMany').mockResolvedValue({ 'data': [], '@odata.count': 0 } as never);
+		const wrapper = await mountSuspended(CounterSaleCatalogue, {
+			global: { stubs: { UModal: modalStub } },
+		});
+		await flushPromises();
+		expect(getMany).toHaveBeenCalledWith(expect.not.objectContaining({ type_id: expect.anything() }));
+		wrapper.unmount();
+	});
 });
 
 describe('staff appointment payment QR', () => {

@@ -92,6 +92,9 @@ type ListedPrice = {
 
 const props = withDefaults(defineProps<{ servicesOnly?: boolean }>(), { servicesOnly: false });
 const PAGE_SIZE = 12;
+// Product has no `type_id` FindOptions property: the backend maps the
+// `type_id` query param to the `type` relation (seeded ids: 1 item, 2 service).
+const SERVICE_TYPE_ID = 2;
 
 const emit = defineEmits<{
 	close: [selection: CounterSaleCatalogueSelection | undefined];
@@ -152,7 +155,7 @@ async function loadCatalogue() {
 			$top: PAGE_SIZE,
 			$skip: (page.value - 1) * PAGE_SIZE,
 			$count: true,
-			...(props.servicesOnly ? { $filter: 'type_id eq 2 and is_active eq true' } : {}),
+			...(props.servicesOnly ? { $filter: 'is_active eq true', type_id: SERVICE_TYPE_ID } : {}),
 			$orderby: 'name asc,code asc',
 			$expand: 'thumbnail,price_types,variants,variants.price_types',
 			...(term ? { $search: term } : {}),
