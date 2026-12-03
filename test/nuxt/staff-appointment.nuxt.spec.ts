@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
+import { flushPromises } from '@vue/test-utils';
+import { useNuxtApp } from '#app';
+import CreateAppointment from '~/pages/appointments/create.vue';
+import PaymentQr from '~/components/Z/Modal/Appointment/PaymentQr.vue';
+
+const overlayOpen = vi.fn();
+mockNuxtImport('useOverlay', () => () => ({ create: () => ({ open: overlayOpen }) }));
+
+const modalStub = { template: '<div><slot name="body" /><slot name="footer" /></div>' };
+afterEach(() => {
+	vi.restoreAllMocks();
+	vi.useRealTimers();
+});
+
+describe('staff appointment entry', () => {
+	it.each([0, 100])('creates a confirmed booking with a staff collection of RM%s', async (collection) => {
+		const api = useNuxtApp().$api;
+		overlayOpen.mockReturnValueOnce({ result: Promise.resolve({ product: { code: 'SERVICE', name: 'Service', metadata: { requires_booking: true } } }) });
+		overlayOpen.mockReturnValueOnce({ result: Promise.resolve({ name: 'Customer', dial_code: '60', phone_no: '123456789' }) });
+		vi.spyOn(api.outlet, 'getMany').mockResolvedValue({ data: [] } as never);
+		vi.spyOn(api.paymentMethod, 'getMany').mockResolvedValue({ data: [{ code: 'CASH', desc: 'Cash', type: 'CASH' }] } as never);
+		vi.spyOn(api.appointment, 'available').mockResolvedValue({ time_slots: [{ start_time: '09:00', end_time: '10:00', available: true }] });
+		vi.spyOn(api.appointment, 'quoteStaff').mockResolvedValue({ subtotal: 100, tax: 0, total: 100, deposit_required_amt: 20, currency_code: 'MYR' });
+		const create = vi.spyOn(api.appointment, 'createStaff').mockResolvedValue({ appointment_code: 'APPT-1', order_no: 'ORDER-1', payable_total: 100, received_amt: collection, outstanding_amt: 100 - collection });
+		const wrapper = await mountSuspended(CreateAppointment, { global: { stubs: { ZPagePanel: { template: '<main><slot /></main>' } } } });
+		async function click(label: string) {
+			const button = wrapper.findAll('button').find(item => item.text().includes(label));
+			expect(button, label).toBeDefined();
+			await button!.trigger('click');
+			await flushPromises();
+		}
+		await click('Choose service');
+		await click('Find a customer');
+		await click('Next');
+		await click('09:00');
+		await click('Next');
+		await wrapper.get('input[type="number"]').setValue(String(collection));
+		await click(collection ? 'Record payment' : 'Create appointment');
+		expect(create).toHaveBeenCalledWith(expect.objectContaining({ collection_amt: collection, collection_mode: collection ? 'offline' : 'none', customer: expect.objectContaining({ name: 'Customer', phone_no: '123456789' }), submission_id: expect.any(String) }));
+		expect(wrapper.text()).toContain('Appointment confirmed');
+		expect(wrapper.find('a[href="/appointments?code=APPT-1"]').exists()).toBe(true);
+		wrapper.unmount();
+	}, 12000);
+
+	it('retains the details step and displays required contact errors on empty submission', async () => {
+		const create = vi.spyOn(useNuxtApp().$api.appointment, 'createStaff');
+		const wrapper = await mountSuspended(CreateAppointment, { global: { stubs: { ZPagePanel: { template: '<main><slot /></main>' } } } });
+		const next = wrapper.findAll('button').find((button) => button.text() === 'Next');
+		expect(next).toBeDefined();
+		await next!.trigger('click');
+		await flushPromises();
+		expect(wrapper.text()).toContain('Enter the customer name.');
+		expect(wrapper.text()).toContain('Enter a valid mobile number and dial code.');
+		expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+		expect(create).not.toHaveBeenCalled();
+		wrapper.unmount();
+	}, 12000);
+});
+
+describe('staff appointment payment QR', () => {
+	it('settles a paid partial request while the order still has an outstanding balance', async () => {
+		const api = useNuxtApp().$api.appointment;
+		vi.spyOn(api, 'paymentLink').mockResolvedValue({ payment_request_id: 'request-1', checkout_url: 'https://example.com/pay', amount: 20 });
+		const status = vi.spyOn(api, 'paymentStatus').mockResolvedValue({ status: 'paid', amount: 20, received_amt: 20, outstanding_amt: 80 });
+		const wrapper = await mountSuspended(PaymentQr, {
+			props: {
+				appointment: { appointment_code: 'APPT-1', order_no: 'ORDER-1', payable_total: 100, received_amt: 0, outstanding_amt: 100 },
+				amount: 20,
+				paymentMethod: 'FIUU',
+				currencyCode: 'MYR',
+			},
+			global: { stubs: { UModal: modalStub } },
+		});
+		await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(true));
+		await vi.waitFor(() => expect(status).toHaveBeenCalledWith('APPT-1', 'request-1'), { timeout: 6500, interval: 100 });
+		expect(wrapper.emitted('refresh')?.[0]).toEqual([{ received_amt: 20, outstanding_amt: 80 }]);
+		expect(wrapper.text()).toContain('Payment confirmed');
+		wrapper.unmount();
+	}, 12000);
+});

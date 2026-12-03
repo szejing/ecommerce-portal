@@ -1,6 +1,6 @@
 <template>
 	<UModal
-		:title="t('pages.counterSaleSearch')"
+		:title="t(servicesOnly ? 'staffAppointment.chooseService' : 'pages.counterSaleSearch')"
 		:dismissible="!choosing"
 		:close="choosing ? false : { onClick: () => settle(undefined) }"
 		:ui="{
@@ -17,8 +17,8 @@
 					type="search"
 					icon="i-heroicons-magnifying-glass"
 					:loading="searching"
-					:placeholder="t('pages.counterSaleSearch')"
-					:aria-label="t('pages.counterSaleSearch')"
+					:placeholder="t(servicesOnly ? 'staffAppointment.chooseService' : 'pages.counterSaleSearch')"
+					:aria-label="t(servicesOnly ? 'staffAppointment.chooseService' : 'pages.counterSaleSearch')"
 					@update:model-value="onSearch"
 				/>
 				<div :aria-busy="searching">
@@ -90,6 +90,7 @@ type ListedPrice = {
 	varied: boolean;
 };
 
+const props = withDefaults(defineProps<{ servicesOnly?: boolean }>(), { servicesOnly: false });
 const PAGE_SIZE = 12;
 
 const emit = defineEmits<{
@@ -151,6 +152,7 @@ async function loadCatalogue() {
 			$top: PAGE_SIZE,
 			$skip: (page.value - 1) * PAGE_SIZE,
 			$count: true,
+			...(props.servicesOnly ? { $filter: 'type_id eq 2 and is_active eq true' } : {}),
 			$orderby: 'name asc,code asc',
 			$expand: 'thumbnail,price_types,variants,variants.price_types',
 			...(term ? { $search: term } : {}),
@@ -188,6 +190,12 @@ async function chooseProduct(code?: string) {
 	try {
 		const { product } = await $api.product.getSingle(code);
 		if (settled) return;
+		if (props.servicesOnly && !product.metadata?.requires_booking) {
+			failedNotification(t('staffAppointment.bookingRequired'));
+			choosing.value = false;
+			choosingCode.value = '';
+			return;
+		}
 		if (!product.variants?.length) {
 			settle({ product });
 			return;

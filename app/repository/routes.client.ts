@@ -193,6 +193,8 @@ const MerchantRoutes = {
 		Update: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PAYMENT_METHODS}/${code}`,
 	},
 	Appointments: {
+		Quote: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/quote`,
+		Available: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/available`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/create`,
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/${code}`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/many`,

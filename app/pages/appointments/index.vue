@@ -1,6 +1,9 @@
 <!-- eslint-disable indent -->
 <template>
-	<ZPagePanel id="appointments" :title="t('nav.appointments')" toolbar-fill>
+	<ZPagePanel id="appointments" :title="t('nav.appointments')" toolbar-fill inline-mobile-actions>
+		<template #navbar-right>
+			<ZCreateButton to="/appointments/create" :label="t('staffAppointment.title')" />
+		</template>
 		<template #toolbar>
 			<div class="flex w-full min-w-0 flex-col gap-2">
 				<ZSectionFilterAppointments :status="uiStatus" @update:status="onStatusChip">
