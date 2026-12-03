@@ -399,7 +399,7 @@ async function next() {
 		} else if (step.value === 2) {
 			if (!selectedSlot.value || date.value < today) throw new Error(t('staffAppointment.timeRequired'));
 			quote.value = await $api.appointment.quoteStaff({ ...payload(), collection_mode: 'none', collection_amt: 0 });
-			amount.value = String(quote.value.deposit_required_amt);
+			amount.value = String(quote.value.total);
 			step.value = 3;
 			attempted.value = false;
 		} else {

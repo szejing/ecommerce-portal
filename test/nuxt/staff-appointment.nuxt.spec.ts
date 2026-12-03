@@ -37,6 +37,7 @@ describe('staff appointment entry', () => {
 		await click('Next');
 		await click('09:00');
 		await click('Next');
+		expect((wrapper.get('input[type="number"]').element as HTMLInputElement).value).toBe('100');
 		await wrapper.get('input[type="number"]').setValue(String(collection));
 		await click(collection ? 'Record payment' : 'Create appointment');
 		expect(create).toHaveBeenCalledWith(expect.objectContaining({ collection_amt: collection, collection_mode: collection ? 'offline' : 'none', customer: expect.objectContaining({ name: 'Customer', phone_no: '123456789' }), submission_id: expect.any(String) }));
