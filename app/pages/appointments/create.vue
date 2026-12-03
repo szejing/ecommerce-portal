@@ -48,7 +48,14 @@
 				</div>
 			</template>
 			<template v-else-if="!done && step === 2">
-				<UFormField :label="t('staffAppointment.date')" required><UInput v-model="date" type="date" :min="today" class="w-full" /></UFormField>
+				<UFormField :label="t('staffAppointment.date')" required>
+					<UPopover :popper="{ placement: 'bottom-start' }">
+						<UButton icon="i-heroicons-calendar-days-20-solid" :label="dateLabel" variant="outline" color="neutral" block class="min-h-11 justify-start" />
+						<template #content="{ close }">
+							<ZDatePicker v-model="dateValue" :min-date="dateMin" @close="close" />
+						</template>
+					</UPopover>
+				</UFormField>
 				<UFormField :label="t('staffAppointment.time')" required>
 					<div :aria-busy="loadingSlots">
 						<div v-if="loadingSlots" class="grid grid-cols-2 gap-2"><USkeleton v-for="n in 6" :key="n" class="h-11" /></div>
@@ -77,7 +84,7 @@
 						{{ service?.name }}<span v-if="variant"> · {{ variant.name }}</span>
 					</p>
 					<p>{{ name }} · {{ dial }} {{ mobile }}</p>
-					<p class="tabular-nums">{{ date }} · {{ time }} – {{ selectedSlot?.end_time }}</p>
+					<p class="tabular-nums">{{ dateLabel }} · {{ time }} – {{ selectedSlot?.end_time }}</p>
 				</div>
 				<dl class="space-y-2 rounded-lg border border-default bg-elevated/30 p-3 text-sm">
 					<div class="flex justify-between">
@@ -194,7 +201,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatCurrency, PaymentMethodType } from 'yeppi-common';
+import { formatCurrency, getFormattedDate, PaymentMethodType } from 'yeppi-common';
 import type { Product } from '~/utils/types/product';
 import type { ProductVariant } from '~/utils/types/product-variant';
 import type { PaymentMethod } from '~/utils/types/payment-method';
@@ -219,6 +226,24 @@ const dial = ref('+60');
 const mobile = ref('');
 const email = ref('');
 const date = ref(today);
+const dateMin = computed(() => {
+	const [year = 0, month = 0, day = 0] = today.split('-').map((part) => Number(part));
+	return new Date(year, month - 1, day);
+});
+const dateValue = computed<Date | null>({
+	get() {
+		const [year = 0, month = 0, day = 0] = date.value.split('-').map((part) => Number(part));
+		if (!year || !month || !day) return null;
+		return new Date(year, month - 1, day);
+	},
+	set(value) {
+		if (!value) return;
+		const next = localDate(value);
+		if (next < today) return;
+		date.value = next;
+	},
+});
+const dateLabel = computed(() => (dateValue.value ? getFormattedDate(dateValue.value, 'dd/MM/yyyy') : t('staffAppointment.date')));
 const time = ref('');
 const slots = ref<AppointmentSlot[]>([]);
 const loadingSlots = ref(false);
