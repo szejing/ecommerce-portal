@@ -54,12 +54,11 @@
 					</div>
 					<ZLoading v-if="showInitialLoader" />
 					<div v-else class="lg:hidden">
-						<UEmpty
-							v-if="!displayedAppointments.length"
-							icon="i-heroicons-calendar-days"
-							:title="t('pages.noAppointmentsFound')"
-							:description="filters.query ? t('pages.tryAdjustingFilters') : undefined"
-						/>
+						<div v-if="!displayedAppointments.length" class="flex flex-col items-center justify-center gap-3 py-12">
+							<UIcon :name="ICONS.CALENDAR" class="size-12 text-muted" />
+							<p class="text-sm text-muted">{{ t('pages.noAppointmentsFound') }}</p>
+							<p class="text-xs text-dimmed">{{ t(hasActiveFilters ? 'pages.tryAdjustingFilters' : 'pages.scheduleFirstAppointment') }}</p>
+						</div>
 						<ul v-else class="divide-y divide-default">
 							<li v-for="appointment in displayedAppointments" :key="appointment.code">
 								<button
@@ -91,14 +90,10 @@
 						@select="onSelectAppointment"
 					>
 						<template #empty>
-							<div class="flex flex-col items-center justify-center py-12 gap-3">
-								<UIcon name="i-heroicons-calendar-days" class="w-16 h-16 text-gray-400" />
-								<div class="text-center">
-									<p class="font-medium text-gray-900 dark:text-white">{{ t('pages.noAppointmentsFound') }}</p>
-									<p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
-										{{ filters.query ? t('pages.tryAdjustingFilters') : t('pages.scheduleFirstAppointment') }}
-									</p>
-								</div>
+							<div class="flex flex-col items-center justify-center gap-3 py-12">
+								<UIcon :name="ICONS.CALENDAR" class="size-12 text-muted" />
+								<p class="text-sm text-muted">{{ t('pages.noAppointmentsFound') }}</p>
+								<p class="text-xs text-dimmed">{{ t(hasActiveFilters ? 'pages.tryAdjustingFilters' : 'pages.scheduleFirstAppointment') }}</p>
 							</div>
 						</template>
 					</UTable>
@@ -311,6 +306,7 @@ import type { Row, TableMeta } from '@tanstack/table-core';
 import type { Appointment } from '~/utils/types/appointment';
 import { getAppointmentColumns } from '~/utils/table-columns';
 import { getAppointmentStatusColor } from '~/utils/options';
+import { ICONS } from '~/utils/icons';
 import { failedNotification } from '~/stores/AppUi/AppUi';
 
 const overlay = useOverlay();
@@ -324,7 +320,6 @@ const router = useRouter();
 /** Client-side status chip filter so range counts stay stable (API keeps status All). */
 const uiStatus = ref<string>('All');
 const listingNow = ref(new Date());
-
 
 // Calendar view state
 const today = new Date();
@@ -481,6 +476,8 @@ const canGoNextAppointment = computed(() => {
 });
 
 const monthDate = computed(() => new Date(calendarPlaceholder.value.year, calendarPlaceholder.value.month - 1, 1));
+
+const hasActiveFilters = computed(() => Boolean(filters.value.query.trim()) || uiStatus.value !== 'All');
 
 const onStatusChip = (status: string) => {
 	uiStatus.value = status;
