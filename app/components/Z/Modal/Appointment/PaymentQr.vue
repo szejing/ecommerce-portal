@@ -14,11 +14,11 @@
 				<p v-if="loading" role="status">{{ t('components.orderDetail.paymentQrLoading') }}</p>
 				<div v-else-if="error" class="space-y-2">
 					<p role="alert" class="text-sm text-error">{{ error }}</p>
-					<UButton :label="t('common.retry')" @click="load" />
+					<UButton v-if="canRetry" :label="t('common.retry')" @click="load" />
 				</div>
 				<p v-else-if="paid" role="status" class="text-center font-semibold text-primary">{{ t('components.orderDetail.paymentQrConfirmed') }}</p>
 				<template v-else-if="url">
-					<p class="text-center font-semibold tabular-nums">{{ formatCurrency(amount, currencyCode) }}</p>
+					<p class="text-center font-semibold tabular-nums">{{ formatCurrency(requestAmount, currencyCode) }}</p>
 					<img v-if="qr" :src="qr" :alt="t('components.orderDetail.generatePaymentQr')" class="mx-auto size-56 rounded-lg bg-white p-2" />
 					<UButton block variant="soft" class="min-h-11" :label="t('components.orderDetail.copyPaymentLink')" @click="copy" />
 					<UButton
@@ -41,20 +41,30 @@
 <script setup lang="ts">
 import QRCode from 'qrcode';
 import { formatCurrency } from 'yeppi-common';
-import type { StaffAppointmentResult } from '~/repository/modules/appointment/models/response/staff-appointment.resp';
+import type {
+	StaffAppointmentPaymentLinkResp,
+	StaffAppointmentPaymentStatusResp,
+	StaffAppointmentResult,
+} from '~/repository/modules/appointment/models/response/staff-appointment.resp';
 import { counterSaleErrorMessage } from '~/utils/counter-sale';
 import { failedNotification, successNotification } from '~/stores/AppUi/AppUi';
 import { PAYMENT_QR_POLL_MS, PAYMENT_QR_MAX_WAIT_MS, PAYMENT_QR_PAID_CLOSE_DELAY_MS } from '~/utils/payment-qr-wait';
 
 const props = defineProps<{ appointment: StaffAppointmentResult; amount: number; paymentMethod: string; currencyCode: string }>();
-const emit = defineEmits<{ close: []; refresh: [status: { received_amt: number; outstanding_amt: number }] }>();
+const emit = defineEmits<{
+	close: [];
+	refresh: [status: StaffAppointmentPaymentStatusResp];
+	link: [link: StaffAppointmentPaymentLinkResp];
+}>();
 const { t } = useI18n();
 const { $api } = useNuxtApp();
 const loading = ref(true);
 const error = ref('');
+const canRetry = ref(true);
 const paid = ref(false);
 const url = ref('');
 const qr = ref('');
+const requestAmount = ref(props.amount);
 let requestId = props.appointment.payment_request_id || '';
 let regenerate = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -70,27 +80,32 @@ function close() {
 	stop();
 	emit('close');
 }
+async function isRequestPending() {
+	const status = await $api.appointment.paymentStatus(props.appointment.appointment_code, requestId);
+	if (closed) return false;
+	const requestStatus = status.status.toLowerCase();
+	requestAmount.value = Number(status.amount);
+	emit('refresh', { ...status, status: requestStatus });
+	if (requestStatus === 'pending') return true;
+
+	stop();
+	if (requestStatus === 'paid') {
+		paid.value = true;
+		timer = setTimeout(() => {
+			successNotification(t('components.orderDetail.paymentQrConfirmed'));
+			close();
+		}, PAYMENT_QR_PAID_CLOSE_DELAY_MS);
+	} else {
+		regenerate = requestStatus === 'expired' || requestStatus === 'replaced';
+		canRetry.value = regenerate;
+		error.value = t(regenerate ? 'staffAppointment.linkExpired' : 'staffAppointment.linkUnavailable');
+	}
+	return false;
+}
 async function poll() {
 	if (closed) return;
 	try {
-		const status = await $api.appointment.paymentStatus(props.appointment.appointment_code, requestId);
-		if (closed) return;
-		emit('refresh', { received_amt: Number(status.received_amt), outstanding_amt: Number(status.outstanding_amt) });
-		if (['expired', 'cancelled', 'replaced'].includes(status.status.toLowerCase())) {
-			regenerate = true;
-			stop();
-			error.value = t('staffAppointment.linkExpired');
-			return;
-		}
-		if (status.status.toLowerCase() === 'paid') {
-			paid.value = true;
-			stop();
-			timer = setTimeout(() => {
-				successNotification(t('components.orderDetail.paymentQrConfirmed'));
-				close();
-			}, PAYMENT_QR_PAID_CLOSE_DELAY_MS);
-			return;
-		}
+		if (!(await isRequestPending())) return;
 	} catch {
 		/* Retry while the payment window remains open. */
 	}
@@ -101,12 +116,16 @@ async function load() {
 	error.value = '';
 	stop();
 	try {
+		if (requestId && !regenerate && !(await isRequestPending())) return;
 		let checkout = props.appointment.checkout_url || props.appointment.payment_url;
 		if (regenerate || !checkout || !requestId) {
 			const response = await $api.appointment.paymentLink(props.appointment.appointment_code, { amount: props.amount, payment_method: props.paymentMethod });
+			if (closed) return;
 			requestId = response.payment_request_id;
+			requestAmount.value = Number(response.amount);
 			regenerate = false;
 			checkout = response.checkout_url || response.payment_url;
+			emit('link', response);
 		}
 		if (!checkout) throw new Error(t('components.orderDetail.paymentQrUnavailable'));
 		if (closed) return;

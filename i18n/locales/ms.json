@@ -3011,8 +3011,10 @@
 		"emailInvalid": "Masukkan alamat e-mel yang sah.",
 		"quantityInvalid": "Masukkan kuantiti bulat sekurang-kurangnya 1.",
 		"balanceAfter": "Baki selepas kutipan",
-		"retryEmail": "Hantar semula e-mel pengesahan",
-		"emailFailed": "E-mel pengesahan tidak dapat dihantar. Cuba lagi.",
+		"retryNotifications": "Cuba semula kemas kini tempahan",
+		"notificationsFailed": "Janji temu telah disahkan. Beberapa kemas kini tempahan tidak dapat diselesaikan.",
+		"noPaymentMethods": "Tiada kaedah pembayaran dalam mata wang ini. Tetapkan amaun kepada 0 untuk membuat tempahan tanpa kutipan.",
+		"linkUnavailable": "Pautan pembayaran ini tidak lagi tersedia.",
 		"linkExpired": "Pautan pembayaran ini tidak lagi aktif. Cuba lagi untuk menjana pautan baharu."
 	}
 }

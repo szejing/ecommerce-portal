@@ -296,10 +296,13 @@
 				</UFormField>
 				<template v-if="Number(amount) > 0">
 					<URadioGroup v-model="mode" :items="collectionItems" variant="card" :aria-label="t('staffAppointment.collectionMethod')" />
-					<UFormField :label="t('staffAppointment.paymentMethod')" required>
+					<UFormField v-if="paymentItems.length" :label="t('staffAppointment.paymentMethod')" required>
 						<USelect v-model="paymentMethod" :items="paymentItems" class="w-full" />
 					</UFormField>
-					<UFormField v-if="mode === 'offline'" :label="t('pages.counterSaleReference')"><UInput v-model="paymentRef" class="w-full" /></UFormField>
+					<p v-else class="text-sm text-muted">{{ t('staffAppointment.noPaymentMethods') }}</p>
+					<UFormField v-if="mode === 'offline' && paymentItems.length" :label="t('pages.counterSaleReference')">
+						<UInput v-model="paymentRef" class="w-full" />
+					</UFormField>
 				</template>
 				<div class="flex justify-between text-sm">
 					<span>{{ t('staffAppointment.balanceAfter') }}</span><span class="font-semibold tabular-nums">{{ money(Math.max(0, quote.total - Number(amount || 0))) }}</span>
@@ -333,11 +336,17 @@
 				</dl>
 				<div v-if="done.notification_error" class="space-y-2">
 					<p role="alert" class="text-sm text-error">{{ done.notification_error }}</p>
-					<UButton :loading="sendingConfirmation" :label="t('staffAppointment.retryEmail')" color="neutral" variant="soft" @click="resendConfirmation" />
+					<UButton
+						:loading="retryingNotifications"
+						:label="t('staffAppointment.retryNotifications')"
+						color="neutral"
+						variant="soft"
+						@click="retryNotifications"
+					/>
 				</div>
 				<p v-if="done.payment_error" role="alert" class="text-sm text-error">{{ done.payment_error }}</p>
 				<UButton
-					v-if="mode === 'link' && Number(amount) > 0 && done.outstanding_amt > 0"
+					v-if="canOpenQr"
 					:label="t('components.orderDetail.generatePaymentQr')"
 					block
 					class="min-h-11"
@@ -388,14 +397,20 @@
 
 <script setup lang="ts">
 import { CalendarDate, type DateValue } from '@internationalized/date';
-import { AppointmentStatus, formatCurrency, getFormattedDate, PaymentMethodType } from 'yeppi-common';
+import { AppointmentStatus, CALLBACK_PROVIDER, formatCurrency, getFormattedDate, PaymentMethodType } from 'yeppi-common';
 import type { Product } from '~/utils/types/product';
 import type { ProductVariant } from '~/utils/types/product-variant';
 import type { PaymentMethod } from '~/utils/types/payment-method';
 import type { Outlet } from '~/utils/types/outlet';
 import type { Appointment } from '~/utils/types/appointment';
 import type { StaffAppointmentRequest } from '~/repository/modules/appointment/models/request/staff-appointment.req';
-import type { StaffAppointmentQuote, StaffAppointmentResult, AppointmentSlot } from '~/repository/modules/appointment/models/response/staff-appointment.resp';
+import type {
+	AppointmentSlot,
+	StaffAppointmentPaymentLinkResp,
+	StaffAppointmentPaymentStatusResp,
+	StaffAppointmentQuote,
+	StaffAppointmentResult,
+} from '~/repository/modules/appointment/models/response/staff-appointment.resp';
 import { mobileDigits, isCounterSaleMobile, counterSaleErrorMessage } from '~/utils/counter-sale';
 import { getAppointmentStatusColor } from '~/utils/options';
 import { ZModalOrderCounterSaleCatalogue, ZModalOrderCounterSaleCustomers, ZModalAppointmentPaymentQr } from '#components';
@@ -464,7 +479,7 @@ const amount = ref('0');
 const quote = ref<StaffAppointmentQuote>();
 const done = ref<StaffAppointmentResult>();
 const busy = ref(false);
-const sendingConfirmation = ref(false);
+const retryingNotifications = ref(false);
 const errorMessage = ref('');
 const attempted = ref(false);
 const fieldErrors = computed(() => ({
@@ -491,16 +506,25 @@ const serviceDuration = computed(() => {
 	return duration ? String(duration) : '';
 });
 const outletItems = computed(() => outlets.value.map((value) => ({ label: value.description || value.code, value: value.code })));
-const collectionItems = computed(() => [
-	{ label: t('staffAppointment.recordPayment'), value: 'offline' },
-	{ label: t('staffAppointment.paymentLink'), value: 'link' },
-]);
 const isOffline = (method: PaymentMethod) =>
 	[String(PaymentMethodType.CASH), String(PaymentMethodType.BANK_TRANSFER), 'CASH', 'BANK_TRANSFER'].includes(String(method.type));
+const eligibleMethods = computed(() => methods.value.filter((method) => method.is_active && method.currency_code === quote.value?.currency_code));
+const offlineMethods = computed(() => eligibleMethods.value.filter(isOffline));
+const hostedMethods = computed(() => eligibleMethods.value.filter((method) => !isOffline(method) && method.provider_code === CALLBACK_PROVIDER.FIUU));
+const collectionItems = computed(() => [
+	{ label: t('staffAppointment.recordPayment'), value: 'offline', disabled: !offlineMethods.value.length },
+	{ label: t('staffAppointment.paymentLink'), value: 'link', disabled: !hostedMethods.value.length },
+]);
 const paymentItems = computed(() =>
-	methods.value
-		.filter((method) => isOffline(method) === (mode.value === 'offline'))
-		.map((method) => ({ label: method.desc || method.code, value: method.code })),
+	(mode.value === 'offline' ? offlineMethods.value : hostedMethods.value).map((method) => ({ label: method.desc || method.code, value: method.code })),
+);
+const canOpenQr = computed(() =>
+	done.value?.collection_mode === 'link' &&
+	!!done.value.payment_method &&
+	Number(done.value.collection_amt) > 0 &&
+	done.value.outstanding_amt > 0 &&
+	done.value.status !== 'paid' &&
+	done.value.status !== 'cancelled',
 );
 const stepLabels = computed(() => [t('staffAppointment.schedule'), t('staffAppointment.customerDetails'), t('staffAppointment.review')]);
 const stepLabel = computed(() => (done.value ? t('staffAppointment.confirmed') : stepLabels.value[step.value - 1]!));
@@ -514,7 +538,8 @@ const footerSummary = computed(() => {
 	const when = selectedSlot.value ? `${fullDateLabel.value} · ${selectedSlot.value.start_time} – ${selectedSlot.value.end_time}` : `${fullDateLabel.value} · ${t('staffAppointment.pickTime')}`;
 	return `${service.value.name} · ${when}`;
 });
-const money = (value: number) => formatCurrency(Number(value), quote.value?.currency_code || 'MYR');
+const currencyCode = computed(() => done.value?.currency_code || quote.value?.currency_code || 'MYR');
+const money = (value: number) => formatCurrency(Number(value), currencyCode.value);
 
 /* Booked appointments shown on the calendar + day timeline (slots stay the source of truth for availability). */
 const monthBookings = ref<Appointment[]>([]);
@@ -703,6 +728,8 @@ async function next() {
 				throw new Error(t('staffAppointment.detailsInvalid'));
 			quote.value = await $api.appointment.quoteStaff({ ...payload(), collection_mode: 'none', collection_amt: 0 });
 			amount.value = String(quote.value.total);
+			if (mode.value === 'offline' && !offlineMethods.value.length && hostedMethods.value.length) mode.value = 'link';
+			else if (mode.value === 'link' && !hostedMethods.value.length) mode.value = 'offline';
 			step.value = 3;
 			attempted.value = false;
 		} else {
@@ -717,7 +744,7 @@ async function next() {
 			const body = payload();
 			if (!submissionId) submissionId = crypto.randomUUID();
 			done.value = await $api.appointment.createStaff({ ...body, submission_id: submissionId });
-			if (mode.value === 'link' && Number(amount.value) > 0) await openQr();
+			if (canOpenQr.value) await openQr();
 		}
 	} catch (error) {
 		const message = typeof error === 'object' && error && 'message' in error ? String(error.message) : t('staffAppointment.createFailed');
@@ -733,28 +760,31 @@ async function next() {
 		busy.value = false;
 	}
 }
-async function resendConfirmation() {
-	if (!done.value || sendingConfirmation.value) return;
-	sendingConfirmation.value = true;
+async function retryNotifications() {
+	if (!done.value || retryingNotifications.value) return;
+	retryingNotifications.value = true;
 	try {
-		const response = await $api.appointment.resendConfirmation(done.value.order_no, done.value.appointment_code);
-		if (response.status) done.value.notification_error = undefined;
-		else done.value.notification_error = t('staffAppointment.emailFailed');
+		const response = await $api.appointment.retryNotifications(done.value.appointment_code);
+		done.value.notification_error = response.notification_error;
 	} catch (error) {
-		done.value.notification_error = typeof error === 'object' && error && 'message' in error ? String(error.message) : t('staffAppointment.emailFailed');
+		done.value.notification_error = counterSaleErrorMessage(error, t('staffAppointment.notificationsFailed'));
 	} finally {
-		sendingConfirmation.value = false;
+		retryingNotifications.value = false;
 	}
 }
 async function openQr() {
-	if (!done.value) return;
+	const booking = done.value;
+	if (!canOpenQr.value || !booking?.payment_method) return;
 	await overlay.create(ZModalAppointmentPaymentQr, { destroyOnClose: true }).open({
-		appointment: done.value,
-		amount: Number(amount.value),
-		paymentMethod: paymentMethod.value,
-		currencyCode: quote.value?.currency_code || 'MYR',
-		onRefresh: (status: { received_amt: number; outstanding_amt: number }) => {
-			if (done.value) Object.assign(done.value, status);
+		appointment: booking,
+		amount: Number(booking.collection_amt),
+		paymentMethod: booking.payment_method,
+		currencyCode: currencyCode.value,
+		onRefresh: (status: StaffAppointmentPaymentStatusResp) => {
+			Object.assign(booking, status);
+		},
+		onLink: (link: StaffAppointmentPaymentLinkResp) => {
+			Object.assign(booking, link, { status: 'pending', payment_error: undefined });
 		},
 	}).result;
 }

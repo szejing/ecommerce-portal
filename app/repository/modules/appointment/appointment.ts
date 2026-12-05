@@ -4,7 +4,6 @@ import type {
 	StaffAppointmentResult,
 	StaffAppointmentPaymentLinkResp,
 	StaffAppointmentPaymentStatusResp,
-	AppointmentConfirmationResp,
 	AppointmentSlot,
 } from './models/response/staff-appointment.resp';
 import HttpFactory from '../../factory';
@@ -19,11 +18,11 @@ import type { Appointment } from '~/utils/types/appointment';
 class AppointmentModule extends HttpFactory {
 	private RESOURCE = MerchantRoutes.Appointments;
 
-	async resendConfirmation(order_no: string, appointment_code: string) {
-		return this.call<AppointmentConfirmationResp>({
+	async retryNotifications(appointmentCode: string) {
+		return this.call<StaffAppointmentResult>({
 			method: 'POST',
-			url: `${this.RESOURCE.Single(encodeURIComponent(appointment_code))}/confirmation`,
-			body: { order_no },
+			url: `${this.RESOURCE.Single(encodeURIComponent(appointmentCode))}/notifications`,
+			body: {},
 		});
 	}
 

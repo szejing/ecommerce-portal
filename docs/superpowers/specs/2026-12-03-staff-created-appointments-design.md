@@ -14,7 +14,7 @@ Staff can book a customer on the spot from Appointments, using a flow familiar f
 - Support customer lookup and manual entry. Require name and valid mobile with dial code. Email is optional.
 - Select a service, its required variant, quantity, date, and available time. Use customer booking availability and recheck it on submission.
 - Create an Appointment linked to an Order. Staff creation immediately claims the slot and confirms the Appointment, including when no money is collected or a payment link remains unpaid.
-- Default the amount to the configured appointment deposit. Staff can edit the collection amount from zero to the full outstanding balance.
+- Default the amount to the full outstanding balance. Staff can edit the collection amount down to zero.
 - Support actual Cash or Bank Transfer collection and an online payment link for the chosen positive amount.
 - Show a QR code and Copy link for the generated payment link.
 - Send the existing appointment confirmation email when the customer has an email address. Show actual received and outstanding amounts accurately.

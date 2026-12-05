@@ -3012,8 +3012,10 @@
 		"emailInvalid": "Enter a valid email address.",
 		"quantityInvalid": "Enter a whole quantity of at least 1.",
 		"balanceAfter": "Balance after collection",
-		"retryEmail": "Resend confirmation email",
-		"emailFailed": "Confirmation email could not be sent. Please retry.",
+		"retryNotifications": "Retry booking updates",
+		"notificationsFailed": "The appointment is confirmed. Some booking updates could not be completed.",
+		"noPaymentMethods": "No payment methods are available in this currency. Set the amount to 0 to book without collecting payment.",
+		"linkUnavailable": "This payment link is no longer available.",
 		"linkExpired": "This payment link is no longer active. Retry to generate a new link."
 	}
 }

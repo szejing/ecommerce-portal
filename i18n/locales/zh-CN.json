@@ -3012,8 +3012,10 @@
 		"emailInvalid": "请输入有效邮箱。",
 		"quantityInvalid": "请输入至少为 1 的整数数量。",
 		"balanceAfter": "收款后余额",
-		"retryEmail": "重发确认邮件",
-		"emailFailed": "确认邮件发送失败，请重试。",
+		"retryNotifications": "重试更新预约",
+		"notificationsFailed": "预约已确认。部分预约更新未能完成。",
+		"noPaymentMethods": "此币种没有可用的付款方式。将收款金额设为 0 即可先预约。",
+		"linkUnavailable": "此付款链接已不可用。",
 		"linkExpired": "此付款链接已失效，请重试生成新链接。"
 	}
 }
