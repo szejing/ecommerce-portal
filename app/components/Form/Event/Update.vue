@@ -1,7 +1,7 @@
 <template>
 	<div class="container w-full mx-auto flex flex-col gap-4">
 		<UBadge v-if="data" class="self-start" variant="subtle" :color="cancelled ? 'error' : data.status === EventStatus.PUBLISHED ? 'success' : 'neutral'">{{ t(`eventManagement.status.${data.status}`) }}</UBadge>
-		<UAlert v-if="failure && !typeOpen && !cancelling && !emailOpen && !refundOpen" color="error" :title="failure" role="alert" />
+		<UAlert v-if="failure && !ticketEditorOpen && !cancelling && !emailOpen && !refundOpen" color="error" :title="failure" role="alert" />
 		<UTabs v-if="data" v-model="activeTab" :items="tabs" :content="false" variant="link" :ui="{ list: 'overflow-x-auto', trigger: 'min-h-11 shrink-0' }" />
 		<FormEventDetailsLayout
 			v-show="activeTab === 'details'"
@@ -11,10 +11,23 @@
 			:cancelled="cancelled"
 			:thumbnail-urls="thumbnailUrls"
 			:thumbnail-dropzone-key="thumbnailDropzoneKey"
+			:ticket-types="data?.ticket_types ?? []"
 			@submit="save"
 			@files-selected="setPendingThumbnails"
 			@delete-image="removeThumbnail"
 		>
+			<template #ticket-types>
+				<ZInputEventTicketTypesSection
+					v-if="data"
+					v-model:editor-open="ticketEditorOpen"
+					:rows="data.ticket_types"
+					:cancelled="cancelled"
+					:busy="busy"
+					persisted
+					:failure="failure"
+					@save="onSaveType"
+				/>
+			</template>
 			<template #policy>
 				<UCard v-if="data">
 					<template #header><h2 class="font-semibold text-highlighted">{{ t('eventManagement.policy') }}</h2></template>
@@ -27,24 +40,18 @@
 				</UCard>
 			</template>
 		</FormEventDetailsLayout>
-		<UCard v-if="activeTab === 'types' && data">
-			<template #header>
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<h2 class="font-semibold text-highlighted">{{ t('eventManagement.ticketTypes') }}</h2>
-					<UButton v-if="!cancelled" icon="i-lucide-plus" class="min-h-11" @click="openType()">{{ t('eventManagement.newTicketType') }}</UButton>
-				</div>
-			</template>
-			<p v-if="!data.ticket_types.length" class="text-sm text-muted">{{ t('eventManagement.noTicketTypes') }}</p>
-			<ul v-else class="divide-y divide-default">
-				<li v-for="row in data.ticket_types" :key="row.id" class="flex flex-wrap items-center justify-between gap-3 py-3">
-					<div class="min-w-0">
-						<p class="break-words font-medium">{{ row.name }} <UBadge v-if="!row.is_active" variant="soft" color="neutral">{{ t('eventManagement.inactive') }}</UBadge></p>
-						<p class="text-sm text-muted tabular-nums">{{ formatMoney(row.price, row.currency_code) }}<span v-if="row.early_bird_price !== null"> · {{ t('eventManagement.earlyBird', { price: formatMoney(row.early_bird_price, row.currency_code) }) }}</span></p>
-					</div>
-					<UButton v-if="!cancelled" variant="ghost" class="min-h-11" :aria-label="t('eventManagement.editNamed', { name: row.name })" @click="openType(row)">{{ t('eventManagement.edit') }}</UButton>
-				</li>
-			</ul>
-		</UCard>
+		<FormEventAddonsSection
+			v-if="activeTab === 'addons' && isFullPackage && data"
+			v-model:requirement="addonRequirement"
+			v-model:quantity-mode="addonQuantityMode"
+			:addons="addonRows"
+			:cancelled="cancelled"
+			:busy="busy"
+			@add="addAddon"
+			@move="reorderAddon"
+			@remove="removeAddon"
+			@save="saveAddons"
+		/>
 		<UCard v-else-if="activeTab === 'participants'">
 			<template #header>
 				<div class="flex flex-wrap items-center justify-between gap-3">
@@ -79,22 +86,6 @@
 				<ZPagination v-model:page="ticketPage" :total="ticketList?.total ?? 0" :items-per-page="25" :disabled="ticketStatus === 'pending'" />
 			</div>
 		</UCard>
-		<UModal v-model:open="typeOpen" :title="editType ? t('eventManagement.editTicketType') : t('eventManagement.newTicketType')">
-			<template #body>
-				<UForm :state="type" class="space-y-4" @submit="saveType">
-					<UAlert v-if="failure" color="error" :title="failure" role="alert" />
-					<UFormField :label="t('eventManagement.ticketName')" name="name" required><UInput v-model="type.name" class="w-full" required /></UFormField>
-					<div class="grid gap-3 sm:grid-cols-2">
-						<UFormField :label="t('eventManagement.code')" name="code" required><UInput v-model="type.code" class="w-full" maxlength="30" required /></UFormField>
-						<UFormField :label="t('eventManagement.currency')" name="currency_code" required><UInput v-model="type.currency_code" class="w-full" maxlength="3" required /></UFormField>
-						<UFormField :label="t('eventManagement.price')" name="price" required><UInput v-model.number="type.price" class="w-full" type="number" min="0" step="0.01" required /></UFormField>
-						<UFormField :label="t('eventManagement.earlyPrice')" name="early_bird_price"><UInput :model-value="type.early_bird_price?.toString() ?? ''" class="w-full" type="number" min="0" step="0.01" @update:model-value="type.early_bird_price = $event === '' ? null : Number($event)" /></UFormField>
-					</div>
-					<UCheckbox v-model="type.is_active" :label="t('eventManagement.available')" />
-					<div class="flex justify-end gap-2"><UButton variant="ghost" @click="typeOpen = false">{{ t('eventManagement.close') }}</UButton><UButton type="submit" :loading="busy">{{ t('eventManagement.saveType') }}</UButton></div>
-				</UForm>
-			</template>
-		</UModal>
 		<ZModalEventAdmissionHistory
 			v-model:open="historyOpen"
 			v-model:page="historyPage"
@@ -144,21 +135,33 @@
 
 <script setup lang="ts">
 import { EventStatus } from 'yeppi-common';
+import type { EventTicketTypeInput } from '~/utils/event-form';
 
 const props = defineProps<{ eventId: string }>();
 const activeTab = defineModel<string>('activeTab', { required: true });
 const { t } = useI18n();
 const editor = useEventEditor(props.eventId, activeTab);
 const {
-	canManageMoney, busy, failure, cancelling, policyFile, email, admission,
+	canManageMoney, isFullPackage, busy, failure, cancelling, policyFile, email, admission,
 	refundOpen, refundTickets, refundReference, refundQuote, cashChargeRefund, refundTotal, orderFilter,
-	editType, typeOpen, ticketPage, data, ticketList, ticketStatus, ticketError, loadTickets,
-	form, type, policies, tabs, cancelled, formatMoney, save, openType, saveType, setStatus, toggleRefund,
+	ticketPage, data, ticketList, ticketStatus, ticketError, loadTickets,
+	form, policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,
 	openRefund, recordRefund, uploadPolicy, thumbnailUrls, thumbnailDropzoneKey, setPendingThumbnails, removeThumbnail,
+	addonRequirement, addonQuantityMode, addonRows, addAddon, reorderAddon, removeAddon, saveAddons,
 } = editor;
 const { open: emailOpen, draft, preview, result, busy: emailBusy, failure: emailFailure, previewEmail, sendEmail } = email;
 const { open: historyOpen, page: historyPage, data: history, status: historyStatus, error: historyError, reload: reloadHistory } = admission;
 const formRef = ref<{ submit: () => Promise<void> } | null>(null);
+const ticketEditorOpen = ref(false);
+
+watch(ticketEditorOpen, (open) => {
+	if (open) failure.value = '';
+});
+
+async function onSaveType(payload: { id: string | null; input: EventTicketTypeInput }) {
+	await saveType(payload.input, payload.id);
+	if (!failure.value) ticketEditorOpen.value = false;
+}
 
 function submit() {
 	return formRef.value?.submit();

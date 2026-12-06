@@ -8,6 +8,28 @@
 			<UFormField :label="t('eventManagement.venue')" name="venue">
 				<UInput v-model="state.venue" class="w-full" :disabled="cancelled" />
 			</UFormField>
+			<UFormField :label="t('components.zInput.latitude')" name="latitude">
+				<UInput
+					:model-value="state.latitude?.toString() ?? ''"
+					class="w-full"
+					type="number"
+					step="any"
+					:disabled="cancelled"
+					:placeholder="t('components.zInput.latitude')"
+					@update:model-value="state.latitude = parseOptionalCoord($event)"
+				/>
+			</UFormField>
+			<UFormField :label="t('components.zInput.longitude')" name="longitude">
+				<UInput
+					:model-value="state.longitude?.toString() ?? ''"
+					class="w-full"
+					type="number"
+					step="any"
+					:disabled="cancelled"
+					:placeholder="t('components.zInput.longitude')"
+					@update:model-value="state.longitude = parseOptionalCoord($event)"
+				/>
+			</UFormField>
 			<UFormField :label="t('eventManagement.description')" name="description" class="sm:col-span-2">
 				<ZInputProductLongDescriptionEditor
 					:model-value="state.description"
@@ -35,12 +57,15 @@
 
 <script setup lang="ts">
 import { dir } from '~/utils/constants/dir';
+import { parseOptionalCoord } from '~/utils/event-form';
 import { EVENT_THUMBNAIL_MAX } from '~/utils/event-thumbnails';
 
 export type EventDetailsSectionState = {
 	name: string;
 	venue: string;
 	description: string;
+	latitude: number | null;
+	longitude: number | null;
 };
 
 const props = withDefaults(defineProps<{

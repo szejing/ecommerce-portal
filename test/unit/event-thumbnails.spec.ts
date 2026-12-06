@@ -17,6 +17,19 @@ describe('event thumbnails', () => {
 		)).toEqual(['https://cdn.example/b.webp']);
 	});
 
+	it('reads Image-backed thumbnail and images when derived thumbnail_urls are absent', () => {
+		expect(eventThumbnailUrls({
+			thumbnail: { url: 'https://cdn.example/cover.webp' },
+			images: [
+				{ url: 'https://cdn.example/cover.webp' },
+				{ url: ' https://cdn.example/gallery.webp ' },
+			],
+		})).toEqual(['https://cdn.example/cover.webp', 'https://cdn.example/gallery.webp']);
+		expect(eventThumbnailUrls({
+			thumbnail: { url: 'https://cdn.example/only-cover.webp' },
+		})).toEqual(['https://cdn.example/only-cover.webp']);
+	});
+
 	it('appends uploads up to the gallery cap and gives each file a unique name', () => {
 		const existing = Array.from({ length: PRODUCT_GALLERY_MAX - 1 }, (_, index) => `https://cdn.example/${index}.webp`);
 		expect(appendEventThumbnails(existing, ['https://cdn.example/new.webp', 'https://cdn.example/extra.webp'])).toEqual([

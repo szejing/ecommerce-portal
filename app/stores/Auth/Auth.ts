@@ -151,6 +151,10 @@ export const useAuthStore = defineStore('authStore', {
 				ensureMerchantIdCookie(merchant_id);
 
 				const accessToken = accessTokenCookie.value?.trim();
+				if (!accessToken) {
+					return false;
+				}
+
 				const data: VerifyResp = isMasterLoginId(merchant_id)
 					? await $api.platformAnnouncement.verify()
 					: await $api.auth.verify({

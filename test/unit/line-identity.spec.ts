@@ -1,4 +1,4 @@
-import { ProductLineIdentity, VariantLineIdentity } from 'yeppi-common';
+import { LineType, ProductLineIdentity, VariantLineIdentity } from 'yeppi-common';
 import { describe, expect, it } from 'vitest';
 import {
 	formatProductLineIdentity,
@@ -23,6 +23,19 @@ describe('formatProductLineIdentity', () => {
 			'TEE : TEE-001',
 		);
 		expect(formatProductLineIdentity({ ...item, prod_sku: '  ' }, ProductLineIdentity.SKU)).toBe('');
+	});
+
+	it('shows ticket name only — not Ticket Type UUID as prod_code', () => {
+		expect(formatProductLineIdentity({
+			prod_code: '11111111-1111-4111-8111-111111111111',
+			prod_name: 'Community day — VIP',
+			line_type: LineType.TICKET,
+		})).toBe('Community day — VIP');
+		expect(formatProductLineIdentity({
+			prod_code: '11111111-1111-4111-8111-111111111111',
+			prod_name: '  ',
+			line_type: LineType.TICKET,
+		})).toBe('');
 	});
 });
 

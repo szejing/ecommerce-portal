@@ -27,9 +27,14 @@
 </template>
 
 <script setup lang="ts">
-import type { EventDetailsForm, EventPolicyOption } from '~/utils/event-form';
+import type { EventDetailsForm, EventPolicyOption, EventTicketTypeInput } from '~/utils/event-form';
 
-const props = defineProps<{ state: EventDetailsForm; policies: EventPolicyOption[]; imageUrls: string[] }>();
+const props = defineProps<{
+	state: EventDetailsForm;
+	policies: EventPolicyOption[];
+	imageUrls: string[];
+	ticketTypes?: EventTicketTypeInput[];
+}>();
 const { t } = useI18n();
 // These are event-local input values; do not convert them to the browser's time zone.
 const dateLabel = (value: string) => value.replace('T', ' ');
@@ -39,6 +44,12 @@ const groups = computed(() => [
 		rows: [
 			{ label: t('eventManagement.name'), value: props.state.name },
 			{ label: t('eventManagement.venue'), value: props.state.venue },
+			...(props.state.latitude != null || props.state.longitude != null
+				? [
+						{ label: t('components.zInput.latitude'), value: props.state.latitude?.toString() ?? '' },
+						{ label: t('components.zInput.longitude'), value: props.state.longitude?.toString() ?? '' },
+					]
+				: []),
 		],
 	},
 	{
@@ -61,7 +72,30 @@ const groups = computed(() => [
 		title: t('eventManagement.participantInfo'),
 		rows: [{ label: t('eventManagement.checkoutDetails'), value: props.policies.find(policy => policy.value === props.state.participant_policy)?.label }],
 	},
+	...(props.ticketTypes
+		? [{
+			title: t('eventManagement.ticketTypes'),
+			rows: props.ticketTypes.length
+				? props.ticketTypes.map(row => ({
+					label: row.name,
+					value: [
+						formatMoney(row.price, row.currency_code),
+						row.early_bird_price != null ? t('eventManagement.earlyBird', { price: formatMoney(row.early_bird_price, row.currency_code) }) : '',
+						row.is_active ? '' : t('eventManagement.inactive'),
+					].filter(Boolean).join(' · '),
+				}))
+				: [{ label: t('eventManagement.ticketTypes'), value: t('eventManagement.noTicketTypes') }],
+		}]
+		: []),
 ]);
+
+function formatMoney(value: number, currency: string) {
+	try {
+		return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value);
+	} catch {
+		return `${currency} ${value}`;
+	}
+}
 
 function onImageError(event: Event) {
 	const image = event.target as HTMLImageElement;

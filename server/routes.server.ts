@@ -8,6 +8,7 @@ export const Routes = {
 		Detail: (id: string) => `events/${id}`,
 		Policy: (id: string) => `events/${id}/policy`,
 		Status: (id: string) => `events/${id}/status`,
+		Addons: (id: string) => `events/${id}/addons`,
 		TicketTypes: (id: string) => `events/${id}/ticket-types`,
 		TicketType: (id: string, typeId: string) => `events/${id}/ticket-types/${typeId}`,
 		Tickets: (id: string) => `events/${id}/tickets`,

@@ -7,6 +7,8 @@ export type ItemModel = {
 	item_line: number;
 	parent_item_line: number;
 	line_type?: LineType;
+	/** Event UUID for ticket / Event Add-on lines. */
+	ref_id?: string | null;
 	prod_code: string;
 	prod_name: string;
 	prod_variant_code?: string;

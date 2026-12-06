@@ -210,14 +210,11 @@ export const generateHeaders = (event: any, includeAccessToken: boolean = true, 
 		headers['x-merchant-id'] = cookie_merchant_id;
 	}
 
-	if (!includeAccessToken) {
-		return headers;
+	if (includeAccessToken && cookie_access_token) {
+		headers.Authorization = 'Bearer ' + cookie_access_token;
 	}
 
-	return {
-		...headers,
-		Authorization: 'Bearer ' + cookie_access_token,
-	};
+	return headers;
 };
 
 export const generateSignatureOnlyHeaders = (event: any, includeAccessToken: boolean = true, merchant_id: string = '') => {
@@ -233,7 +230,9 @@ export const generateSignatureOnlyHeaders = (event: any, includeAccessToken: boo
 
 	if (includeAccessToken) {
 		const cookie_access_token = getCookie(event, KEY.ACCESS_TOKEN) || '';
-		headers.Authorization = 'Bearer ' + cookie_access_token;
+		if (cookie_access_token) {
+			headers.Authorization = 'Bearer ' + cookie_access_token;
+		}
 	}
 
 	return headers;
@@ -250,13 +249,15 @@ export const generateImageHeaders = (event: any, pathSegment: string) => {
 	const cookie_access_token = getCookie(event, KEY.ACCESS_TOKEN) || '';
 	const cookie_merchant_id = getCookie(event, KEY.X_MERCHANT_ID) || '';
 
-	const headers = {
+	const headers: Record<string, string> = {
 		'Accept': 'application/json',
 		'x-api-key': config.apiKey,
 		'x-merchant-id': cookie_merchant_id,
 		[X_PLATFORM_HEADER]: resolveRequestAppPlatform(event),
-		'Authorization': 'Bearer ' + cookie_access_token,
 	};
+	if (cookie_access_token) {
+		headers.Authorization = 'Bearer ' + cookie_access_token;
+	}
 
 	const normalizedSegment = pathSegment
 		.replace(/^\//, '')

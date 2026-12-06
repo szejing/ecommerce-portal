@@ -5,12 +5,22 @@ export const EVENT_THUMBNAIL_MAX = PRODUCT_GALLERY_MAX;
 type EventThumbnailSource = {
 	thumbnail_urls?: string[] | null;
 	thumbnail_url?: string | null;
+	thumbnail?: { url?: string | null } | null;
+	images?: Array<{ url?: string | null }> | null;
 } | null | undefined;
 
+function trimUrls(urls: Array<string | null | undefined>): string[] {
+	return urls.map((url) => url?.trim() ?? '').filter(Boolean);
+}
+
 export function eventThumbnailUrls(event: EventThumbnailSource): string[] {
-	const listed = (event?.thumbnail_urls ?? []).map((url) => url.trim()).filter(Boolean);
+	const listed = trimUrls(event?.thumbnail_urls ?? []);
 	if (listed.length) return listed.slice(0, EVENT_THUMBNAIL_MAX);
-	const cover = event?.thumbnail_url?.trim();
+
+	const fromImages = trimUrls((event?.images ?? []).map((image) => image?.url));
+	if (fromImages.length) return fromImages.slice(0, EVENT_THUMBNAIL_MAX);
+
+	const cover = event?.thumbnail_url?.trim() || event?.thumbnail?.url?.trim();
 	return cover ? [cover] : [];
 }
 

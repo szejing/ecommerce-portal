@@ -50,6 +50,12 @@ function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<voi
 				return;
 			}
 
+			if (req.method === 'PUT' && path === '/api/events/evt-1/addons') {
+				res.writeHead(200, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ id: 'evt-1', addon_requirement: 'compulsory', addon_quantity_mode: 'follow_ticket_qty', addons: [] }));
+				return;
+			}
+
 			res.writeHead(404, { 'Content-Type': 'application/json' });
 			res.end(JSON.stringify({ error: 'mock not found', path }));
 		});
@@ -161,5 +167,24 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 			},
 		});
 		expect(data).toMatchObject({ status: 200, message: 'Disconnected' });
+	});
+
+	test('PUT /merchant/events/:id/addons proxies to backend events/:id/addons', async () => {
+		const data = await $fetch('/merchant/events/evt-1/addons', {
+			method: 'PUT',
+			headers: {
+				cookie: 'access-token=mock-token; x-merchant-id=M00001',
+			},
+			body: {
+				addon_requirement: 'compulsory',
+				addon_quantity_mode: 'follow_ticket_qty',
+				addons: [{ product_code: 'TEE-01' }],
+			},
+		});
+		expect(data).toMatchObject({
+			id: 'evt-1',
+			addon_requirement: 'compulsory',
+			addon_quantity_mode: 'follow_ticket_qty',
+		});
 	});
 });

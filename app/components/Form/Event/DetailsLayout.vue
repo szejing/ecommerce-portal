@@ -40,6 +40,9 @@
 				<section id="event-section-schedule" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.schedule')">
 					<ZInputEventScheduleSection :state="state" :cancelled="cancelled" />
 				</section>
+				<section v-if="slots['ticket-types']" id="event-section-ticket-types" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.ticketTypes')">
+					<slot name="ticket-types" />
+				</section>
 				<section id="event-section-participants" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.participantInfo')">
 					<ZInputEventParticipantSection :state="state" :policies="policies" :cancelled="cancelled" />
 				</section>
@@ -50,22 +53,23 @@
 		</div>
 
 		<aside id="event-section-review" tabindex="-1" :aria-label="t('eventManagement.reviewTitle')" class="min-w-0 scroll-mt-4 rounded-xl focus-visible:outline-2 focus-visible:outline-primary lg:col-span-3">
-			<FormEventReviewSummary :state="state" :policies="policies" :image-urls="reviewImageUrls" class="lg:sticky lg:top-4" />
+			<FormEventReviewSummary :state="state" :policies="policies" :image-urls="reviewImageUrls" :ticket-types="slots['ticket-types'] ? ticketTypes : undefined" class="lg:sticky lg:top-4" />
 		</aside>
 	</div>
 </template>
 
 <script setup lang="ts">
-import type { EventDetailsForm, EventPolicyOption } from '~/utils/event-form';
+import type { EventDetailsForm, EventPolicyOption, EventTicketTypeInput } from '~/utils/event-form';
 
 const props = withDefaults(defineProps<{
 	state: EventDetailsForm;
 	policies: EventPolicyOption[];
 	thumbnailUrls: string[];
 	thumbnailDropzoneKey: number;
+	ticketTypes?: EventTicketTypeInput[];
 	cancelled?: boolean;
 	failure?: string;
-}>(), { cancelled: false, failure: '' });
+}>(), { cancelled: false, failure: '', ticketTypes: () => [] });
 const emit = defineEmits<{
 	'submit': [];
 	'files-selected': [files: File[]];
@@ -78,6 +82,7 @@ const formRef = ref<{ submit: () => Promise<void> } | null>(null);
 const sections = computed(() => [
 	{ id: 'event-section-details', label: t('eventManagement.eventDetails') },
 	{ id: 'event-section-schedule', label: t('eventManagement.schedule') },
+	...(slots['ticket-types'] ? [{ id: 'event-section-ticket-types', label: t('eventManagement.ticketTypes') }] : []),
 	{ id: 'event-section-participants', label: t('eventManagement.participantInfo') },
 	...(slots.policy ? [{ id: 'event-section-policy', label: t('eventManagement.policy') }] : []),
 ]);
@@ -100,8 +105,26 @@ function scrollToSection(id: string) {
 	const element = document.getElementById(id);
 	if (!element) return;
 	if (sections.value.some(section => section.id === id)) activeSection.value = id;
+	const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+	const scroller = element.closest('[data-slot="body"]');
+	// scrollIntoView also scrolls the window and stretches the area under the footer.
+	if (!(scroller instanceof HTMLElement)) {
+		element.scrollIntoView({ behavior, block: 'nearest' });
+		element.focus({ preventScroll: true });
+		return;
+	}
+	const padding = 16;
+	const desired = scroller.scrollTop + (element.getBoundingClientRect().top - scroller.getBoundingClientRect().top) - padding;
+	const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+	const pageX = window.scrollX;
+	const pageY = window.scrollY;
+	scroller.scrollTo({ top: Math.min(Math.max(0, desired), max), behavior });
 	element.focus({ preventScroll: true });
-	element.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+	const pinWindow = () => {
+		if (window.scrollX !== pageX || window.scrollY !== pageY) window.scrollTo(pageX, pageY);
+	};
+	pinWindow();
+	requestAnimationFrame(pinWindow);
 }
 
 let observer: IntersectionObserver | undefined;

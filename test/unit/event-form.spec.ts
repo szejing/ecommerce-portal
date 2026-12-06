@@ -1,11 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { ParticipantInformationPolicy } from 'yeppi-common';
-import { eventDetailsPayload, eventScheduleValue, initialEventDetailsForm } from '~/utils/event-form';
+import {
+	EventAddonQuantityMode,
+	EventAddonRequirement,
+	ParticipantInformationPolicy,
+	ProductStatus,
+	ProductType,
+} from 'yeppi-common';
+import { Routes } from '../../server/routes.server';
+import {
+	blankEventTicketType,
+	eventTicketTypeBody,
+	eventTicketTypeErrors,
+	eventAddonsSavePayload,
+	eventDetailsPayload,
+	eventScheduleValue,
+	initialEventDetailsForm,
+	readEventScheduleInput,
+	writeEventScheduleInput,
+	isEligibleEventAddonProduct,
+	isEventAddonProductPurchasable,
+	moveEventAddon,
+	pageEligibleEventAddons,
+	parseOptionalCoord,
+	type EventTicketType,
+} from '~/utils/event-form';
+import type { Product } from '~/utils/types/product';
 
 const saved = {
 	name: 'Night market',
 	venue: 'Hall',
 	description: '',
+	latitude: 3.139,
+	longitude: 101.6869,
 	timezone: 'Asia/Kuala_Lumpur',
 	starts_at: '2026-11-28T02:30:45.000Z',
 	ends_at: '2026-11-28T04:00:00.000Z',
@@ -21,11 +47,25 @@ describe('event details form', () => {
 		const form = initialEventDetailsForm(saved);
 		expect(form.starts_at).toBe('2026-11-28T10:30');
 		expect(form.participant_policy).toBe('inherit');
+		expect(form.latitude).toBe(3.139);
+		expect(form.longitude).toBe(101.6869);
 		expect(eventScheduleValue(form, 'starts_at', saved)).toBe(saved.starts_at);
 
 		form.starts_at = '2026-11-28T11:30';
 		expect(eventScheduleValue(form, 'starts_at', saved)).toBe('2026-11-28T03:30:00.000Z');
 		expect(eventScheduleValue(form, 'early_bird_start')).toBeNull();
+	});
+
+	it('reads and writes schedule inputs without shifting the clock', () => {
+		expect(readEventScheduleInput('')).toBeNull();
+		expect(readEventScheduleInput('2026-11-28T10:30')).toEqual({
+			year: 2026,
+			month: 11,
+			day: 28,
+			time: '10:30',
+		});
+		expect(writeEventScheduleInput({ year: 2026, month: 11, day: 28 }, '9:5')).toBe('2026-11-28T09:05');
+		expect(writeEventScheduleInput({ year: 2026, month: 1, day: 2 }, '')).toBe('2026-01-02T00:00');
 	});
 
 	it('sends the same details payload for create and update, with inherit stored as null', () => {
@@ -34,10 +74,140 @@ describe('event details form', () => {
 		expect(created.participant_policy).toBeNull();
 		expect(created.thumbnail_urls).toEqual(['https://cdn.example/a.webp']);
 		expect(created.starts_at).toBe('2026-11-28T02:30:00.000Z');
+		expect(created.latitude).toBe(3.139);
+		expect(created.longitude).toBe(101.6869);
 
 		form.participant_policy = ParticipantInformationPolicy.ALL_PARTICIPANTS;
+		form.latitude = null;
+		form.longitude = null;
 		const updated = eventDetailsPayload(form, ['https://cdn.example/a.webp'], saved);
 		expect(updated.participant_policy).toBe(ParticipantInformationPolicy.ALL_PARTICIPANTS);
 		expect(updated.starts_at).toBe(saved.starts_at);
+		expect(updated.latitude).toBeNull();
+		expect(updated.longitude).toBeNull();
+	});
+
+	it('accepts a priced ticket type and rejects a blank name or an early-bird price above the regular price', () => {
+		expect(blankEventTicketType()).toEqual({
+			name: '',
+			currency_code: 'MYR',
+			price: 0,
+			early_bird_price: null,
+			is_active: true,
+		});
+		expect(eventTicketTypeErrors(blankEventTicketType())).toEqual({ name: 'name' });
+		expect(eventTicketTypeErrors({
+			name: 'VIP',
+			currency_code: 'myr',
+			price: 80,
+			early_bird_price: 90,
+			is_active: true,
+		})).toEqual({ early_bird_price: 'earlyBird' });
+
+		expect(eventTicketTypeBody({
+			name: '  General  ',
+			currency_code: 'myr',
+			price: 40,
+			early_bird_price: null,
+			is_active: true,
+		})).toEqual({
+			name: 'General',
+			currency_code: 'MYR',
+			price: 40,
+			early_bird_price: null,
+			is_active: true,
+		});
+	});
+
+	it('parses optional coordinates and omits ticket type code from the EventTicketType shape', () => {
+		expect(parseOptionalCoord('')).toBeNull();
+		expect(parseOptionalCoord(null)).toBeNull();
+		expect(parseOptionalCoord('3.15')).toBe(3.15);
+		expect(parseOptionalCoord('not-a-number')).toBeNull();
+
+		const ticketType = {
+			id: '11111111-1111-4111-8111-111111111111',
+			name: 'VIP',
+			currency_code: 'MYR',
+			price: 50,
+			early_bird_price: null,
+			is_active: true,
+		} satisfies EventTicketType;
+		expect(ticketType).not.toHaveProperty('code');
+	});
+
+	it('filters eligible event add-ons (single + fixed_combo) and rejects pre-order, service, draft, or already-attached products', () => {
+		const baseProduct = (overrides: Partial<Product>): Product => ({
+			code: 'TEE-01',
+			name: 'Event Tee',
+			is_active: true,
+			status: ProductStatus.PUBLISHED,
+			type: ProductType.ITEM,
+			composition: 'single',
+			updated_at: new Date(),
+			...overrides,
+		});
+		const excluded = new Set(['ALREADY']);
+
+		expect(isEligibleEventAddonProduct(baseProduct({}), excluded)).toBe(true);
+		expect(isEligibleEventAddonProduct(baseProduct({ code: 'COMBO-01', composition: 'fixed_combo' }), excluded)).toBe(true);
+		expect(isEligibleEventAddonProduct(baseProduct({ code: 'ALREADY' }), excluded)).toBe(false);
+		expect(isEligibleEventAddonProduct(baseProduct({ type: ProductType.SERVICE }), excluded)).toBe(false);
+		expect(isEligibleEventAddonProduct(baseProduct({ status: ProductStatus.DRAFT }), excluded)).toBe(false);
+		expect(isEligibleEventAddonProduct(baseProduct({ manage_inventory: true, allow_preorder: true }), excluded)).toBe(false);
+		expect(
+			isEligibleEventAddonProduct(
+				baseProduct({
+					variants: [{ variant_code: 'V1', manage_inventory: true, allow_preorder: true }],
+				}),
+				excluded,
+			),
+		).toBe(false);
+		expect(
+			isEligibleEventAddonProduct(
+				baseProduct({
+					variants: [{ variant_code: 'V-OFF', is_active: false, manage_inventory: true, allow_preorder: true }],
+				}),
+				excluded,
+			),
+		).toBe(true);
+
+		expect(isEventAddonProductPurchasable(baseProduct({ manage_inventory: true, inventory_quantity: 0 }))).toBe(false);
+		expect(isEventAddonProductPurchasable(baseProduct({ manage_inventory: true, inventory_quantity: 3 }))).toBe(true);
+		expect(
+			isEventAddonProductPurchasable(
+				baseProduct({
+					composition: 'fixed_combo',
+					combo_available_quantity: 0,
+				}),
+			),
+		).toBe(false);
+
+		const catalog = [
+			baseProduct({ code: 'PRE', manage_inventory: true, allow_preorder: true }),
+			baseProduct({ code: 'A' }),
+			baseProduct({ code: 'B' }),
+			baseProduct({ code: 'C' }),
+			baseProduct({ code: 'ALREADY' }),
+		];
+		expect(pageEligibleEventAddons(catalog, excluded, 1, 2)).toEqual({
+			items: [expect.objectContaining({ code: 'A' }), expect.objectContaining({ code: 'B' })],
+			total: 3,
+		});
+		expect(pageEligibleEventAddons(catalog, excluded, 2, 2).items.map(row => row.code)).toEqual(['C']);
+	});
+
+	it('reorders event add-ons and builds the PUT /events/:id/addons payload', () => {
+		expect(Routes.Events.Addons('evt-1')).toBe('events/evt-1/addons');
+		const reordered = moveEventAddon([{ product_code: 'A' }, { product_code: 'B' }, { product_code: 'C' }], 0, 1);
+		expect(reordered.map(row => row.product_code)).toEqual(['B', 'A', 'C']);
+
+		expect(
+			eventAddonsSavePayload(EventAddonRequirement.COMPULSORY, EventAddonQuantityMode.FOLLOW_TICKET_QTY, reordered),
+		).toEqual({
+			addon_requirement: EventAddonRequirement.COMPULSORY,
+			addon_quantity_mode: EventAddonQuantityMode.FOLLOW_TICKET_QTY,
+			addons: [{ product_code: 'B' }, { product_code: 'A' }, { product_code: 'C' }],
+		});
 	});
 });
