@@ -1,6 +1,7 @@
 import { API_PATH } from 'yeppi-common';
 
 export const Routes = {
+	VisitorAnalytics: { Report: () => 'visitor-analytics' },
 	Events: {
 		List: () => `events`,
 		Export: () => `events/export`,
@@ -197,7 +198,9 @@ export const Routes = {
 		Update: (code: string) => `${API_PATH.PAYMENT_METHODS}/${code}`,
 	},
 	Appoinments: {
-		Create: () => `${API_PATH.APPOINTMENTS}/`,
+		Quote: () => `${API_PATH.APPOINTMENTS}/quote`,
+		Available: () => `${API_PATH.APPOINTMENTS}/available`,
+		Create: () => `${API_PATH.APPOINTMENTS}/create`,
 		Single: (code: string) => `${API_PATH.APPOINTMENTS}/${code}`,
 		Many: () => `${API_PATH.APPOINTMENTS}/`,
 		Update: (code: string) => `${API_PATH.APPOINTMENTS}/${code}`,

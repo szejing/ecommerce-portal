@@ -3,6 +3,7 @@ import { API_PATH } from 'yeppi-common';
 const prefix: string = '';
 
 const MerchantRoutes = {
+	VisitorAnalytics: { Report: () => `${prefix}/${API_PATH.MERCHANT}/visitor-analytics` },
 	MerchantInfo: {
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.INFO}/many`,
 		SaveMany: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.INFO}/update`,
@@ -198,6 +199,8 @@ const MerchantRoutes = {
 		Update: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.PAYMENT_METHODS}/${code}`,
 	},
 	Appointments: {
+		Quote: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/quote`,
+		Available: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/available`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/create`,
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/${code}`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.APPOINTMENTS}/many`,

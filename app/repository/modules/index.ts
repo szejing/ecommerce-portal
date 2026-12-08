@@ -15,6 +15,7 @@ import ProductVariantModule from './product-variant/product-variant';
 import ProductModule from './product/product';
 import CountryModule from './country/country';
 import SaleSummaryModule from './summ-sale/summ-sale';
+import VisitorAnalyticsModule from './visitor-analytics';
 import SaleModule from './sale/sale';
 import CustomerModule from './customer/customer';
 import ProductBrandModule from './product-brand/product-brand';
@@ -57,6 +58,7 @@ export {
 	PaymentMethodModule,
 	CountryModule,
 	SaleSummaryModule,
+	VisitorAnalyticsModule,
 	SaleModule,
 	CustomerModule,
 	ProductBrandModule,

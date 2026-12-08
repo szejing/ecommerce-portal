@@ -167,4 +167,10 @@ export default defineNuxtConfig({
 		langDir: 'locales',
 		strategy: 'no_prefix',
 	},
+
+	// Default `/api/_nuxt_icon` collides with Wemotoo CRM nginx (`/api/` → Nest).
+	// Keep this outside `/api` so icons are served by Nuxt on the same host as Nest.
+	icon: {
+		localApiEndpoint: '/_nuxt_icon',
+	},
 });

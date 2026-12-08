@@ -43,6 +43,7 @@ const default_navigations = [
 				children: [
 					{ label: 'nav.orderAnalytics', icon: ICONS.REPORT_ORDER, to: '/analytics/orders' },
 					{ label: 'nav.salesAnalytics', icon: ICONS.REPORT_SALES, to: '/analytics/sales' },
+					{ label: 'visitorAnalytics.title', icon: ICONS.CUSTOMER_GROUP_ROUNDED, to: '/analytics/visitors' },
 				],
 			},
 			// Only shown if service-based (excluded via setExcludeRoutes when not)

@@ -1,3 +1,11 @@
+import type { StaffAppointmentRequest } from './models/request/staff-appointment.req';
+import type {
+	StaffAppointmentQuote,
+	StaffAppointmentResult,
+	StaffAppointmentPaymentLinkResp,
+	StaffAppointmentPaymentStatusResp,
+	AppointmentSlot,
+} from './models/response/staff-appointment.resp';
 import HttpFactory from '../../factory';
 import MerchantRoutes from '../../routes.client';
 import type { CreateAppointmentReq } from './models/request/create-appointment.req';
@@ -9,6 +17,42 @@ import type { Appointment } from '~/utils/types/appointment';
 
 class AppointmentModule extends HttpFactory {
 	private RESOURCE = MerchantRoutes.Appointments;
+
+	async retryNotifications(appointmentCode: string) {
+		return this.call<StaffAppointmentResult>({
+			method: 'POST',
+			url: `${this.RESOURCE.Single(encodeURIComponent(appointmentCode))}/notifications`,
+			body: {},
+		});
+	}
+
+	async paymentLink(code: string, body: { amount: number; payment_method: string }) {
+		return this.call<StaffAppointmentPaymentLinkResp>({
+			method: 'POST',
+			url: `${this.RESOURCE.Single(encodeURIComponent(code))}/payment-link`,
+			body,
+		});
+	}
+
+	async paymentStatus(code: string, payment_request_id: string) {
+		return this.call<StaffAppointmentPaymentStatusResp>({
+			method: 'GET',
+			url: `${this.RESOURCE.Single(encodeURIComponent(code))}/payment-status`,
+			query: { payment_request_id },
+		});
+	}
+
+	async quoteStaff(body: StaffAppointmentRequest) {
+		return this.call<StaffAppointmentQuote>({ method: 'POST', url: this.RESOURCE.Quote(), body });
+	}
+
+	async createStaff(body: StaffAppointmentRequest) {
+		return this.call<StaffAppointmentResult>({ method: 'POST', url: this.RESOURCE.Create(), body });
+	}
+
+	async available(item_code: string, date: string) {
+		return this.call<{ time_slots: AppointmentSlot[] }>({ method: 'GET', url: this.RESOURCE.Available(), query: { item_code, date } });
+	}
 
 	async getMany(query: BaseODataReq): Promise<BaseODataResp<Appointment>> {
 		return await this.call<BaseODataResp<Appointment>>({

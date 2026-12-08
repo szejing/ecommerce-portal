@@ -1,6 +1,6 @@
 <template>
 	<UModal
-		:title="t('pages.counterSaleSearch')"
+		:title="t(servicesOnly ? 'staffAppointment.chooseService' : 'pages.counterSaleSearch')"
 		:dismissible="!choosing"
 		:close="choosing ? false : { onClick: () => settle(undefined) }"
 		:ui="{
@@ -17,8 +17,8 @@
 					type="search"
 					icon="i-heroicons-magnifying-glass"
 					:loading="searching"
-					:placeholder="t('pages.counterSaleSearch')"
-					:aria-label="t('pages.counterSaleSearch')"
+					:placeholder="t(servicesOnly ? 'staffAppointment.chooseService' : 'pages.counterSaleSearch')"
+					:aria-label="t(servicesOnly ? 'staffAppointment.chooseService' : 'pages.counterSaleSearch')"
 					@update:model-value="onSearch"
 				/>
 				<div :aria-busy="searching">
@@ -90,7 +90,11 @@ type ListedPrice = {
 	varied: boolean;
 };
 
+const props = withDefaults(defineProps<{ servicesOnly?: boolean }>(), { servicesOnly: false });
 const PAGE_SIZE = 12;
+// Product has no `type_id` FindOptions property: the backend maps the
+// `type_id` query param to the `type` relation (seeded ids: 1 item, 2 service).
+const SERVICE_TYPE_ID = 2;
 
 const emit = defineEmits<{
 	close: [selection: CounterSaleCatalogueSelection | undefined];
@@ -151,6 +155,7 @@ async function loadCatalogue() {
 			$top: PAGE_SIZE,
 			$skip: (page.value - 1) * PAGE_SIZE,
 			$count: true,
+			...(props.servicesOnly ? { $filter: 'is_active eq true', type_id: SERVICE_TYPE_ID } : {}),
 			$orderby: 'name asc,code asc',
 			$expand: 'thumbnail,price_types,variants,variants.price_types',
 			...(term ? { $search: term } : {}),
@@ -188,6 +193,12 @@ async function chooseProduct(code?: string) {
 	try {
 		const { product } = await $api.product.getSingle(code);
 		if (settled) return;
+		if (props.servicesOnly && !product.metadata?.requires_booking) {
+			failedNotification(t('staffAppointment.bookingRequired'));
+			choosing.value = false;
+			choosingCode.value = '';
+			return;
+		}
 		if (!product.variants?.length) {
 			settle({ product });
 			return;
