@@ -1,0 +1,46 @@
+import type { EventAddonQuantityMode, EventAddonRequirement, ParticipantInformationPolicy } from 'yeppi-common';
+
+export type EventScheduleField = 'starts_at' | 'ends_at' | 'sales_start' | 'sales_end' | 'early_bird_start' | 'early_bird_end';
+
+export type EventDetailsForm = {
+	name: string;
+	venue: string;
+	description: string;
+	latitude: number | null;
+	longitude: number | null;
+
+	timezone: string;
+	starts_at: string;
+	ends_at: string;
+	sales_start: string;
+	sales_end: string;
+	early_bird_start: string;
+	early_bird_end: string;
+
+	participant_policy: ParticipantInformationPolicy | 'inherit';
+};
+
+export type EventTicketTypeInput = {
+	name: string;
+	description: string;
+	currency_code: string;
+	price: number;
+	early_bird_price: number | null;
+	is_active: boolean;
+};
+
+export type EventUpdate = Omit<EventDetailsForm, EventScheduleField | 'participant_policy'> & Record<EventScheduleField, string | null> & {
+	participant_policy: ParticipantInformationPolicy | null;
+	thumbnail_urls: string[];
+};
+
+export type EventCreate = EventUpdate & {
+	ticket_types: EventTicketTypeInput[];
+	addon_configuration?: EventAddonConfiguration;
+};
+
+export type EventAddonConfiguration = {
+	addon_requirement: EventAddonRequirement;
+	addon_quantity_mode: EventAddonQuantityMode;
+	addons: Array<{ product_code: string }>;
+};

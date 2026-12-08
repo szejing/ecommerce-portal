@@ -1,42 +1,40 @@
 <template>
 	<FormEventDetailsLayout
 		ref="formRef"
+		v-model:addon-requirement="addonRequirement"
+		v-model:addon-quantity-mode="addonQuantityMode"
 		:state="form"
 		:policies="policies"
 		:failure="failure"
 		:thumbnail-urls="thumbnailUrls"
 		:thumbnail-dropzone-key="thumbnailDropzoneKey"
 		:ticket-types="ticketTypes"
-		@submit="submitEvent"
+		:addon-rows="isFullPackage ? addonRows : undefined"
+		:busy="busy"
+		:save-ticket-type="saveTicketType"
+		@submit="save"
 		@files-selected="setPendingThumbnails"
 		@delete-image="removeThumbnail"
-	>
-		<template #ticket-types>
-			<ZInputEventTicketTypesSection
-				ref="ticketSectionRef"
-				v-model:editor-open="ticketEditorOpen"
-				:rows="ticketTypes"
-				@save="saveTicketTypeDraft"
-				@remove="removeTicketTypeDraft"
-			/>
-		</template>
-	</FormEventDetailsLayout>
+		@ticket-type-remove="removeTicketTypeDraft"
+		@addon-add="addAddon"
+		@addon-move="reorderAddon"
+		@addon-remove="removeAddon"
+	/>
 </template>
 
 <script setup lang="ts">
+import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.vue';
+
 const formRef = ref<{ submit: () => Promise<void> } | null>(null);
-const ticketSectionRef = ref<{ commit: () => void } | null>(null);
 const {
 	form, policies, failure, busy, thumbnailUrls, thumbnailDropzoneKey, save, setPendingThumbnails, removeThumbnail,
-	ticketTypes, ticketEditorOpen, saveTicketTypeDraft, removeTicketTypeDraft,
+	ticketTypes, saveTicketTypeDraft, removeTicketTypeDraft,
+	isFullPackage, addonRequirement, addonQuantityMode, addonRows, addAddon, reorderAddon, removeAddon,
 } = useEventCreate();
 
-function submitEvent() {
-	if (ticketEditorOpen.value) {
-		ticketSectionRef.value?.commit();
-		if (ticketEditorOpen.value) return;
-	}
-	return save();
+function saveTicketType(payload: EventTicketTypeSave) {
+	saveTicketTypeDraft(payload);
+	return Promise.resolve('');
 }
 
 function submit() {

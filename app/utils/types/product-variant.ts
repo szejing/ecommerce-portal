@@ -3,7 +3,7 @@ import type { Price, PriceInput } from './price';
 
 // Input type for create/update operations
 export type ProductVariantInput = {
-  expected_inventory_quantity?: number;
+	expected_inventory_quantity?: number;
 	variant_code?: string;
 	product_code?: string;
 	name?: string;
@@ -30,6 +30,7 @@ export type ProductVariantInput = {
 // Model type for display/read operations
 export type ProductVariant = {
 	variant_code: string;
+	is_active?: boolean;
 	product_code?: string;
 	name?: string;
 	short_desc?: string;

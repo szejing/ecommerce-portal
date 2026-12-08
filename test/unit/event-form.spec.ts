@@ -12,6 +12,7 @@ import {
 	eventTicketTypeBody,
 	eventTicketTypeErrors,
 	eventAddonsSavePayload,
+	eventCreatePayload,
 	eventDetailsPayload,
 	eventScheduleValue,
 	initialEventDetailsForm,
@@ -87,9 +88,44 @@ describe('event details form', () => {
 		expect(updated.longitude).toBeNull();
 	});
 
+	it('includes normalized ticket data in the create payload without draft keys', () => {
+		const form = initialEventDetailsForm(saved);
+		const ticket = { ...blankEventTicketType(), key: 'local-key', name: ' VIP ', currency_code: 'myr', price: 50 };
+
+		const payload = eventCreatePayload(form, ['https://cdn.example/a.webp'], [ticket]);
+
+		expect(payload).toMatchObject({
+			name: 'Night market',
+			starts_at: '2026-11-28T02:30:00.000Z',
+			thumbnail_urls: ['https://cdn.example/a.webp'],
+		});
+		expect(payload.ticket_types).toEqual([{
+			name: 'VIP', description: '', currency_code: 'MYR', price: 50, early_bird_price: null, is_active: true,
+		}]);
+	});
+
+	it('submits the ordered product and combo codes with the event add-on rules', () => {
+		const configuration = eventAddonsSavePayload(
+			EventAddonRequirement.COMPULSORY,
+			EventAddonQuantityMode.FOLLOW_TICKET_QTY,
+			[{ product_code: 'TEE-01' }, { product_code: 'PACK-01' }],
+		);
+		const form = initialEventDetailsForm(saved);
+
+		expect(eventCreatePayload(form, [], [], configuration)).toMatchObject({
+			addon_configuration: {
+				addon_requirement: 'compulsory',
+				addon_quantity_mode: 'follow_ticket_qty',
+				addons: [{ product_code: 'TEE-01' }, { product_code: 'PACK-01' }],
+			},
+		});
+		expect(eventCreatePayload(form, [], [])).not.toHaveProperty('addon_configuration');
+	});
+
 	it('accepts a priced ticket type and rejects a blank name or an early-bird price above the regular price', () => {
 		expect(blankEventTicketType()).toEqual({
 			name: '',
+			description: '',
 			currency_code: 'MYR',
 			price: 0,
 			early_bird_price: null,
@@ -98,25 +134,44 @@ describe('event details form', () => {
 		expect(eventTicketTypeErrors(blankEventTicketType())).toEqual({ name: 'name' });
 		expect(eventTicketTypeErrors({
 			name: 'VIP',
+			description: '',
 			currency_code: 'myr',
 			price: 80,
 			early_bird_price: 90,
 			is_active: true,
 		})).toEqual({ early_bird_price: 'earlyBird' });
+		expect(eventTicketTypeErrors({
+			name: 'VIP',
+			description: 'x'.repeat(6001),
+			currency_code: 'MYR',
+			price: 80,
+			early_bird_price: null,
+			is_active: true,
+		})).toEqual({ description: 'description' });
 
 		expect(eventTicketTypeBody({
 			name: '  General  ',
+			description: '  <p>Includes <strong>seat</strong></p>  ',
 			currency_code: 'myr',
 			price: 40,
 			early_bird_price: null,
 			is_active: true,
 		})).toEqual({
 			name: 'General',
+			description: '<p>Includes <strong>seat</strong></p>',
 			currency_code: 'MYR',
 			price: 40,
 			early_bird_price: null,
 			is_active: true,
 		});
+		expect(eventTicketTypeBody({
+			name: 'General',
+			description: '<p><br></p>',
+			currency_code: 'MYR',
+			price: 40,
+			early_bird_price: null,
+			is_active: true,
+		}).description).toBe('');
 	});
 
 	it('parses optional coordinates and omits ticket type code from the EventTicketType shape', () => {
@@ -128,6 +183,7 @@ describe('event details form', () => {
 		const ticketType = {
 			id: '11111111-1111-4111-8111-111111111111',
 			name: 'VIP',
+			description: 'Front row',
 			currency_code: 'MYR',
 			price: 50,
 			early_bird_price: null,

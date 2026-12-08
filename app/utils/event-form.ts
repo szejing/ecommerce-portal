@@ -7,19 +7,15 @@ import {
 	type EventStatus,
 	type ParticipantInformationPolicy,
 } from 'yeppi-common';
+import type { EventAddonConfiguration, EventCreate, EventDetailsForm, EventScheduleField, EventTicketTypeInput, EventUpdate } from '~/utils/types/form/event-creation';
 import type { Product } from '~/utils/types/product';
+
+export type { EventDetailsForm, EventScheduleField, EventTicketTypeInput } from '~/utils/types/form/event-creation';
 
 export type EventTicketType = {
 	id: string;
 	name: string;
-	currency_code: string;
-	price: number;
-	early_bird_price: number | null;
-	is_active: boolean;
-};
-
-export type EventTicketTypeInput = {
-	name: string;
+	description: string;
 	currency_code: string;
 	price: number;
 	early_bird_price: number | null;
@@ -28,16 +24,25 @@ export type EventTicketTypeInput = {
 
 export type EventTicketTypeDraft = EventTicketTypeInput & { key: string };
 
-export type EventTicketTypeField = 'name' | 'currency_code' | 'price' | 'early_bird_price';
+export type EventTicketTypeField = 'name' | 'description' | 'currency_code' | 'price' | 'early_bird_price';
 
-export function blankEventTicketType(): EventTicketTypeInput {
-	return { name: '', currency_code: 'MYR', price: 0, early_bird_price: null, is_active: true };
+export function ticketDescriptionPlain(value: string | null | undefined): string {
+	return (value ?? '')
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/&nbsp;/gi, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
 }
 
-export function eventTicketTypeErrors(input: EventTicketTypeInput): Partial<Record<EventTicketTypeField, 'name' | 'currency' | 'price' | 'earlyBird'>> {
-	const errors: Partial<Record<EventTicketTypeField, 'name' | 'currency' | 'price' | 'earlyBird'>> = {};
+export function blankEventTicketType(): EventTicketTypeInput {
+	return { name: '', description: '', currency_code: 'MYR', price: 0, early_bird_price: null, is_active: true };
+}
+
+export function eventTicketTypeErrors(input: EventTicketTypeInput): Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird'>> {
+	const errors: Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird'>> = {};
 	const name = input.name.trim();
 	if (!name || name.length > 200) errors.name = 'name';
+	if (input.description.trim().length > 6000) errors.description = 'description';
 	if (!/^[A-Za-z]{3}$/.test(input.currency_code.trim())) errors.currency_code = 'currency';
 	if (!Number.isFinite(input.price) || input.price < 0) errors.price = 'price';
 	if (
@@ -52,6 +57,7 @@ export function eventTicketTypeErrors(input: EventTicketTypeInput): Partial<Reco
 export function eventTicketTypeBody(input: EventTicketTypeInput): EventTicketTypeInput {
 	return {
 		name: input.name.trim(),
+		description: ticketDescriptionPlain(input.description) ? input.description.trim() : '',
 		currency_code: input.currency_code.trim().toUpperCase(),
 		price: input.price,
 		early_bird_price: input.early_bird_price,
@@ -71,8 +77,6 @@ export type EventAddonRow = {
 	price_types?: Array<{ currency_code: string; orig_sell_price: number; sale_price?: number | null }>;
 	variants?: Array<{ variant_code: string; name?: string }>;
 };
-
-export type EventScheduleField = 'starts_at' | 'ends_at' | 'sales_start' | 'sales_end' | 'early_bird_start' | 'early_bird_end';
 
 export type MerchantEvent = {
 	id: string;
@@ -99,22 +103,6 @@ export type MerchantEvent = {
 	addon_requirement?: EventAddonRequirement;
 	addon_quantity_mode?: EventAddonQuantityMode;
 	addons?: EventAddonRow[];
-};
-
-export type EventDetailsForm = {
-	name: string;
-	venue: string;
-	description: string;
-	latitude: number | null;
-	longitude: number | null;
-	timezone: string;
-	starts_at: string;
-	ends_at: string;
-	sales_start: string;
-	sales_end: string;
-	early_bird_start: string;
-	early_bird_end: string;
-	participant_policy: ParticipantInformationPolicy | 'inherit';
 };
 
 export type EventPolicyOption = { label: string; value: EventDetailsForm['participant_policy'] };
@@ -193,7 +181,7 @@ export function eventScheduleValue(form: EventDetailsForm, field: EventScheduleF
 	return value ? parseDateTime(value).toDate(form.timezone, 'reject').toISOString() : null;
 }
 
-export function eventDetailsPayload(form: EventDetailsForm, thumbnailUrls: string[], current?: EventDetailsSource | null) {
+export function eventDetailsPayload(form: EventDetailsForm, thumbnailUrls: string[], current?: EventDetailsSource | null): EventUpdate {
 	return {
 		...form,
 		thumbnail_urls: thumbnailUrls,
@@ -204,6 +192,19 @@ export function eventDetailsPayload(form: EventDetailsForm, thumbnailUrls: strin
 		early_bird_start: eventScheduleValue(form, 'early_bird_start', current),
 		early_bird_end: eventScheduleValue(form, 'early_bird_end', current),
 		participant_policy: form.participant_policy === 'inherit' ? null : form.participant_policy,
+	};
+}
+
+export function eventCreatePayload(
+	form: EventDetailsForm,
+	thumbnailUrls: string[],
+	ticketTypes: EventTicketTypeInput[],
+	addonConfiguration?: EventAddonConfiguration,
+): EventCreate {
+	return {
+		...eventDetailsPayload(form, thumbnailUrls),
+		ticket_types: ticketTypes.map(eventTicketTypeBody),
+		...(addonConfiguration && { addon_configuration: addonConfiguration }),
 	};
 }
 
@@ -222,7 +223,7 @@ export function isProductPreorderConfigured(product: Pick<Product, 'composition'
 }
 
 export function isEligibleEventAddonProduct(product: Product, excludedCodes: ReadonlySet<string>): boolean {
-	if (!product.code || excludedCodes.has(product.code)) return false;
+	if (!product.code || excludedCodes.has(product.code.toUpperCase())) return false;
 	if (product.is_active === false || product.status !== ProductStatus.PUBLISHED) return false;
 	if (product.type !== ProductType.ITEM) return false;
 	return !isProductPreorderConfigured(product);
@@ -277,7 +278,7 @@ export function eventAddonsSavePayload(
 	requirement: EventAddonRequirement = EventAddonRequirement.OPTIONAL,
 	quantityMode: EventAddonQuantityMode = EventAddonQuantityMode.ANY_QTY,
 	addons: ReadonlyArray<{ product_code: string }> = [],
-) {
+): EventAddonConfiguration {
 	return {
 		addon_requirement: requirement,
 		addon_quantity_mode: quantityMode,

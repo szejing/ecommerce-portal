@@ -8,8 +8,12 @@
 				</div>
 				<UButton
 					v-if="!cancelled"
+					type="button"
+					color="success"
+					variant="solid"
 					icon="i-lucide-plus"
 					class="min-h-11"
+					:disabled="busy"
 					@click="openPicker"
 				>
 					{{ t('eventManagement.addons.addItem') }}
@@ -26,7 +30,7 @@
 					<USelect
 						v-model="requirement"
 						:items="requirementOptions"
-						:disabled="cancelled"
+						:disabled="cancelled || busy"
 						class="min-h-11 w-full"
 					/>
 				</UFormField>
@@ -37,7 +41,7 @@
 					<USelect
 						v-model="quantityMode"
 						:items="quantityModeOptions"
-						:disabled="cancelled"
+						:disabled="cancelled || busy"
 						class="min-h-11 w-full"
 					/>
 				</UFormField>
@@ -57,7 +61,7 @@
 						<ZImage :src="item.thumbnail_url || ''" :width="40" :height="40" />
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-2">
-								<span class="truncate font-medium text-highlighted">{{ item.name }}</span>
+								<span class="wrap-anywhere font-medium text-highlighted">{{ item.name }}</span>
 								<UBadge v-if="item.composition === 'fixed_combo'" size="xs" variant="soft" color="info">
 									{{ t('eventManagement.addons.comboBadge') }}
 								</UBadge>
@@ -65,33 +69,40 @@
 									{{ t('eventManagement.addons.unavailableBadge') }}
 								</UBadge>
 							</div>
-							<p class="truncate font-mono text-xs text-muted">{{ item.product_code }}</p>
+							<p class="wrap-anywhere font-mono text-xs text-muted">{{ item.product_code }}</p>
 						</div>
 					</div>
 					<div v-if="!cancelled" class="flex items-center gap-1">
 						<UButton
+							type="button"
 							variant="ghost"
 							color="neutral"
 							size="sm"
 							icon="i-lucide-arrow-up"
-							:disabled="index === 0"
+							class="size-11 justify-center"
+							:disabled="busy || index === 0"
 							:aria-label="t('eventManagement.addons.moveUp', { name: item.name })"
 							@click="emit('move', index, -1)"
 						/>
 						<UButton
+							type="button"
 							variant="ghost"
 							color="neutral"
 							size="sm"
 							icon="i-lucide-arrow-down"
-							:disabled="index === addons.length - 1"
+							class="size-11 justify-center"
+							:disabled="busy || index === addons.length - 1"
 							:aria-label="t('eventManagement.addons.moveDown', { name: item.name })"
 							@click="emit('move', index, 1)"
 						/>
 						<UButton
+							type="button"
 							variant="ghost"
 							color="error"
 							size="sm"
 							icon="i-lucide-trash-2"
+							class="size-11 justify-center"
+							:disabled="busy"
 							:aria-label="t('eventManagement.addons.removeNamed', { name: item.name })"
 							@click="emit('remove', item.product_code)"
 						/>
@@ -99,8 +110,9 @@
 				</li>
 			</ul>
 
-			<div v-if="!cancelled" class="flex justify-end">
+			<div v-if="showSave && !cancelled" class="flex justify-end">
 				<UButton
+					type="button"
 					icon="i-lucide-check"
 					class="min-h-11"
 					:loading="busy"
@@ -115,15 +127,16 @@
 
 <script setup lang="ts">
 import { EventAddonQuantityMode, EventAddonRequirement } from 'yeppi-common';
-import { LazyZModalEventAddAddon } from '#components';
+import { LazyZModalEventAddOnListing } from '#components';
 import type { EventAddonRow } from '~/utils/event-form';
 import type { Product } from '~/utils/types/product';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
 	addons: EventAddonRow[];
 	cancelled: boolean;
 	busy: boolean;
-}>();
+	showSave?: boolean;
+}>(), { showSave: true });
 
 const requirement = defineModel<EventAddonRequirement>('requirement', { required: true });
 const quantityMode = defineModel<EventAddonQuantityMode>('quantityMode', { required: true });
@@ -137,6 +150,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const overlay = useOverlay();
+const pickerOpen = ref(false);
 
 const requirementOptions = computed(() => [
 	{ label: t('eventManagement.addons.requirementOptional'), value: EventAddonRequirement.OPTIONAL },
@@ -149,14 +163,18 @@ const quantityModeOptions = computed(() => [
 ]);
 
 async function openPicker() {
-	const modal = overlay.create(LazyZModalEventAddAddon, {
-		props: {
+	if (pickerOpen.value) return;
+	pickerOpen.value = true;
+	const picker = overlay.create(LazyZModalEventAddOnListing, { destroyOnClose: true });
+	try {
+		const picked = await picker.open({
 			excludeProductCodes: props.addons.map((row) => row.product_code),
-		},
-	});
-	const picked = await modal.open();
-	if (picked) {
-		emit('add', picked);
+		}).result;
+		if (picked && !props.busy && !props.cancelled) {
+			emit('add', picked);
+		}
+	} finally {
+		pickerOpen.value = false;
 	}
 }
 </script>

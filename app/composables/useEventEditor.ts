@@ -1,26 +1,13 @@
-import {
-	EventAddonQuantityMode,
-	EventAddonRequirement,
-	EventStatus,
-	GROUP_CODE,
-	MERCHANT,
-	Package,
-	UserRoles,
-} from 'yeppi-common';
+import { EventStatus, UserRoles } from 'yeppi-common';
 import { useAuthStore } from '~/stores/Auth/Auth';
-import { useMerchantInfoStore } from '~/stores/MerchantInfo/MerchantInfo';
 import {
-	eventAddonsSavePayload,
 	eventDetailsPayload,
-	isEventAddonProductPurchasable,
-	moveEventAddon,
 	thumbnailFailureMessage,
-	type EventAddonRow,
 	type EventTicketTypeInput,
 	type MerchantEvent,
 } from '~/utils/event-form';
 import { useEventBusy, useEventDetailsForm } from '~/composables/useEventDetailsForm';
-import type { Product } from '~/utils/types/product';
+import { useEventAddons } from '~/composables/useEventAddons';
 
 type TicketRow = {
 	id: string; order_no: string; participant_name: string | null; status: string; refunded: boolean; record_type: 'order' | 'sale'; holder_customer_no: string | null;
@@ -37,10 +24,6 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 	const api = `/merchant/events/${id}`;
 	const toast = useToast();
 	const canManageMoney = useCanManageEventMoney();
-	const merchantInfoStore = useMerchantInfoStore();
-	const isFullPackage = computed(
-		() => merchantInfoStore.getMerchantInfo(GROUP_CODE.INFO, MERCHANT.PACKAGE)?.getString()?.toLowerCase() === Package.FULL,
-	);
 	const requestFetch = useRequestFetch();
 	const email = useEventUpdateEmail(id);
 	const admission = useEventAdmissionHistory(id);
@@ -66,29 +49,17 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 		if (activeTab.value === 'participants') void loadTickets();
 	});
 	const details = useEventDetailsForm(data.value);
-	const addonRequirement = ref<EventAddonRequirement>(data.value?.addon_requirement ?? EventAddonRequirement.OPTIONAL);
-	const addonQuantityMode = ref<EventAddonQuantityMode>(data.value?.addon_quantity_mode ?? EventAddonQuantityMode.ANY_QTY);
-	const addonRows = ref<EventAddonRow[]>(data.value?.addons ? [...data.value.addons] : []);
-	function syncAddonsFromEvent(event?: MerchantEvent | null) {
-		if (!event) return;
-		addonRequirement.value = event.addon_requirement ?? EventAddonRequirement.OPTIONAL;
-		addonQuantityMode.value = event.addon_quantity_mode ?? EventAddonQuantityMode.ANY_QTY;
-		addonRows.value = event.addons ? [...event.addons] : [];
-	}
-	watch(data, (event) => {
-		if (!event) return;
-		syncAddonsFromEvent(event);
-	});
+	const addons = useEventAddons(data.value);
 	if (!data.value) {
 		const stop = watch(data, (event) => {
 			if (!event) return;
 			details.applyEvent(event);
+			addons.applyAddons(event);
 			stop();
 		}, { flush: 'sync' });
 	}
 	const tabs = computed(() => [
 		{ label: t('eventManagement.details'), value: 'details', icon: 'i-lucide-calendar-days' },
-		...(isFullPackage.value ? [{ label: t('eventManagement.addons.tab'), value: 'addons', icon: 'i-lucide-shopping-bag' }] : []),
 		{ label: t('eventManagement.participants'), value: 'participants', icon: 'i-lucide-users' },
 	]);
 	const cancelled = computed(() => data.value?.status === EventStatus.CANCELLED);
@@ -188,55 +159,25 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 		});
 	}
 
-	function addAddon(product: Product) {
-		if (!product.code || addonRows.value.some((row) => row.product_code === product.code)) return;
-		const purchasable = isEventAddonProductPurchasable(product);
-		addonRows.value = [
-			...addonRows.value,
-			{
-				product_code: product.code,
-				position: addonRows.value.length,
-				composition: product.composition === 'fixed_combo' ? 'fixed_combo' : 'single',
-				name: product.name ?? product.code,
-				slug: product.slug,
-				thumbnail_url: product.thumbnail?.url ?? null,
-				is_sellable: purchasable,
-				is_purchasable: purchasable,
-			},
-		];
-	}
-
-	function reorderAddon(index: number, direction: -1 | 1) {
-		addonRows.value = moveEventAddon(addonRows.value, index, direction).map((row, idx) => ({
-			...row,
-			position: idx,
-		}));
-	}
-
-	function removeAddon(productCode: string) {
-		addonRows.value = addonRows.value
-			.filter((row) => row.product_code !== productCode)
-			.map((row, idx) => ({ ...row, position: idx }));
-	}
-
 	async function saveAddons() {
 		await run(async () => {
-			await $fetch(`${api}/addons`, {
+			const saved = await $fetch<MerchantEvent>(`${api}/addons`, {
 				method: 'PUT',
-				body: eventAddonsSavePayload(addonRequirement.value, addonQuantityMode.value, addonRows.value),
+				body: addons.addonsPayload(),
 			});
+			addons.applyAddons(saved);
 			await refresh();
 			toast.add({ title: t('eventManagement.addons.saved'), color: 'primary' });
 		});
 	}
 
 	return {
-		ready, canManageMoney, isFullPackage, activeTab, busy, failure, cancelling, policyFile, email, admission,
+		ready, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, admission,
 		refundOpen, refundTickets, refundReference, refundQuote, cashChargeRefund, refundTotal, orderFilter,
 		ticketPage, data, fetchError, refresh, ticketList, ticketStatus, ticketError, loadTickets,
 		form: details.form, policies: details.policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,
 		openRefund, recordRefund, uploadPolicy, thumbnailUrls: details.thumbnailUrls, thumbnailDropzoneKey: details.thumbnailDropzoneKey,
 		setPendingThumbnails: details.setPendingThumbnails, removeThumbnail: details.removeThumbnail,
-		addonRequirement, addonQuantityMode, addonRows, addAddon, reorderAddon, removeAddon, saveAddons,
+		...addons, saveAddons,
 	};
 }

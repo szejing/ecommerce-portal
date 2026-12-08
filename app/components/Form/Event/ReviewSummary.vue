@@ -11,7 +11,14 @@
 		</template>
 		<div class="space-y-4">
 			<div v-if="imageUrls.length" class="flex flex-wrap gap-2">
-				<img v-for="(url, index) in imageUrls" :key="url" :src="url" :alt="`${t('eventManagement.thumbnails')} ${index + 1}`" class="size-16 rounded-lg border border-default object-cover" @error="onImageError">
+				<img
+					v-for="(url, index) in imageUrls"
+					:key="url"
+					:src="url"
+					:alt="`${t('eventManagement.thumbnails')} ${index + 1}`"
+					class="size-16 rounded-lg border border-default object-cover"
+					@error="onImageError"
+				/>
 			</div>
 			<section v-for="group in groups" :key="group.title" class="rounded-xl bg-elevated/60 p-4">
 				<h3 class="mb-3 text-sm font-semibold text-highlighted">{{ group.title }}</h3>
@@ -27,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import type { EventDetailsForm, EventPolicyOption, EventTicketTypeInput } from '~/utils/event-form';
+import { ticketDescriptionPlain, type EventDetailsForm, type EventPolicyOption, type EventTicketTypeInput } from '~/utils/event-form';
 
 const props = defineProps<{
 	state: EventDetailsForm;
@@ -69,23 +76,28 @@ const groups = computed(() => [
 		],
 	},
 	{
-		title: t('eventManagement.participantInfo'),
-		rows: [{ label: t('eventManagement.checkoutDetails'), value: props.policies.find(policy => policy.value === props.state.participant_policy)?.label }],
+		title: t('eventManagement.additionalSettings'),
+		rows: [{ label: t('eventManagement.checkoutDetails'), value: props.policies.find((policy) => policy.value === props.state.participant_policy)?.label }],
 	},
 	...(props.ticketTypes
-		? [{
-			title: t('eventManagement.ticketTypes'),
-			rows: props.ticketTypes.length
-				? props.ticketTypes.map(row => ({
-					label: row.name,
-					value: [
-						formatMoney(row.price, row.currency_code),
-						row.early_bird_price != null ? t('eventManagement.earlyBird', { price: formatMoney(row.early_bird_price, row.currency_code) }) : '',
-						row.is_active ? '' : t('eventManagement.inactive'),
-					].filter(Boolean).join(' · '),
-				}))
-				: [{ label: t('eventManagement.ticketTypes'), value: t('eventManagement.noTicketTypes') }],
-		}]
+		? [
+				{
+					title: t('eventManagement.ticketTypes'),
+					rows: props.ticketTypes.length
+						? props.ticketTypes.map((row) => ({
+								label: row.name,
+								value: [
+									formatMoney(row.price, row.currency_code),
+									row.early_bird_price != null ? t('eventManagement.earlyBird', { price: formatMoney(row.early_bird_price, row.currency_code) }) : '',
+									ticketDescriptionPlain(row.description),
+									row.is_active ? '' : t('eventManagement.inactive'),
+								]
+									.filter(Boolean)
+									.join(' · '),
+							}))
+						: [{ label: t('eventManagement.ticketTypes'), value: t('eventManagement.noTicketTypes') }],
+				},
+			]
 		: []),
 ]);
 

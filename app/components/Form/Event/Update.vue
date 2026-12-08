@@ -6,28 +6,27 @@
 		<FormEventDetailsLayout
 			v-show="activeTab === 'details'"
 			ref="formRef"
+			v-model:ticket-editor-open="ticketEditorOpen"
+			v-model:addon-requirement="addonRequirement"
+			v-model:addon-quantity-mode="addonQuantityMode"
 			:state="form"
 			:policies="policies"
 			:cancelled="cancelled"
 			:thumbnail-urls="thumbnailUrls"
 			:thumbnail-dropzone-key="thumbnailDropzoneKey"
 			:ticket-types="data?.ticket_types ?? []"
+			:addon-rows="isFullPackage && data ? addonRows : undefined"
+			:save-addons="saveAddons"
+			:busy="busy"
+			ticket-persisted
+			:save-ticket-type="onSaveType"
 			@submit="save"
 			@files-selected="setPendingThumbnails"
 			@delete-image="removeThumbnail"
+			@addon-add="addAddon"
+			@addon-move="reorderAddon"
+			@addon-remove="removeAddon"
 		>
-			<template #ticket-types>
-				<ZInputEventTicketTypesSection
-					v-if="data"
-					v-model:editor-open="ticketEditorOpen"
-					:rows="data.ticket_types"
-					:cancelled="cancelled"
-					:busy="busy"
-					persisted
-					:failure="failure"
-					@save="onSaveType"
-				/>
-			</template>
 			<template #policy>
 				<UCard v-if="data">
 					<template #header><h2 class="font-semibold text-highlighted">{{ t('eventManagement.policy') }}</h2></template>
@@ -40,19 +39,7 @@
 				</UCard>
 			</template>
 		</FormEventDetailsLayout>
-		<FormEventAddonsSection
-			v-if="activeTab === 'addons' && isFullPackage && data"
-			v-model:requirement="addonRequirement"
-			v-model:quantity-mode="addonQuantityMode"
-			:addons="addonRows"
-			:cancelled="cancelled"
-			:busy="busy"
-			@add="addAddon"
-			@move="reorderAddon"
-			@remove="removeAddon"
-			@save="saveAddons"
-		/>
-		<UCard v-else-if="activeTab === 'participants'">
+		<UCard v-if="activeTab === 'participants'">
 			<template #header>
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<h2 class="font-semibold text-highlighted">{{ t('eventManagement.participants') }}</h2>
@@ -135,7 +122,7 @@
 
 <script setup lang="ts">
 import { EventStatus } from 'yeppi-common';
-import type { EventTicketTypeInput } from '~/utils/event-form';
+import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.vue';
 
 const props = defineProps<{ eventId: string }>();
 const activeTab = defineModel<string>('activeTab', { required: true });
@@ -158,9 +145,9 @@ watch(ticketEditorOpen, (open) => {
 	if (open) failure.value = '';
 });
 
-async function onSaveType(payload: { id: string | null; input: EventTicketTypeInput }) {
+async function onSaveType(payload: EventTicketTypeSave) {
 	await saveType(payload.input, payload.id);
-	if (!failure.value) ticketEditorOpen.value = false;
+	return failure.value;
 }
 
 function submit() {

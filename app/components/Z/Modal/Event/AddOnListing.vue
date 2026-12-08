@@ -8,79 +8,49 @@
 	>
 		<template #body>
 			<div class="space-y-4">
-				<div class="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
-					<UInput
-						v-model="search"
-						type="search"
-						:aria-label="t('eventManagement.addons.searchProducts')"
-						icon="i-lucide-search"
-						:placeholder="t('eventManagement.addons.searchProducts')"
-						class="flex-1"
-					/>
-					<USelect
-						v-model="category"
-						:items="categoryItems"
-						:placeholder="t('combo.category')"
-						class="min-h-11 w-full lg:min-h-0 lg:w-44"
-						:aria-label="t('combo.category')"
-					/>
+				<div class="flex flex-col gap-3 sm:flex-row">
+					<UFormField :label="t('eventManagement.addons.searchProducts')" class="min-w-0 flex-1">
+						<UInput v-model="search" type="search" icon="i-lucide-search" class="w-full" :ui="{ base: 'min-h-11 text-base sm:text-sm' }" />
+					</UFormField>
+					<UFormField :label="t('combo.category')" class="sm:w-44">
+						<USelect v-model="category" :items="categoryItems" class="min-h-11 w-full" />
+					</UFormField>
 				</div>
-				<p v-if="error" class="text-sm text-error">{{ error }}</p>
-				<div class="overflow-hidden rounded-lg border border-default">
-					<div class="max-h-[min(38dvh,20rem)] overflow-y-auto overscroll-contain lg:hidden" :aria-busy="loading">
-						<ZLoading v-if="loading" />
-						<p v-else-if="!choices.length" class="py-6 text-center text-sm text-muted">{{ t('eventManagement.addons.noEligibleProducts') }}</p>
-						<ul v-else class="divide-y divide-default">
-							<li v-for="product in choices" :key="rowId(product)">
-								<button
-									type="button"
-									class="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-start focus-visible:outline-2 focus-visible:outline-primary"
-									:aria-pressed="selected?.code === product.code"
-									:class="{ 'bg-elevated': selected?.code === product.code }"
-									@click="selectProduct(product)"
+				<UAlert v-if="error" color="error" :title="error" role="alert">
+					<template #actions>
+						<UButton type="button" variant="soft" class="min-h-11" @click="loadCatalog">{{ t('eventManagement.retry') }}</UButton>
+					</template>
+				</UAlert>
+				<div v-else class="max-h-[min(42dvh,22rem)] overflow-y-auto overscroll-contain rounded-lg border border-default" :aria-busy="loading">
+					<ZLoading v-if="loading" />
+					<p v-else-if="!choices.length" class="px-3 py-6 text-center text-sm text-muted">{{ t('eventManagement.addons.noEligibleProducts') }}</p>
+					<ul v-else class="divide-y divide-default">
+						<li v-for="product in choices" :key="product.code">
+							<button
+								type="button"
+								class="grid min-h-14 w-full cursor-pointer grid-cols-[1.25rem_2.25rem_minmax(0,1fr)] items-center gap-3 px-3 py-2 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+								:aria-pressed="selected?.code === product.code"
+								:class="selected?.code === product.code ? 'bg-success/10' : 'hover:bg-elevated'"
+								@click="toggleProduct(product)"
+							>
+								<span
+									class="flex size-5 items-center justify-center rounded-full border"
+									:class="selected?.code === product.code ? 'border-success text-success' : 'border-accented'"
+									aria-hidden="true"
 								>
-									<ZImage :src="product.thumbnail?.url || ''" :width="36" :height="36" />
-									<span class="min-w-0 flex-1 wrap-anywhere">
-										<span class="flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-											<span>{{ product.name || product.code }}</span>
-											<UBadge v-if="product.composition === 'fixed_combo'" size="xs" variant="soft" color="info">{{ t('eventManagement.addons.comboBadge') }}</UBadge>
-										</span>
-										<span v-if="product.name" class="block text-xs text-muted">{{ product.code }}</span>
+									<UIcon v-if="selected?.code === product.code" name="i-lucide-check" class="size-4" />
+								</span>
+								<ZImage :src="product.thumbnail?.url || ''" :width="36" :height="36" />
+								<span class="min-w-0 whitespace-normal wrap-anywhere">
+									<span class="block text-sm font-semibold text-highlighted">{{ product.name || product.code }}</span>
+									<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+										<span v-if="product.name" class="min-w-0 text-xs text-muted">{{ product.code }}</span>
+										<UBadge v-if="product.composition === 'fixed_combo'" size="xs" variant="soft" color="info">{{ t('eventManagement.addons.comboBadge') }}</UBadge>
 									</span>
-									<UIcon v-if="selected?.code === product.code" name="i-lucide-check" class="size-5 shrink-0 text-primary" aria-hidden="true" />
-								</button>
-							</li>
-						</ul>
-					</div>
-
-					<UTable
-						class="hidden lg:block"
-						:data="choices"
-						:columns="columns"
-						:loading="loading"
-						:get-row-id="rowId"
-						:ui="{
-							root: 'relative max-h-80 overflow-auto',
-							base: 'w-full text-sm',
-							tr: 'cursor-pointer',
-							td: 'align-middle whitespace-normal',
-						}"
-						@select="onSelectRow"
-					>
-						<template #select-cell="{ row }">
-							<div class="flex items-center justify-end gap-2">
-								<UBadge v-if="row.original.composition === 'fixed_combo'" size="xs" variant="soft" color="info">{{ t('eventManagement.addons.comboBadge') }}</UBadge>
-								<UIcon
-									v-if="selected?.code === row.original.code"
-									name="i-lucide-check"
-									class="size-4 text-primary"
-								/>
-							</div>
-						</template>
-						<template #empty>
-							<p class="py-6 text-center text-sm text-muted">{{ t('eventManagement.addons.noEligibleProducts') }}</p>
-						</template>
-					</UTable>
+								</span>
+							</button>
+						</li>
+					</ul>
 				</div>
 				<div v-if="total > 0" class="flex justify-end">
 					<ZPagination v-model:page="page" :items-per-page="PAGE_SIZE" :total="total" />
@@ -88,20 +58,24 @@
 			</div>
 		</template>
 		<template #footer>
-			<UButton
-				class="max-lg:min-h-11 max-lg:w-full max-lg:justify-center"
-				:label="t('eventManagement.addons.addItem')"
-				icon="i-lucide-plus"
-				:disabled="!selected"
-				@click="confirmAdd"
-			/>
+			<div class="flex w-full flex-wrap items-center justify-between gap-3">
+				<span role="status" aria-atomic="true" class="text-sm font-medium text-muted tabular-nums">
+					{{ t('eventManagement.addons.selectedCount', { count: selected ? 1 : 0 }) }}
+				</span>
+				<UButton
+					type="button"
+					class="min-h-11"
+					:label="t('eventManagement.addons.addItem')"
+					icon="i-lucide-plus"
+					:disabled="loading || !selected"
+					@click="confirmAdd"
+				/>
+			</div>
 		</template>
 	</UModal>
 </template>
 
 <script setup lang="ts">
-import type { TableRow } from '@nuxt/ui';
-import { getComboAddItemColumns } from '~/utils/table-columns';
 import { pageEligibleEventAddons } from '~/utils/event-form';
 import type { Product } from '~/utils/types/product';
 
@@ -130,10 +104,9 @@ const loading = ref(false);
 const error = ref('');
 let generation = 0;
 let settled = false;
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
-const columns = computed(() => getComboAddItemColumns(t));
-const rowId = (product: Product) => product.code ?? '';
-const excludedSet = computed(() => new Set(props.excludeProductCodes ?? []));
+const excludedSet = computed(() => new Set(props.excludeProductCodes?.map(code => code.toUpperCase())));
 
 const categoryItems = computed(() => [
 	{ label: t('combo.allCategories'), value: 'all' },
@@ -163,13 +136,8 @@ function onOpenChange(value: boolean) {
 	if (!value) settle(undefined);
 }
 
-function selectProduct(product: Product) {
-	selected.value = product;
-}
-
-function onSelectRow(_event: Event, row: TableRow<Product>) {
-	if (!row.original) return;
-	selectProduct(row.original);
+function toggleProduct(product: Product) {
+	selected.value = selected.value?.code === product.code ? undefined : product;
 }
 
 async function loadCatalog() {
@@ -188,12 +156,13 @@ async function loadCatalog() {
 
 		while (skip < upstreamTotal && skip < CATALOG_CAP) {
 			const response = await $api.product.getMany({
+				type_id: 1,
 				$top: FETCH_SIZE,
 				$skip: skip,
 				$count: true,
 				...(searchTerm ? { $search: searchTerm } : {}),
 				$expand: 'type,variants,thumbnail,categories',
-				$filter: `is_active eq true and status eq 'published' and type_id eq 1${categoryFilter}`,
+				$filter: `is_active eq true and status eq 'published'${categoryFilter}`,
 			});
 			if (current !== generation) return;
 
@@ -224,18 +193,23 @@ async function loadCatalog() {
 }
 
 function confirmAdd() {
-	if (!selected.value?.code) return;
+	if (loading.value || !selected.value?.code) return;
 	settle(selected.value);
 }
 
 watch([search, category], () => {
 	page.value = 1;
-	void loadCatalog();
+	selected.value = undefined;
+	loading.value = true;
+	error.value = '';
+	generation += 1;
+	clearTimeout(searchTimer);
+	searchTimer = setTimeout(() => void loadCatalog(), 250);
 });
 
 watch(excludedSet, () => {
 	if (!selected.value?.code) return;
-	if (excludedSet.value.has(selected.value.code)) {
+	if (excludedSet.value.has(selected.value.code.toUpperCase())) {
 		selected.value = undefined;
 	}
 });
@@ -247,5 +221,10 @@ watch(total, (value) => {
 
 onMounted(() => {
 	void loadCatalog();
+});
+
+onBeforeUnmount(() => {
+	generation += 1;
+	clearTimeout(searchTimer);
 });
 </script>

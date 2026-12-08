@@ -1,0 +1,171 @@
+<script setup lang="ts">
+import {
+	blankEventTicketType,
+	eventTicketTypeBody,
+	eventTicketTypeErrors,
+	type EventTicketTypeField,
+	type EventTicketTypeInput,
+} from '~/utils/event-form';
+
+type TicketTypeRow = EventTicketTypeInput & { id?: string; key?: string };
+
+export type EventTicketTypeSave = {
+	id: string | null;
+	key: string | null;
+	input: EventTicketTypeInput;
+};
+
+const props = withDefaults(
+	defineProps<{
+		ticket?: TicketTypeRow | null;
+		cancelled?: boolean;
+		save: (payload: EventTicketTypeSave) => Promise<string>;
+	}>(),
+	{ ticket: null, cancelled: false },
+);
+
+const emit = defineEmits<{
+	close: [];
+}>();
+
+const { t } = useI18n();
+const draft = reactive(blankEventTicketType());
+const editingId = ref<string | null>(props.ticket?.id ?? null);
+const editingKey = ref<string | null>(props.ticket?.key ?? null);
+const title = computed(() => (editingId.value || editingKey.value ? t('eventManagement.editTicketType') : t('eventManagement.newTicketType')));
+const errors = ref<Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird'>>>({});
+const failure = ref('');
+const busy = ref(false);
+let settled = false;
+
+const errorText = {
+	name: 'eventManagement.ticketTypeNameRequired',
+	description: 'eventManagement.ticketTypeDescriptionInvalid',
+	currency: 'eventManagement.ticketTypeCurrencyInvalid',
+	price: 'eventManagement.ticketTypePriceInvalid',
+	earlyBird: 'eventManagement.ticketTypeEarlyBirdInvalid',
+} as const;
+
+if (props.ticket) {
+	draft.name = props.ticket.name;
+	draft.description = props.ticket.description ?? '';
+	draft.currency_code = props.ticket.currency_code;
+	draft.price = props.ticket.price;
+	draft.early_bird_price = props.ticket.early_bird_price;
+	draft.is_active = props.ticket.is_active;
+}
+
+function fieldError(field: EventTicketTypeField) {
+	const code = errors.value[field];
+	return code ? t(errorText[code]) : undefined;
+}
+
+function settle() {
+	if (settled) return;
+	settled = true;
+	emit('close');
+}
+
+function onOpenChange(value: boolean) {
+	if (!value) settle();
+}
+
+function focusName() {
+	document.getElementById('event-ticket-type-name')?.focus();
+}
+
+function onEnter(event: KeyboardEvent) {
+	const target = event.target;
+	if (target instanceof HTMLTextAreaElement) return;
+	if (target instanceof HTMLElement && target.closest('.ql-editor, .ql-tooltip')) return;
+	event.preventDefault();
+	void commit();
+}
+
+async function commit() {
+	if (busy.value || settled) return;
+	const found = eventTicketTypeErrors(draft);
+	errors.value = found;
+	if (Object.keys(found).length) return;
+	busy.value = true;
+	failure.value = '';
+	try {
+		const message = await props.save({
+			id: editingId.value,
+			key: editingKey.value,
+			input: eventTicketTypeBody(draft),
+		});
+		if (message) {
+			failure.value = message;
+			return;
+		}
+		settle();
+	} catch (error) {
+		failure.value = error instanceof Error ? error.message : String(error);
+	} finally {
+		busy.value = false;
+	}
+}
+</script>
+
+<template>
+	<UModal
+		:title="title"
+		scrollable
+		:dismissible="!busy"
+		:close="{ onClick: () => settle() }"
+		:ui="{ content: 'w-full sm:max-w-2xl', footer: 'justify-end max-sm:px-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]' }"
+		@update:open="onOpenChange"
+		@after:enter="focusName"
+	>
+		<template #body>
+			<div class="space-y-4" @keydown.enter="onEnter">
+				<UAlert v-if="failure" color="error" :title="failure" role="alert" />
+				<UFormField :label="t('eventManagement.ticketName')" name="name" required :error="fieldError('name')">
+					<UInput id="event-ticket-type-name" v-model="draft.name" class="w-full" maxlength="200" required />
+				</UFormField>
+				<UFormField :label="t('eventManagement.description')" name="description" :error="fieldError('description')">
+					<ZInputProductLongDescriptionEditor
+						:model-value="draft.description"
+						:read-only="cancelled"
+						:placeholder="t('eventManagement.ticketDescriptionPlaceholder')"
+						@update:model-value="draft.description = $event"
+					/>
+				</UFormField>
+				<div class="grid gap-4 sm:grid-cols-2">
+					<UFormField :label="t('eventManagement.currency')" name="currency_code" required :error="fieldError('currency_code')">
+						<UInput
+							:model-value="draft.currency_code"
+							class="w-full"
+							maxlength="3"
+							required
+							@update:model-value="draft.currency_code = String($event ?? '').toUpperCase()"
+						/>
+					</UFormField>
+					<UFormField :label="t('eventManagement.price')" name="price" required :error="fieldError('price')">
+						<UInput v-model.number="draft.price" class="w-full" type="number" min="0" step="0.01" required />
+					</UFormField>
+					<UFormField :label="t('eventManagement.earlyPrice')" name="early_bird_price" :error="fieldError('early_bird_price')">
+						<UInput
+							:model-value="draft.early_bird_price?.toString() ?? ''"
+							class="w-full"
+							type="number"
+							min="0"
+							step="0.01"
+							@update:model-value="draft.early_bird_price = $event === '' || $event == null ? null : Number($event)"
+						/>
+					</UFormField>
+				</div>
+				<UCheckbox v-model="draft.is_active" :label="t('eventManagement.available')" />
+			</div>
+		</template>
+		<template #footer>
+			<UButton type="button" variant="ghost" class="min-h-11" :disabled="busy" @click="settle">
+				{{ t('eventManagement.close') }}
+			</UButton>
+			<UButton type="button" class="min-h-11" :loading="busy" @click="commit">
+				{{ t('eventManagement.saveType') }}
+			</UButton>
+		</template>
+	</UModal>
+</template>

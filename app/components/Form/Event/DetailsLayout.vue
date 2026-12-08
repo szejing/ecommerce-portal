@@ -3,25 +3,42 @@
 		<aside class="min-w-0 lg:col-span-2">
 			<div class="flex items-end gap-2 lg:hidden">
 				<UFormField :label="t('eventManagement.formSections')" class="min-w-0 flex-1">
-					<USelect :model-value="activeSection" :items="sections" value-key="id" label-key="label" class="w-full" :ui="{ base: 'min-h-11 text-base' }" @update:model-value="scrollToSection($event)" />
+					<USelect :model-value="activeSection" :items="sections" value-key="id" label-key="name" class="w-full" :ui="{ base: 'min-h-11 text-base' }" @update:model-value="scrollToSection($event)" />
 				</UFormField>
 				<UButton color="neutral" variant="outline" icon="i-lucide-clipboard-check" class="min-h-11 shrink-0" @click="scrollToSection('event-section-review')">{{ t('eventManagement.reviewAction') }}</UButton>
 			</div>
-			<nav :aria-label="t('eventManagement.formSections')" class="hidden gap-2 lg:sticky lg:top-4 lg:flex lg:flex-col">
-				<button
-					v-for="(section, index) in sections"
-					:key="section.id"
-					type="button"
-					:aria-current="activeSection === section.id ? 'location' : undefined"
-					:aria-controls="section.id"
-					class="flex min-h-11 items-center gap-3 rounded-lg px-4 py-3 text-left cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-					:class="activeSection === section.id ? 'bg-primary text-inverted shadow-md' : 'text-default hover:bg-elevated'"
-					@click="scrollToSection(section.id)"
-				>
-					<span class="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold" :class="activeSection === section.id ? 'bg-default text-primary' : 'bg-accented text-toned'">{{ index + 1 }}</span>
-					<span class="min-w-0 text-sm font-medium">{{ section.label }}</span>
-				</button>
-			</nav>
+			<div class="sticky top-4 hidden lg:block">
+				<nav :aria-label="t('eventManagement.formSections')" class="space-y-2">
+					<button
+						v-for="section in sections"
+						:key="section.id"
+						type="button"
+						:aria-current="activeSection === section.id ? 'location' : undefined"
+						:aria-controls="section.id"
+						class="w-full cursor-pointer rounded-lg px-4 py-3 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+						:class="[activeSection === section.id ? 'bg-primary text-inverted shadow-md' : 'hover:bg-elevated text-default hover:text-highlighted']"
+						@click="scrollToSection(section.id)"
+					>
+						<div class="flex items-center gap-3">
+							<div
+								class="flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold"
+								:class="[activeSection === section.id ? 'bg-default text-primary' : 'bg-accented text-toned']"
+							>
+								{{ section.number }}
+							</div>
+							<div class="flex-1 min-w-0">
+								<div class="flex items-center gap-2">
+									<span class="text-sm font-medium truncate">{{ section.name }}</span>
+									<span v-if="section.required" class="text-red-500 text-xs">*</span>
+								</div>
+								<p class="text-xs opacity-80 truncate" :class="[activeSection === section.id ? 'text-inverted/80' : 'text-default']">
+									{{ section.description }}
+								</p>
+							</div>
+						</div>
+					</button>
+				</nav>
+			</div>
 		</aside>
 
 		<div class="min-w-0 space-y-6 lg:col-span-7">
@@ -40,11 +57,39 @@
 				<section id="event-section-schedule" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.schedule')">
 					<ZInputEventScheduleSection :state="state" :cancelled="cancelled" />
 				</section>
-				<section v-if="slots['ticket-types']" id="event-section-ticket-types" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.ticketTypes')">
-					<slot name="ticket-types" />
+				<section id="event-section-ticket-types" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.ticketTypes')">
+					<ZInputEventTicketTypesSection
+						v-model:editor-open="ticketEditorOpen"
+						:rows="ticketTypes"
+						:cancelled="cancelled"
+						:persisted="ticketPersisted"
+						:save="saveTicketType"
+						@remove="emit('ticket-type-remove', $event)"
+					/>
 				</section>
-				<section id="event-section-participants" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.participantInfo')">
-					<ZInputEventParticipantSection :state="state" :policies="policies" :cancelled="cancelled" />
+				<section
+					v-if="addonRows"
+					id="event-section-addons"
+					ref="addonSectionRef"
+					tabindex="-1"
+					class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+					:aria-label="t('eventManagement.addons.title')"
+				>
+					<FormEventAddonsSection
+						v-model:requirement="addonRequirement"
+						v-model:quantity-mode="addonQuantityMode"
+						:addons="addonRows"
+						:cancelled="cancelled"
+						:busy="busy"
+						:show-save="Boolean(saveAddons)"
+						@add="emit('addon-add', $event)"
+						@move="(index, direction) => emit('addon-move', index, direction)"
+						@remove="emit('addon-remove', $event)"
+						@save="saveAddons?.()"
+					/>
+				</section>
+				<section id="event-section-additional-settings" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.additionalSettings')">
+					<ZInputEventAdditionalSettingSection :state="state" :policies="policies" :cancelled="cancelled" />
 				</section>
 			</UForm>
 			<section v-if="$slots.policy" id="event-section-policy" tabindex="-1" class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary" :aria-label="t('eventManagement.policy')">
@@ -53,39 +98,93 @@
 		</div>
 
 		<aside id="event-section-review" tabindex="-1" :aria-label="t('eventManagement.reviewTitle')" class="min-w-0 scroll-mt-4 rounded-xl focus-visible:outline-2 focus-visible:outline-primary lg:col-span-3">
-			<FormEventReviewSummary :state="state" :policies="policies" :image-urls="reviewImageUrls" :ticket-types="slots['ticket-types'] ? ticketTypes : undefined" class="lg:sticky lg:top-4" />
+			<div class="lg:sticky lg:top-4">
+				<FormEventReviewSummary :state="state" :policies="policies" :image-urls="reviewImageUrls" :ticket-types="ticketTypes" />
+			</div>
 		</aside>
 	</div>
 </template>
 
-<script setup lang="ts">
-import type { EventDetailsForm, EventPolicyOption, EventTicketTypeInput } from '~/utils/event-form';
+<script lang="ts" setup>
+import type { EventAddonQuantityMode, EventAddonRequirement } from 'yeppi-common';
+import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.vue';
+import type { EventAddonRow, EventPolicyOption, EventTicketTypeInput } from '~/utils/event-form';
+import type { EventDetailsForm } from '~/utils/types/form/event-creation';
+import type { Product } from '~/utils/types/product';
 
-const props = withDefaults(defineProps<{
-	state: EventDetailsForm;
-	policies: EventPolicyOption[];
-	thumbnailUrls: string[];
-	thumbnailDropzoneKey: number;
-	ticketTypes?: EventTicketTypeInput[];
-	cancelled?: boolean;
-	failure?: string;
-}>(), { cancelled: false, failure: '', ticketTypes: () => [] });
+const { t } = useI18n();
+
+export type EventDetailsLayoutState = {
+	name: string;
+	venue: string;
+	description: string;
+	latitude: number | null;
+	longitude: number | null;
+	timezone: string;
+	starts_at: string;
+	ends_at: string;
+	sales_start: string;
+	sales_end: string;
+	early_bird_start: string;
+	early_bird_end: string;
+	participant_policy: EventDetailsForm['participant_policy'];
+};
+
+type TicketTypeRow = EventTicketTypeInput & { id?: string; key?: string };
+
+const props = withDefaults(
+	defineProps<{
+		state: EventDetailsLayoutState;
+		policies: EventPolicyOption[];
+		thumbnailUrls: string[];
+		thumbnailDropzoneKey: number;
+		ticketTypes?: TicketTypeRow[];
+		ticketPersisted?: boolean;
+		addonRows?: EventAddonRow[];
+		saveAddons?: () => Promise<void>;
+		saveTicketType: (payload: EventTicketTypeSave) => Promise<string>;
+		busy?: boolean;
+		cancelled?: boolean;
+		failure?: string;
+	}>(),
+	{
+		cancelled: false,
+		failure: '',
+		ticketTypes: () => [],
+		ticketPersisted: false,
+		busy: false,
+	},
+);
+
 const emit = defineEmits<{
 	'submit': [];
 	'files-selected': [files: File[]];
 	'delete-image': [removed: unknown];
+	'ticket-type-remove': [key: string];
+	'addon-add': [product: Product];
+	'addon-move': [index: number, direction: -1 | 1];
+	'addon-remove': [productCode: string];
 }>();
+
+const addonRequirement = defineModel<EventAddonRequirement>('addonRequirement', { required: true });
+const addonQuantityMode = defineModel<EventAddonQuantityMode>('addonQuantityMode', { required: true });
+const ticketEditorOpen = defineModel<boolean>('ticketEditorOpen', { default: false });
 const slots = useSlots();
-const { t } = useI18n();
+const state = toRef(props, 'state');
 const rootRef = ref<HTMLElement | null>(null);
+const addonSectionRef = ref<HTMLElement | null>(null);
 const formRef = ref<{ submit: () => Promise<void> } | null>(null);
-const sections = computed(() => [
-	{ id: 'event-section-details', label: t('eventManagement.eventDetails') },
-	{ id: 'event-section-schedule', label: t('eventManagement.schedule') },
-	...(slots['ticket-types'] ? [{ id: 'event-section-ticket-types', label: t('eventManagement.ticketTypes') }] : []),
-	{ id: 'event-section-participants', label: t('eventManagement.participantInfo') },
-	...(slots.policy ? [{ id: 'event-section-policy', label: t('eventManagement.policy') }] : []),
-]);
+const sections = computed(() => {
+	const items = [
+		{ id: 'event-section-details', name: t('eventManagement.eventDetails'), description: t('eventManagement.eventDetailsDesc'), required: true },
+		{ id: 'event-section-schedule', name: t('eventManagement.schedule'), description: t('eventManagement.scheduleDesc'), required: true },
+		{ id: 'event-section-ticket-types', name: t('eventManagement.ticketTypes'), description: t('eventManagement.ticketTypesDesc'), required: true },
+		...(props.addonRows ? [{ id: 'event-section-addons', name: t('eventManagement.addons.tab'), description: t('eventManagement.addons.addItem'), required: false }] : []),
+		{ id: 'event-section-additional-settings', name: t('eventManagement.additionalSettings'), description: t('eventManagement.additionalSettingsDesc'), required: false },
+		...(slots.policy ? [{ id: 'event-section-policy', name: t('eventManagement.policy'), description: t('eventManagement.policyDesc'), required: false }] : []),
+	];
+	return items.map((section, index) => ({ ...section, number: index + 1 }));
+});
 const activeSection = ref('event-section-details');
 const pendingImageUrls = ref<string[]>([]);
 const reviewImageUrls = computed(() => [...props.thumbnailUrls, ...pendingImageUrls.value]);
@@ -129,6 +228,14 @@ function scrollToSection(id: string) {
 
 let observer: IntersectionObserver | undefined;
 const visibleSections = new Set<string>();
+watch(addonSectionRef, (section, previous) => {
+	if (previous) {
+		observer?.unobserve(previous);
+		visibleSections.delete(previous.id);
+		if (activeSection.value === previous.id) activeSection.value = 'event-section-details';
+	}
+	if (section) observer?.observe(section);
+});
 onMounted(() => {
 	observer = new IntersectionObserver((entries) => {
 		for (const entry of entries) {
