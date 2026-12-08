@@ -1,5 +1,6 @@
 import HttpFactory from '~/repository/factory';
 import MerchantRoutes from '~/repository/routes.client';
+import type { CatalogDeleteConfirmation, CatalogDeletePreview, CatalogDeleteResponse, ProductVariantDeletionsPreviewRequest } from '~/repository/base/catalog-deletion';
 import type { CreateProductReq } from './models/request/create-product.req';
 import type { ProductReq } from './models/request/product.req';
 import type { UpdateProductReq } from './models/request/update-product.req';
@@ -218,18 +219,24 @@ class ProductModule extends HttpFactory {
 		});
 	}
 
-	async delete(product: ProductReq): Promise<ProductResp> {
-		return await this.call<ProductResp>({
-			method: 'DELETE',
-			url: `${this.RESOURCE.Delete(product.code)}`,
-		});
+	async deletePreview(code: string): Promise<CatalogDeletePreview> {
+		return this.call({ method: 'POST', url: this.RESOURCE.DeletePreview(code) });
 	}
 
-	async deleteVariant(code: string, variant_code: string): Promise<ProductResp> {
-		return await this.call<ProductResp>({
-			method: 'DELETE',
-			url: `${this.RESOURCE.DeleteVariant(code, variant_code)}`,
-		});
+	async delete(product: ProductReq, confirmation: CatalogDeleteConfirmation): Promise<CatalogDeleteResponse> {
+		return this.call({ method: 'DELETE', url: this.RESOURCE.Delete(product.code), body: confirmation });
+	}
+
+	async deleteVariantPreview(code: string, variantCode: string): Promise<CatalogDeletePreview> {
+		return this.call({ method: 'POST', url: this.RESOURCE.DeleteVariantPreview(code, variantCode) });
+	}
+
+	async deleteVariant(code: string, variantCode: string, confirmation: CatalogDeleteConfirmation): Promise<CatalogDeleteResponse> {
+		return this.call({ method: 'DELETE', url: this.RESOURCE.DeleteVariant(code, variantCode), body: confirmation });
+	}
+
+	async previewVariantDeletions(code: string, request: ProductVariantDeletionsPreviewRequest): Promise<CatalogDeletePreview> {
+		return this.call({ method: 'POST', url: this.RESOURCE.VariantDeletionsPreview(code), body: request });
 	}
 
 	async restore(product: ProductReq): Promise<ProductResp> {

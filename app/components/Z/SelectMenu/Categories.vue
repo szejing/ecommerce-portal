@@ -10,6 +10,7 @@
 		size="md"
 		label-key="code"
 		description-key="description"
+		by="code"
 		multiple
 		:placeholder="t('components.selectMenu.selectCategories')"
 	>
@@ -39,13 +40,14 @@
 
 <script lang="ts" setup>
 import type { Category } from '~/utils/types/category';
+import { categoryPaths } from '~/utils/category-tree';
 import { ICONS } from '~/utils/icons';
 
 const { t } = useI18n();
 
 const searchTerm = ref('');
 const categoryStore = useProductCategoryStore();
-const { categories: items } = storeToRefs(categoryStore);
+const items = computed(() => categoryPaths(categoryStore.assignableCategories).flatMap(path => path.slice(-1)));
 
 const props = defineProps<{ categories: Category[] | undefined }>();
 

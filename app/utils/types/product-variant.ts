@@ -5,6 +5,7 @@ import type { Price, PriceInput } from './price';
 export type ProductVariantInput = {
 	expected_inventory_quantity?: number;
 	variant_code?: string;
+	is_active?: boolean;
 	product_code?: string;
 	name?: string;
 	short_desc?: string;

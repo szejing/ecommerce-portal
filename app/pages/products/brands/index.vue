@@ -80,7 +80,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ZModalBrandDetail, ZModalConfirmation } from '#components';
+import { ZModalBrandDetail } from '#components';
 import { getBrandColumns } from '~/utils/table-columns';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
 import type { Brand } from '~/utils/types/brand';
@@ -94,6 +94,7 @@ const BRAND_COLUMN_LABELS = {
 } as const;
 
 const overlay = useOverlay();
+const confirmDeletion = useCatalogDeleteConfirmation();
 const brandStore = useBrandStore();
 
 const { t } = useI18n();
@@ -114,25 +115,8 @@ onMounted(async () => {
 	}
 });
 
-const deleteBrand = async (brand: Brand) => {
-	const hasProducts = false;
-
-	const confirmModal = overlay.create(ZModalConfirmation, {
-		props: {
-			message: hasProducts ? t('pages.confirmDeleteBrandWithProducts') : t('pages.confirmDeleteBrand'),
-			action: 'delete',
-			onConfirm: async () => {
-				await brandStore.deleteBrand(brand);
-				confirmModal.close();
-			},
-			onCancel: () => {
-				confirmModal.close();
-			},
-		},
-	});
-
-	confirmModal.open();
-};
+const deleteBrand = (brand: Brand) =>
+	brandStore.deleteBrand(brand, confirmDeletion(brand.description || String(brand.code)));
 
 const openBrand = async (brand: Brand) => {
 	if (brand.is_internal) {

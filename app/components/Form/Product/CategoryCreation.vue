@@ -17,16 +17,9 @@
 			</div>
 			<!-- *********************** General Info *********************** -->
 
-			<!-- Parent Category Section -->
-			<div class="space-y-2">
-				<h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('components.productForm.parentCategory') }}</h3>
-				<ZSelectMenuCategory
-					v-model:category="new_category.parent_category"
-					:ignore-codes="[new_category.code]"
-					:placeholder="t('components.productForm.selectParentCategory')"
-					class="sm:w-[50%] w-full"
-				/>
-			</div>
+			<UFormField :label="t('components.productForm.parentCategory')">
+				<ZSelectMenuCategory v-model:category="new_category.parent_category" class="w-full sm:w-1/2" />
+			</UFormField>
 		</div>
 
 		<!-- Submit Button -->
@@ -55,11 +48,8 @@ const { adding, new_category } = storeToRefs(categoryStore);
 
 onMounted(() => {
 	categoryStore.resetNewCategory();
+	void categoryStore.getCategoriesForTree();
 });
-
-// const parent_category_code = computed(() => {
-// 	return new_category.value.parent_category_code;
-// });
 
 const updateThumbnail = (files: File[]) => {
 	new_category.value.thumbnail = files[0];
@@ -73,11 +63,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
 	new_category.value.is_internal = is_internal;
 	new_category.value.is_active = is_active;
 
-	if (parent_category) {
-		new_category.value.parent_category = {
-			code: parent_category.code!,
-		};
-	}
+	new_category.value.parent_category = parent_category?.code ? { code: parent_category.code } : null;
 
 	const success = await categoryStore.createCategory();
 

@@ -53,14 +53,13 @@
 </template>
 
 <script lang="ts" setup>
-import { ZModalConfirmation } from '#components';
 import { ICONS } from '~/utils/icons';
 import { productRouteSegment } from '~/utils/product-route';
 
 const route = useRoute();
 const slug = route.params.slug as string;
 
-const overlay = useOverlay();
+const confirmDeletion = useCatalogDeleteConfirmation();
 const productStore = useProductStore();
 const { updating, current_product } = storeToRefs(productStore);
 if (current_product.value && (productRouteSegment(current_product.value) !== slug || current_product.value.composition !== 'fixed_combo')) {
@@ -101,21 +100,10 @@ const cancel = () => {
 };
 
 const deleteCombo = async () => {
-	const confirmModal = overlay.create(ZModalConfirmation, {
-		props: {
-			message: t('pages.confirmDeleteProduct'),
-			action: 'delete',
-			onConfirm: async () => {
-				await productStore.deleteProduct(current_product.value!.code!);
-				confirmModal.close();
-				navigateTo('/products/combos');
-			},
-			onCancel: () => {
-				confirmModal.close();
-			},
-		},
-	});
-
-	confirmModal.open();
+	const product = current_product.value;
+	if (!product?.code) return;
+	if (await productStore.deleteProduct(product.code, confirmDeletion(product.name || product.code))) {
+		await navigateTo('/products/combos');
+	}
 };
 </script>

@@ -60,8 +60,11 @@ export const Routes = {
 		ImportTemplate: () => `${API_PATH.PROD}/import/template`,
 		Update: (code: string) => `${API_PATH.PROD}/${code}`,
 		Stock: (code: string) => `${API_PATH.PROD}/${encodeURIComponent(code)}/stock`,
-		Delete: (code: string) => `${API_PATH.PROD}/${code}`,
-		DeleteVariant: (code: string, variant_code: string) => `${API_PATH.PROD}/${code}/variants/${variant_code}`,
+		Delete: (code: string) => `${API_PATH.PROD}/${encodeURIComponent(code)}`,
+		DeletePreview: (code: string) => `${API_PATH.PROD}/${encodeURIComponent(code)}/delete-preview`,
+		DeleteVariant: (code: string, variantCode: string) => `${API_PATH.PROD}/${encodeURIComponent(code)}/variants/${encodeURIComponent(variantCode)}`,
+		DeleteVariantPreview: (code: string, variantCode: string) => `${API_PATH.PROD}/${encodeURIComponent(code)}/variants/${encodeURIComponent(variantCode)}/delete-preview`,
+		VariantDeletionsPreview: (code: string) => `${API_PATH.PROD}/${encodeURIComponent(code)}/variant-deletions/preview`,
 		Restore: (code: string) => `${API_PATH.PROD}/restore/${code}`,
 	},
 	ProductBrands: {
@@ -69,7 +72,8 @@ export const Routes = {
 		Single: (code: string) => `${API_PATH.PROD_BRANDS}/${code}`,
 		Many: () => `${API_PATH.PROD_BRANDS}/`,
 		Update: (code: string) => `${API_PATH.PROD_BRANDS}/${code}`,
-		Delete: (code: string) => `${API_PATH.PROD_BRANDS}/${code}`,
+		Delete: (code: string) => `${API_PATH.PROD_BRANDS}/${encodeURIComponent(code)}`,
+		DeletePreview: (code: string) => `${API_PATH.PROD_BRANDS}/${encodeURIComponent(code)}/delete-preview`,
 		Restore: (code: string) => `${API_PATH.PROD_BRANDS}/restore/${code}`,
 	},
 	ProdTags: {
@@ -78,6 +82,7 @@ export const Routes = {
 		Many: () => `${API_PATH.PROD_TAGS}/`,
 		Update: (id: number) => `${API_PATH.PROD_TAGS}/${id}`,
 		Delete: (id: number) => `${API_PATH.PROD_TAGS}/${id}`,
+		DeletePreview: (id: number) => `${API_PATH.PROD_TAGS}/${id}/delete-preview`,
 		Restore: (id: number) => `${API_PATH.PROD_TAGS}/restore/${id}`,
 	},
 	ProdVariants: {
@@ -98,11 +103,12 @@ export const Routes = {
 	},
 	ProdCategories: {
 		Create: () => `${API_PATH.PROD_CATEGORIES}/`,
-		Single: (code: string) => `${API_PATH.PROD_CATEGORIES}/${code}`,
+		Single: (code: string) => `${API_PATH.PROD_CATEGORIES}/${encodeURIComponent(code)}`,
 		Many: () => `${API_PATH.PROD_CATEGORIES}/`,
-		Update: (code: string) => `${API_PATH.PROD_CATEGORIES}/${code}`,
-		Delete: (code: string) => `${API_PATH.PROD_CATEGORIES}/${code}`,
-		Restore: (code: string) => `${API_PATH.PROD_CATEGORIES}/restore/${code}`,
+		Update: (code: string) => `${API_PATH.PROD_CATEGORIES}/${encodeURIComponent(code)}`,
+		Delete: (code: string) => `${API_PATH.PROD_CATEGORIES}/${encodeURIComponent(code)}`,
+		DeletePreview: (code: string) => `${API_PATH.PROD_CATEGORIES}/${encodeURIComponent(code)}/delete-preview`,
+		Restore: (code: string) => `${API_PATH.PROD_CATEGORIES}/restore/${encodeURIComponent(code)}`,
 	},
 	ProdVariations: {
 		Create: () => `${API_PATH.PROD_VARIATIONS}/`,

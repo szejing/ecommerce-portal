@@ -1,7 +1,6 @@
 import { h } from 'vue';
 import type { TableColumn } from '@nuxt/ui';
-import { formatCurrency, OrderStatus } from 'yeppi-common';
-import { UBadge, UIcon } from '#components';
+import { UBadge } from '#components';
 import type { OrderHistory } from '~/utils/types/order-history';
 import type { ItemModel } from '~/utils/models';
 import { getSortableHeader, headerCell, moneyCell, mutedCell, tableCellMeta } from './styles';
@@ -33,7 +32,7 @@ export function getCustomerOrderHistoryColumns(
 				}
 
 				return h('div', { class: 'flex flex-col gap-0.5' }, [
-					h('span', { class: 'font-medium text-default' }, `#${row.original.order_no}`),
+					h('span', { class: 'font-bold text-default' }, `#${row.original.order_no}`),
 					h('span', { class: 'text-sm text-muted' }, dateLabel),
 				]);
 			},
@@ -41,7 +40,7 @@ export function getCustomerOrderHistoryColumns(
 		{
 			id: 'items',
 			header: () => headerCell(t('table.items')),
-			cell: ({ row }) => h('span', { class: 'text-default' }, formatOrderItemsSummary(row.original.items)),
+			cell: ({ row }) => h('span', { class: 'text-default whitespace-normal wrap-anywhere' }, formatOrderItemsSummary(row.original.items)),
 		},
 		{
 			id: 'order_status',

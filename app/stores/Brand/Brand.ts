@@ -4,6 +4,7 @@ import type { ErrorResponse } from 'yeppi-common';
 import type { Brand } from '~/utils/types/brand';
 import type { BrandCreate } from '~/utils/types/form/brand-creation';
 import type { BaseODataReq } from '~/repository/base/base.req';
+import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/composables/confirmCatalogDeletion';
 
 type BrandFilter = {
 	query: string;
@@ -183,21 +184,30 @@ export const useBrandStore = defineStore('brandStore', {
 			}
 		},
 
-		async deleteBrand(brand: Brand) {
+		async deleteBrand(brand: Brand, confirm: ConfirmCatalogWarning): Promise<boolean> {
+			if (this.loading) return false;
 			this.loading = true;
 
 			const { $api } = useNuxtApp();
 
 			try {
-				await $api.brand.delete({ code: brand.code });
+				const result = await confirmCatalogDeletion(
+					() => $api.brand.deletePreview(brand.code),
+					confirm,
+					confirmation => $api.brand.delete({ code: brand.code }, confirmation),
+				);
+				if (!result) return false;
+				if (!result.success) throw new Error(result.message || 'catalogDeletion.failed');
 
 				successNotification(`Brand #${brand.code} Deleted !`);
 
-				const index = this.brands.findIndex((t) => t.code === brand.code);
-				this.brands.splice(index, 1);
+				this.brands = this.brands.filter(({ code }) => code !== brand.code);
+				this.total_brands = Math.max(0, this.total_brands - 1);
+				return true;
 			} catch (err: unknown | ErrorResponse) {
-				const message = (err as ErrorResponse).message ?? 'Failed to process brand';
+				const message = (err as ErrorResponse).message ?? 'catalogDeletion.failed';
 				failedNotification(message);
+				return false;
 			} finally {
 				this.loading = false;
 			}

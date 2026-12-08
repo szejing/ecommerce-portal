@@ -30,6 +30,7 @@ import type { ProductOptionInput } from './product-option';
 export type ProductVariantInput = {
   expected_inventory_quantity?: number;
 	variant_code?: string;
+	is_active?: boolean;
 	product_code?: string;
 	name?: string;
 	sku?: string;

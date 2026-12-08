@@ -9,8 +9,16 @@ import CounterSaleCatalogue from '~/components/Z/Modal/Order/CounterSaleCatalogu
 const overlayOpen = vi.fn();
 mockNuxtImport('useOverlay', () => () => ({ create: () => ({ open: overlayOpen }) }));
 
+const appointmentRouteQuery: Record<string, string> = {};
+mockNuxtImport('useRoute', () => () => ({
+	path: '/appointments/create',
+	fullPath: '/appointments/create',
+	query: appointmentRouteQuery,
+}));
+
 const modalStub = { template: '<div><slot name="body" /><slot name="footer" /></div>' };
 afterEach(() => {
+	for (const key of Object.keys(appointmentRouteQuery)) delete appointmentRouteQuery[key];
 	overlayOpen.mockReset();
 	vi.restoreAllMocks();
 	vi.useRealTimers();
@@ -94,6 +102,42 @@ describe('staff appointment entry', () => {
 		expect(retry).toHaveBeenCalledWith('APPT-1');
 		expect(create).toHaveBeenCalledTimes(1);
 		expect(wrapper.text()).not.toContain('Booking update failed');
+		wrapper.unmount();
+	}, 12000);
+
+	it('prefills the customer step from the customer page query', async () => {
+		const api = useNuxtApp().$api;
+		overlayOpen.mockReturnValueOnce({ result: Promise.resolve({ product: { code: 'SERVICE', name: 'Service', metadata: { requires_booking: true } } }) });
+		vi.spyOn(api.outlet, 'getMany').mockResolvedValue({ data: [] } as never);
+		vi.spyOn(api.paymentMethod, 'getMany').mockResolvedValue({ data: [] } as never);
+		vi.spyOn(api.appointment, 'getMany').mockResolvedValue({ data: [] } as never);
+		vi.spyOn(api.appointment, 'available').mockResolvedValue({ time_slots: [{ start_time: '09:00', end_time: '10:00', available: true }] });
+		Object.assign(appointmentRouteQuery, {
+			name: 'Ada Tan',
+			dial_code: '60',
+			phone_no: '123456789',
+			email: 'ada@example.com',
+		});
+		const wrapper = await mountSuspended(CreateAppointment, {
+			global: { stubs: { ZPagePanel: { template: '<main><slot /></main>' } } },
+		});
+		expect(wrapper.text()).toContain('Ada Tan');
+		expect(wrapper.text()).toContain('+60 123456789');
+		const choose = wrapper.findAll('button').find((button) => button.text().includes('Choose service'));
+		await choose!.trigger('click');
+		await flushPromises();
+		const slot = wrapper.findAll('button').find((button) => button.text().includes('09:00'));
+		await slot!.trigger('click');
+		await flushPromises();
+		const next = wrapper.findAll('button').find((button) => button.text() === 'Next');
+		await next!.trigger('click');
+		await flushPromises();
+		const inputs = wrapper.findAll('input');
+		expect((inputs[0]?.element as HTMLInputElement).value).toBe('Ada Tan');
+		expect(wrapper.text()).toContain('+60');
+		expect(inputs.some((input) => (input.element as HTMLInputElement).value === '123456789')).toBe(true);
+		expect(inputs.some((input) => (input.element as HTMLInputElement).value === 'ada@example.com')).toBe(true);
+		expect(overlayOpen).toHaveBeenCalledTimes(1);
 		wrapper.unmount();
 	}, 12000);
 

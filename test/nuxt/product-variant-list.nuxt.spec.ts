@@ -61,6 +61,26 @@ describe('ZInputProductVariantList', () => {
 		expect(wrapper.findAll('button[aria-label="Edit variant"]')).toHaveLength(2);
 	});
 
+	it('stages removal from a saved product and leaves absent variant combinations absent', async () => {
+		const wrapper = await mountSuspended(ZInputProductVariantList, {
+			props: {
+				product: baseProduct(),
+				variations: sizeVariations,
+				variants: [{
+					name: 'S',
+					variant_code: 'TEE_S',
+					price_types: [{ currency_code: 'MYR', orig_sell_price: 20 }],
+					options: [{ value: 'S' }],
+				}],
+				allowVariantRemoval: true,
+			},
+		});
+
+		expect(wrapper.findAll('button[aria-label="Edit variant"]')).toHaveLength(1);
+		await wrapper.get('button[aria-label="Remove variant"]').trigger('click');
+		expect(wrapper.emitted('update:variants')?.at(-1)).toEqual([[]]);
+	});
+
 	it('shows Available Quantity in Apply bar only when Manage Inventory is on', async () => {
 		const wrapper = await mountSuspended(ZInputProductVariantList, {
 			props: {

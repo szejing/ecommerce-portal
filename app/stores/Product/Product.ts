@@ -2,11 +2,14 @@ import { defineStore } from 'pinia';
 import { getFormattedDate, ProductStatus, type ErrorResponse } from 'yeppi-common';
 import { options_page_size } from '~/utils/options';
 import type { Product } from '~/utils/types/product';
+import type { CatalogDeleteConfirmation, ProductVariantDeletionsPreviewRequest } from '~/repository/base/catalog-deletion';
+import { confirmCatalogDeletion, type ConfirmCatalogWarning } from '~/composables/confirmCatalogDeletion';
 import { failedNotification, successNotification } from '../AppUi/AppUi';
 import type { ProductCreate, ProductUpdate } from '~/utils/types/form/product-creation';
 import { dir } from '~/utils/constants/dir';
 import type { CatalogProductType } from '~/repository/base/base.resp';
 import type { ImageReq } from '~/repository/modules/image/models/request/image.req';
+import type { UpdateProductReq } from '~/repository/modules/product/models/request/update-product.req';
 import type { ProductImportStreamResult, ProductImportTemplateType } from '~/repository/modules/product/product';
 import { resolveProductImportStoppedSummary, resolveProductImportSummary } from '~/utils/product-import-feedback';
 import { comboListingQuery, type ComboListingFilter } from '~/utils/combo-listing';
@@ -440,144 +443,185 @@ export const useProductStore = defineStore('productStore', {
 			await this.updateProduct({ code: product.code as string, is_active });
 		},
 
-		async updateProduct(product: Partial<ProductUpdate> & { code: string }) {
+		async updateProduct(product: Partial<ProductUpdate> & { code: string }, confirm?: ConfirmCatalogWarning): Promise<boolean> {
+			if (this.updating) return false;
 			const code = product.code;
 			this.updating = true;
 
 			const { $api } = useNuxtApp();
 
 			try {
-				// Only resolve images when provided (partial update)
-				let images: ImageReq[] | undefined;
-				if (product.images !== undefined) {
-					images = [];
-					if (product.images.length > 0) {
-						for (const [index, image] of product.images.entries()) {
-							if (image instanceof File) {
-								const resp = await $api.image.upload(image, `${dir.products}/${code}`, 'product-gallery', index + 1);
-								images.push({ id: resp.image.id, url: resp.image.url });
-							} else {
-								images.push({ id: image.id, url: image.url });
+				// Prepare uploads only after confirmation and reuse them if the preview changes.
+				const prepareBody = async () => {
+					// Only resolve images when provided (partial update)
+					let images: ImageReq[] | undefined;
+					if (product.images !== undefined) {
+						images = [];
+						if (product.images.length > 0) {
+							for (const [index, image] of product.images.entries()) {
+								if (image instanceof File) {
+									const resp = await $api.image.upload(image, `${dir.products}/${code}`, 'product-gallery', index + 1);
+									images.push({ id: resp.image.id, url: resp.image.url });
+								} else {
+									images.push({ id: image.id, url: image.url });
+								}
 							}
 						}
 					}
-				}
 
-				// Only resolve thumbnail when provided (partial update)
-				let thumbnail: ImageReq | undefined;
-				if (product.thumbnail !== undefined) {
-					if (product.thumbnail) {
-						if (product.thumbnail instanceof File) {
-							const resp = await $api.image.upload(product.thumbnail, `${dir.products}/${code}`, 'product-thumbnail');
-							thumbnail = {
-								id: resp.image.id,
-								url: resp.image.url,
-							};
+					// Only resolve thumbnail when provided (partial update)
+					let thumbnail: ImageReq | undefined;
+					if (product.thumbnail !== undefined) {
+						if (product.thumbnail) {
+							if (product.thumbnail instanceof File) {
+								const resp = await $api.image.upload(product.thumbnail, `${dir.products}/${code}`, 'product-thumbnail');
+								thumbnail = {
+									id: resp.image.id,
+									url: resp.image.url,
+								};
+							} else {
+								thumbnail = {
+									id: product.thumbnail.id,
+									url: product.thumbnail.url,
+								};
+							}
 						} else {
-							thumbnail = {
-								id: product.thumbnail.id,
-								url: product.thumbnail.url,
-							};
+							thumbnail = undefined;
 						}
-					} else {
-						thumbnail = undefined;
 					}
-				}
 
-				// Build payload with only defined fields (partial update: omit = no change)
-				const body: Record<string, unknown> = {};
-				if (product.composition !== undefined) body.composition = product.composition;
-				if (product.combo_components !== undefined) body.combo_components = product.combo_components;
-				if (product.manage_inventory !== undefined) body.manage_inventory = product.manage_inventory;
-				if (product.allow_preorder !== undefined) body.allow_preorder = product.allow_preorder;
-				if (product.appointment_deposit_amt !== undefined) body.appointment_deposit_amt = product.appointment_deposit_amt;
-				if (product.inventory_quantity !== undefined) body.inventory_quantity = product.inventory_quantity;
-				if (product.expected_inventory_quantity !== undefined) body.expected_inventory_quantity = product.expected_inventory_quantity;
-				if (product.slug !== undefined) body.slug = product.slug;
-				if (product.name !== undefined) body.name = product.name;
-				if (product.short_desc !== undefined) body.short_desc = product.short_desc;
-				if (product.long_desc !== undefined) body.long_desc = product.long_desc;
-				if (product.is_active !== undefined) body.is_active = product.is_active;
-				if (product.is_discountable !== undefined) body.is_discountable = product.is_discountable;
-				if (product.is_giftcard !== undefined) body.is_giftcard = product.is_giftcard;
-				if (product.status !== undefined) body.status = product.status;
-				if (product.type_id !== undefined) body.type_id = product.type_id;
-				if (product.metadata !== undefined) body.metadata = product.metadata;
-				if (product.tag_ids !== undefined) body.tag_ids = product.tag_ids;
-				if (product.brand_codes !== undefined) body.brand_codes = product.brand_codes;
-				if (product.category_codes !== undefined) body.category_codes = product.category_codes;
-				if (product.price_types !== undefined) body.price_types = product.price_types;
-				if (product.variations !== undefined) body.variations = product.variations;
-				if (product.variants !== undefined) body.variants = product.variants;
-				if (thumbnail !== undefined) body.thumbnail = thumbnail;
-				if (images !== undefined) body.images = images;
-
-				const data = await $api.product.update(code, body);
-
-				if (data.product) {
-					successNotification(`Product ${code} Updated !`);
-					this.products = this.products.map((p) => {
-						if (p.code === code) {
-							return data.product;
-						}
-						return p;
+					// Build payload with only defined fields (partial update: omit = no change)
+					const body: UpdateProductReq = {};
+					if (product.composition !== undefined) body.composition = product.composition;
+					if (product.combo_components !== undefined) body.combo_components = product.combo_components;
+					if (product.manage_inventory !== undefined) body.manage_inventory = product.manage_inventory;
+					if (product.allow_preorder !== undefined) body.allow_preorder = product.allow_preorder;
+					if (product.appointment_deposit_amt !== undefined) body.appointment_deposit_amt = product.appointment_deposit_amt;
+					if (product.inventory_quantity !== undefined) body.inventory_quantity = product.inventory_quantity;
+					if (product.expected_inventory_quantity !== undefined) body.expected_inventory_quantity = product.expected_inventory_quantity;
+					if (product.slug !== undefined) body.slug = product.slug;
+					if (product.name !== undefined) body.name = product.name;
+					if (product.short_desc !== undefined) body.short_desc = product.short_desc;
+					if (product.long_desc !== undefined) body.long_desc = product.long_desc;
+					if (product.is_active !== undefined) body.is_active = product.is_active;
+					if (product.is_discountable !== undefined) body.is_discountable = product.is_discountable;
+					if (product.is_giftcard !== undefined) body.is_giftcard = product.is_giftcard;
+					if (product.status !== undefined) body.status = product.status;
+					if (product.type_id !== undefined) body.type_id = product.type_id;
+					if (product.metadata !== undefined) body.metadata = product.metadata;
+					if (product.tag_ids !== undefined) body.tag_ids = product.tag_ids;
+					if (product.brand_codes !== undefined) body.brand_codes = product.brand_codes;
+					if (product.category_codes !== undefined) body.category_codes = product.category_codes;
+					if (product.price_types !== undefined) body.price_types = product.price_types;
+					if (product.variations !== undefined) body.variations = product.variations;
+					if (product.variants !== undefined) body.variants = product.variants;
+					if (thumbnail !== undefined) body.thumbnail = thumbnail;
+					if (images !== undefined) body.images = images;
+					return body;
+				};
+				let body: Awaited<ReturnType<typeof prepareBody>> | undefined;
+				const save = async (confirmation?: CatalogDeleteConfirmation) => {
+					body ??= await prepareBody();
+					const data = await $api.product.update(code, {
+						...body,
+						...(confirmation ? { variant_deletion_confirmation: confirmation } : {}),
 					});
+					if (!data.product) throw new Error('catalogDeletion.updateFailed');
+					return data.product;
+				};
+
+				let updated: Product | undefined;
+				if (confirm && product.variants !== undefined) {
+					const variants = product.variants;
+					const request: ProductVariantDeletionsPreviewRequest = {
+						variant_codes: variants.flatMap(variant => variant.variant_code ? [variant.variant_code] : []),
+					};
+					request.sellable_variant_codes = variants.flatMap((variant) =>
+						variant.variant_code && variant.is_active !== false &&
+						variant.price_types?.some(price => price.orig_sell_price != null || price.sale_price != null)
+							? [variant.variant_code] : [],
+					);
+					if (product.is_active !== undefined) request.is_active = product.is_active;
+					if (product.status !== undefined) request.status = product.status;
+					updated = await confirmCatalogDeletion(
+						() => $api.product.previewVariantDeletions(code, request),
+						confirm,
+						save,
+						() => save(),
+					);
+				} else {
+					updated = await save();
 				}
+				if (!updated) return false;
+
+				successNotification(`Product ${code} Updated !`);
+				this.products = this.products.map(product => product.code === code ? updated : product);
 
 				return true;
 			} catch (err: unknown | ErrorResponse) {
-				const message = (err as ErrorResponse).message ?? 'Failed to process product';
+				const message = (err as ErrorResponse).message ?? 'catalogDeletion.updateFailed';
 				failedNotification(message);
+				return false;
 			} finally {
 				this.updating = false;
 			}
 		},
 
-		async deleteProduct(code: string) {
-			this.loading = true;
-
+		async deleteProduct(code: string, confirm: ConfirmCatalogWarning): Promise<boolean> {
+			if (this.updating) return false;
+			this.updating = true;
 			const { $api } = useNuxtApp();
 
 			try {
-				const data = await $api.product.delete({ code });
+				const result = await confirmCatalogDeletion(
+					() => $api.product.deletePreview(code),
+					confirm,
+					confirmation => $api.product.delete({ code }, confirmation),
+				);
+				if (!result) return false;
+				if (!result.success) throw new Error(result.message || 'catalogDeletion.failed');
 
-				if (data.product) {
-					successNotification(`Product #${data.product.code} Deleted !`);
-
-					const index = this.products.findIndex((t) => t.code === data.product.code);
-					this.products.splice(index, 1);
-				}
-			} catch (err: unknown | ErrorResponse) {
-				const message = (err as ErrorResponse).message ?? 'Failed to process product';
-				failedNotification(message);
+				if (this.products.some(product => product.code === code)) this.total_products = Math.max(0, this.total_products - 1);
+				if (this.combos.some(product => product.code === code)) this.total_combos = Math.max(0, this.total_combos - 1);
+				this.products = this.products.filter(product => product.code !== code);
+				this.combos = this.combos.filter(product => product.code !== code);
+				successNotification('catalogDeletion.deleted', { name: code });
+				return true;
+			} catch (error) {
+				failedNotification((error as ErrorResponse).message ?? 'catalogDeletion.failed');
+				return false;
 			} finally {
-				this.loading = false;
+				this.updating = false;
 			}
 		},
 
-		async deleteVariant(code: string, variant_code: string) {
-			this.loading = true;
-
+		async deleteVariant(code: string, variantCode: string, confirm: ConfirmCatalogWarning): Promise<boolean> {
+			if (this.updating) return false;
+			this.updating = true;
 			const { $api } = useNuxtApp();
 
 			try {
-				const data = await $api.product.deleteVariant(code, variant_code);
+				const result = await confirmCatalogDeletion(
+					() => $api.product.deleteVariantPreview(code, variantCode),
+					confirm,
+					confirmation => $api.product.deleteVariant(code, variantCode, confirmation),
+				);
+				if (!result) return false;
+				if (!result.success) throw new Error(result.message || 'catalogDeletion.failed');
 
-				if (data.product) {
-					successNotification(`Variant #${variant_code} Deleted !`);
-
-					this.products = this.products.map((product) => {
-						if (product.code === code) {
-							return data.product;
-						}
-						return product;
-					});
+				this.products = this.products.map(product => product.code === code
+					? { ...product, variants: product.variants?.filter(variant => variant.variant_code !== variantCode) }
+					: product);
+				if (this.current_product?.code === code) {
+					this.current_product.variants = this.current_product.variants?.filter(variant => variant.variant_code !== variantCode);
 				}
-			} catch (err: unknown | ErrorResponse) {
-				const message = (err as ErrorResponse).message ?? 'Failed to process product';
-				failedNotification(message);
+				successNotification('catalogDeletion.deleted', { name: variantCode });
+				return true;
+			} catch (error) {
+				failedNotification((error as ErrorResponse).message ?? 'catalogDeletion.failed');
+				return false;
 			} finally {
-				this.loading = false;
+				this.updating = false;
 			}
 		},
 

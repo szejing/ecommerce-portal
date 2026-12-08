@@ -79,7 +79,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ZModalConfirmation, ZModalTagDetail } from '#components';
+import { ZModalTagDetail } from '#components';
 import { getTagColumns } from '~/utils/table-columns';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
 import type { Tag } from '~/utils/types/tag';
@@ -88,6 +88,7 @@ import { failedNotification } from '~/stores/AppUi/AppUi';
 import { ICONS } from '~/utils/icons';
 
 const overlay = useOverlay();
+const confirmDeletion = useCatalogDeleteConfirmation();
 const tagsStore = useProductTagStore();
 
 const TAG_COLUMN_LABELS = {
@@ -113,25 +114,8 @@ onMounted(async () => {
 	}
 });
 
-const deleteTag = async (tag: Tag) => {
-	const hasProducts = tag?.total_products && tag.total_products > 0;
-
-	const confirmModal = overlay.create(ZModalConfirmation, {
-		props: {
-			message: hasProducts ? t('pages.confirmDeleteTagWithProducts') : t('pages.confirmDeleteTag'),
-			action: 'delete',
-			onConfirm: async () => {
-				await tagsStore.deleteTag(tag);
-				confirmModal.close();
-			},
-			onCancel: () => {
-				confirmModal.close();
-			},
-		},
-	});
-
-	confirmModal.open();
-};
+const deleteTag = (tag: Tag) =>
+	tagsStore.deleteTag(tag, confirmDeletion(tag.value || String(tag.id)));
 
 const openTag = async (tag: Tag) => {
 	if (tag.is_internal) {

@@ -502,12 +502,24 @@ describe('ProductModule', () => {
 	});
 
 	it('delete', async () => {
-		await mod.delete({ code: 'P1' });
+		const confirmation = { confirmation_token: 'preview', accepted_warning_ids: ['variants'] };
+		await mod.delete({ code: 'P1' }, confirmation);
+		expect(lastFetch().opts.body).toEqual(confirmation);
 		expect(lastFetch().url).toBe(MerchantRoutes.Products.Delete('P1'));
 	});
 
+	it('previews variant removal during a product edit', async () => {
+		const changes = { variant_codes: ['V2'], sellable_variant_codes: ['V2'], is_active: true };
+		await mod.previewVariantDeletions('P1', changes);
+		expect(lastFetch().url).toBe(MerchantRoutes.Products.VariantDeletionsPreview('P1'));
+		expect(lastFetch().opts.method).toBe('POST');
+		expect(lastFetch().opts.body).toEqual(changes);
+	});
+
 	it('deleteVariant', async () => {
-		await mod.deleteVariant('P1', 'V1');
+		const confirmation = { confirmation_token: 'preview', accepted_warning_ids: ['variant'] };
+		await mod.deleteVariant('P1', 'V1', confirmation);
+		expect(lastFetch().opts.body).toEqual(confirmation);
 		expect(lastFetch().url).toBe(MerchantRoutes.Products.DeleteVariant('P1', 'V1'));
 	});
 
@@ -610,7 +622,9 @@ describe('ProductTagModule', () => {
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductTags.Create());
 		await mod.update(2, { name: 'u' } as any);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductTags.Update(2));
-		await mod.delete({ id: 2 } as any);
+		const confirmation = { confirmation_token: 'preview', accepted_warning_ids: ['products', 'discounts'] };
+		await mod.delete({ id: 2 }, confirmation);
+		expect(lastFetch().opts.body).toEqual(confirmation);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductTags.Delete(2));
 		await mod.restore({ id: 2 } as any);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductTags.Restore(2));
@@ -629,7 +643,9 @@ describe('ProductCategoryModule', () => {
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductCategories.Create());
 		await mod.update('CAT', { name: 'x' } as any);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductCategories.Update('CAT'));
-		await mod.delete({ code: 'CAT' } as any);
+		const confirmation = { confirmation_token: 'preview', accepted_warning_ids: ['category'] as const };
+		await mod.delete('CAT', { ...confirmation, accepted_warning_ids: [...confirmation.accepted_warning_ids] });
+		expect(lastFetch().opts.body).toEqual(confirmation);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductCategories.Delete('CAT'));
 		await mod.restore({ code: 'CAT' } as any);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductCategories.Restore('CAT'));
@@ -678,7 +694,9 @@ describe('ProductBrandModule', () => {
 		await mod.update('BR', payload);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductBrands.Update('BR'));
 		expect(lastFetch().opts.body).toEqual(removeNullValues(payload));
-		await mod.delete({ code: 'BR' } as any);
+		const confirmation = { confirmation_token: 'preview', accepted_warning_ids: ['products'] };
+		await mod.delete({ code: 'BR' }, confirmation);
+		expect(lastFetch().opts.body).toEqual(confirmation);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductBrands.Delete('BR'));
 		await mod.restore({ code: 'BR' } as any);
 		expect(lastFetch().url).toBe(MerchantRoutes.ProductBrands.Restore('BR'));

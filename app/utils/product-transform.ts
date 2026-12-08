@@ -77,6 +77,7 @@ export function transformProductToUpdate(
 				?.filter((variant) => variant != null)
 				.map((variant) => ({
 					variant_code: variant.variant_code,
+					is_active: variant.is_active,
 					product_code: variant.product_code,
 					name: variant.name,
 					sku: variant.sku,

@@ -107,6 +107,7 @@
 <script lang="ts" setup>
 import { ICONS } from '~/utils/icons';
 import type { Category } from '~/utils/types/category';
+import { categoryChildren, categoryPaths } from '~/utils/category-tree';
 
 const { t } = useI18n();
 
@@ -121,7 +122,7 @@ const emit = defineEmits<{
 }>();
 
 const categoryStore = useProductCategoryStore();
-const { categories: rootCategories, loading } = storeToRefs(categoryStore);
+const { assignableCategories: rootCategories } = storeToRefs(categoryStore);
 
 const searchTerm = ref('');
 const selectedLevel1 = ref<Category | null>(null);
@@ -139,48 +140,18 @@ onMounted(async () => {
 	}
 });
 
-/** Restore selection path from a previously selected category */
+/** Restore a selection only when its entire branch remains assignable. */
 const restoreSelection = (category: Category) => {
-	// Walk up the tree to find the selection path
-	if (category.parent_category) {
-		const parent = category.parent_category;
-		if (parent.parent_category) {
-			// 3 levels deep
-			const grandParent = parent.parent_category;
-			const rootMatch = rootCategories.value.find((c) => c.code === grandParent.code);
-			if (rootMatch) {
-				selectedLevel1.value = rootMatch;
-				const l2Match = getChildren(rootMatch).find((c) => c.code === parent.code);
-				if (l2Match) {
-					selectedLevel2.value = l2Match;
-					const l3Match = getChildren(l2Match).find((c) => c.code === category.code);
-					if (l3Match) selectedLevel3.value = l3Match;
-				}
-			}
-		} else {
-			// 2 levels deep
-			const rootMatch = rootCategories.value.find((c) => c.code === parent.code);
-			if (rootMatch) {
-				selectedLevel1.value = rootMatch;
-				const l2Match = getChildren(rootMatch).find((c) => c.code === category.code);
-				if (l2Match) selectedLevel2.value = l2Match;
-			}
-		}
-	} else {
-		// 1 level deep (root)
-		const rootMatch = rootCategories.value.find((c) => c.code === category.code);
-		if (rootMatch) selectedLevel1.value = rootMatch;
-	}
-};
-
-/** Get children of a category */
-const getChildren = (cat: Category): Category[] => {
-	return cat.category_children ?? cat.children ?? [];
+	const path = categoryPaths(rootCategories.value).find(categories => categories.at(-1)?.code === category.code);
+	if (!path) return;
+	selectedLevel1.value = path[0] ?? null;
+	selectedLevel2.value = path[1] ?? null;
+	selectedLevel3.value = path[2] ?? null;
 };
 
 /** Check if category has children */
 const hasChildren = (cat: Category): boolean => {
-	return getChildren(cat).length > 0;
+	return categoryChildren(cat).length > 0;
 };
 
 /** Filtered root categories based on search */
@@ -197,19 +168,19 @@ const filteredRootCategories = computed(() => {
 const matchesSearch = (cat: Category, term: string): boolean => {
 	if (cat.code.toLowerCase().includes(term)) return true;
 	if (cat.description?.toLowerCase().includes(term)) return true;
-	return getChildren(cat).some((child) => matchesSearch(child, term));
+	return categoryChildren(cat).some((child) => matchesSearch(child, term));
 };
 
 /** Level 2 categories */
 const level2Categories = computed<Category[]>(() => {
 	if (!selectedLevel1.value) return [];
-	return getChildren(selectedLevel1.value);
+	return categoryChildren(selectedLevel1.value);
 });
 
 /** Level 3 categories */
 const level3Categories = computed<Category[]>(() => {
 	if (!selectedLevel2.value) return [];
-	return getChildren(selectedLevel2.value);
+	return categoryChildren(selectedLevel2.value);
 });
 
 /** Select level 1 category */

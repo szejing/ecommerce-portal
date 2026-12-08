@@ -1,49 +1,58 @@
 <template>
 	<UModal
-		:title="t('components.zModal.updateCategory')"
+		:title="t(pendingDeactivation ? 'categoryManagement.deactivateTitle' : 'components.zModal.updateCategory')"
+		:close="{ onClick: () => emit('close') }"
 		:ui="{
 			content: 'w-full sm:max-w-[60%] md:max-w-[40%] lg:max-w-[30%]', footer: 'max-sm:px-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
 		}"
 	>
 		<template #body>
-			<UForm ref="formRef" :schema="categorySchema" :state="state.category" class="space-y-4" @submit="onSubmit">
+			<p v-if="pendingDeactivation">{{ t('categoryManagement.deactivateMessage') }}</p>
+			<UForm v-else ref="formRef" :schema="categorySchema" :state="state" class="space-y-4" @submit="onSubmit">
 				<div class="w-full">
-					<ZDropzone class="mt-2" :existing-images="[state.category.thumbnail]" @files-selected="updateThumbnail" />
+					<ZDropzone class="mt-2" :existing-images="[state.thumbnail]" @files-selected="updateThumbnail" />
 				</div>
 
 				<div class="w-full hidden">
-					<ZDropzone class="mt-2" multiple :existing-images="state.category.images" @files-selected="updateImages" />
+					<ZDropzone class="mt-2" multiple :existing-images="state.images" @files-selected="updateImages" />
 				</div>
 
 				<div class="flex justify-end">
 					<USwitch
-						v-model="state.category.is_active"
+						v-model="state.is_active"
 						class="mt-2"
 						:label="
 							t('components.zModal.categoryDetail.currentStatusLabel', {
-								status: state.category.is_active ? t('components.zModal.categoryDetail.statusActive') : t('components.zModal.categoryDetail.statusDisabled'),
+								status: state.is_active ? t('components.zModal.categoryDetail.statusActive') : t('components.zModal.categoryDetail.statusDisabled'),
 							})
 						"
 					/>
 				</div>
 
 				<!-- *********************** General Info *********************** -->
-				<ZInputProductCategoryGeneralInfo v-model:code="state.category.code" v-model:description="state.category.description" is-update />
+				<ZInputProductCategoryGeneralInfo v-model:code="state.code" v-model:description="state.description" is-update />
 				<!-- *********************** General Info *********************** -->
 
-				<div class="w-full">
-					<h4 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">{{ t('components.zModal.parentCategory') }}</h4>
-					<ZSelectMenuCategory v-model:category="state.category.parent_category" :ignore-codes="[state.category.code]" class="mt-2 w-full" />
-				</div>
+				<UFormField :label="t('components.zModal.parentCategory')">
+					<ZSelectMenuCategory v-model:category="state.parent_category" :edited-code="state.code" class="w-full" />
+				</UFormField>
 			</UForm>
 		</template>
 
 		<template #footer>
-			<div class="flex w-full flex-wrap items-center justify-between gap-2 max-sm:[&_button]:min-h-11">
-				<UButton color="error" variant="ghost" class="opacity-50 hover:opacity-100" @click="onDelete">{{ t('components.zModal.delete') }}</UButton>
+			<div v-if="pendingDeactivation" class="flex w-full justify-between gap-2 max-sm:[&_button]:min-h-11">
+				<UButton color="neutral" variant="soft" :disabled="updating" @click="pendingDeactivation = undefined">
+					{{ t('common.cancel') }}
+				</UButton>
+				<UButton color="error" :loading="updating" @click="confirmDeactivation">
+					{{ t('categoryManagement.deactivateAction') }}
+				</UButton>
+			</div>
+			<div v-else class="flex w-full flex-wrap items-center justify-between gap-2 max-sm:[&_button]:min-h-11">
+				<UButton color="error" variant="ghost" class="opacity-50 hover:opacity-100" :disabled="updating" @click="emit('close', 'delete')">{{ t('components.zModal.delete') }}</UButton>
 
 				<div class="flex flex-wrap justify-end gap-2 sm:gap-4">
-					<UButton color="neutral" variant="soft" @click="onCancel">{{ t('common.cancel') }}</UButton>
+					<UButton color="neutral" variant="soft" :disabled="updating" @click="emit('close')">{{ t('common.cancel') }}</UButton>
 					<UButton color="primary" variant="solid" :loading="updating" @click="submitForm">{{ t('components.zModal.update') }}</UButton>
 				</div>
 			</div>
@@ -56,23 +65,27 @@ import type { FormSubmitEvent } from '#ui/types';
 import type { z } from 'zod';
 import { UpdateCategoryValidation } from '~/utils/schema';
 import type { Category } from '~/utils/types/category';
+import type { CategoryUpdate } from '~/utils/types/form/category-update';
 
 const { t } = useI18n();
 const categorySchema = computed(() => UpdateCategoryValidation(t));
 
 type Schema = z.infer<ReturnType<typeof UpdateCategoryValidation>>;
 
-const props = defineProps({
-	category: {
-		type: Object as PropType<Category>,
-		required: true,
-	},
-});
-const emit = defineEmits(['update', 'delete', 'cancel']);
+const props = defineProps<{ category: Category }>();
+const emit = defineEmits<{
+	update: [category: CategoryUpdate];
+	close: [action?: 'delete'];
+}>();
 
+const wasActive = props.category.is_active !== false;
+const originalParentCode = props.category.parent_category_code ?? props.category.parent_category?.code;
 const state = reactive({
-	category: props.category,
+	...props.category,
+	is_active: wasActive,
+	parent_category: originalParentCode ? { code: originalParentCode } : null,
 });
+const pendingDeactivation = ref<CategoryUpdate>();
 
 const categoryStore = useProductCategoryStore();
 const { updating } = storeToRefs(categoryStore);
@@ -88,23 +101,29 @@ const updateImages = (files: File[]) => {
 	newImages.value = files;
 };
 
-const onSubmit = async (event: FormSubmitEvent<Schema>) => {
-	const { code, description, is_active, is_internal, parent_category } = event.data;
+const onSubmit = (event: FormSubmitEvent<Schema>) => {
+	const { description, is_active, parent_category } = event.data;
+	const parentCode = parent_category?.code;
+	const updates: CategoryUpdate = {
+		description,
+		is_active,
+		parent_category: parentCode === originalParentCode ? undefined : parentCode ? { code: parentCode } : null,
+		thumbnail: newThumbnail.value,
+		images: newImages.value,
+	};
 
-	emit('update', { code, description, is_active, is_internal, parent_category, thumbnail: newThumbnail.value, images: newImages.value });
+	if (wasActive && !is_active) {
+		pendingDeactivation.value = updates;
+		return;
+	}
+	emit('update', updates);
 };
 
 const submitForm = () => {
 	formRef.value?.submit();
 };
 
-const onCancel = () => {
-	emit('cancel');
-};
-
-const onDelete = () => {
-	emit('delete');
+const confirmDeactivation = () => {
+	if (pendingDeactivation.value) emit('update', { ...pendingDeactivation.value, confirm_deactivation: true });
 };
 </script>
-
-<style scoped></style>
