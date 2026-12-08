@@ -93,6 +93,7 @@
 									<template v-if="selectedSlot">{{ fullDateLabel }} · {{ selectedSlot.start_time }} – {{ selectedSlot.end_time }}</template>
 									<template v-else>{{ fullDateLabel }} · {{ t('staffAppointment.pickTime') }}</template>
 								</p>
+								<p v-if="knownCustomer" class="mt-1 truncate text-muted">{{ knownCustomer }}</p>
 							</div>
 						</div>
 					</section>
@@ -416,6 +417,7 @@ import { getAppointmentStatusColor } from '~/utils/options';
 import { ZModalOrderCounterSaleCatalogue, ZModalOrderCounterSaleCustomers, ZModalAppointmentPaymentQr } from '#components';
 
 const { t } = useI18n();
+const route = useRoute();
 const { $api } = useNuxtApp();
 const overlay = useOverlay();
 useHead({ title: () => t('staffAppointment.title') });
@@ -537,6 +539,11 @@ const footerSummary = computed(() => {
 	if (!service.value) return t('staffAppointment.chooseServiceFirst');
 	const when = selectedSlot.value ? `${fullDateLabel.value} · ${selectedSlot.value.start_time} – ${selectedSlot.value.end_time}` : `${fullDateLabel.value} · ${t('staffAppointment.pickTime')}`;
 	return `${service.value.name} · ${when}`;
+});
+const knownCustomer = computed(() => {
+	const label = name.value.trim();
+	const phone = mobile.value.trim() ? `${dial.value} ${mobile.value.trim()}` : '';
+	return [label, phone].filter(Boolean).join(' · ');
 });
 const currencyCode = computed(() => done.value?.currency_code || quote.value?.currency_code || 'MYR');
 const money = (value: number) => formatCurrency(Number(value), currencyCode.value);
@@ -791,7 +798,19 @@ async function openQr() {
 function pickDefaultOutlet() {
 	return outlets.value.find((value) => value.code === 'HQ')?.code || outlets.value[0]?.code || '';
 }
+function applyCustomerQuery() {
+	const q = route.query;
+	if (typeof q.name === 'string') name.value = q.name;
+	if (typeof q.email === 'string') email.value = q.email;
+	if (typeof q.phone_no === 'string') mobile.value = q.phone_no;
+	if (typeof q.dial_code === 'string') {
+		const code = q.dial_code.replace(/\D/g, '');
+		if (code) dial.value = `+${code}`;
+	}
+}
+
 onMounted(async () => {
+	applyCustomerQuery();
 	void loadMonthBookings(calendarPlaceholder.value.year, calendarPlaceholder.value.month);
 	try {
 		const outletResponse = await $api.outlet.getMany({ $top: 100 });

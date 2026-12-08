@@ -35,12 +35,18 @@
 								{{ current_customer.email_address }}
 							</span>
 						</div>
-						<div class="flex flex-wrap items-center gap-2 pt-1">
-							<UBadge v-if="isVip" color="warning" variant="subtle" size="sm"> VIP </UBadge>
-							<span class="text-sm text-muted"> {{ t('pages.totalSpend') }}: {{ formatCurrency(current_customer.total_spent ?? 0, 'MYR') }} </span>
-						</div>
 					</div>
-					<UButton :label="t('pages.newSale')" icon="i-heroicons-plus" class="min-h-11 w-full sm:w-auto" @click="onOrder" />
+					<div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-end">
+						<UButton
+							:label="t('staffAppointment.title')"
+							icon="i-heroicons-calendar-days"
+							color="primary"
+							variant="soft"
+							class="min-h-11 w-full justify-center sm:w-auto"
+							@click="onAppointment"
+						/>
+						<UButton :label="t('pages.newSale')" icon="i-heroicons-plus" color="success" class="min-h-11 w-full justify-center sm:w-auto" @click="onOrder" />
+					</div>
 				</div>
 			</UCard>
 
@@ -78,7 +84,7 @@
 				</UCard>
 
 				<!-- Right: Tabs -->
-				<UCard class="lg:col-span-2">
+				<UCard class="min-w-0 lg:col-span-2">
 					<UTabs
 						v-model="activeTab"
 						:items="tabItems"
@@ -123,47 +129,65 @@
 						<!-- Appointments -->
 						<template #appointments>
 							<div class="py-2">
-								<div v-if="appointmentsLoading" class="space-y-2 lg:hidden" role="status">
-									<span class="sr-only">{{ t('common.loading') }}</span>
-									<USkeleton v-for="index in 3" :key="index" class="h-16 w-full" />
-								</div>
-								<div v-else-if="!pagedCustomerAppointments.length" class="flex flex-col items-center justify-center gap-3 py-12 lg:hidden">
-									<UIcon name="i-heroicons-calendar-days" class="h-16 w-16 text-neutral-300" />
-									<div class="text-center">
-										<p class="font-medium text-default">{{ t('pages.noAppointmentsFoundForCustomer') }}</p>
-										<p class="mt-1 max-w-sm text-sm text-muted">{{ t('pages.noAppointmentsFoundForCustomerDescription') }}</p>
+								<div
+									ref="appointmentsList"
+									:class="historyScrollClass"
+									role="region"
+									:aria-label="t('nav.appointments')"
+									:tabindex="pagedCustomerAppointments.length ? 0 : undefined"
+								>
+									<div v-if="appointmentsLoading" class="space-y-2 lg:hidden" role="status">
+										<span class="sr-only">{{ t('common.loading') }}</span>
+										<USkeleton v-for="index in 3" :key="index" class="h-16 w-full" />
 									</div>
-								</div>
-								<ul v-else class="divide-y divide-default border-y border-default lg:hidden">
-									<li v-for="appointment in pagedCustomerAppointments" :key="appointment.code" class="space-y-1 py-3">
-										<div class="flex items-start justify-between gap-2">
-											<span class="min-w-0 text-sm font-semibold text-highlighted wrap-anywhere">
-												{{ appointment.appt_desc || appointment.code }}
-											</span>
-											<UBadge :color="getAppointmentStatusColor(appointment.status)" variant="subtle" class="shrink-0">
-												{{ t('options.' + appointment.status.toLowerCase()) }}
-											</UBadge>
+									<div v-else-if="!pagedCustomerAppointments.length" class="flex flex-col items-center justify-center gap-3 py-12 lg:hidden">
+										<UIcon name="i-heroicons-calendar-days" class="h-16 w-16 text-neutral-300" />
+										<div class="text-center">
+											<p class="font-medium text-default">{{ t('pages.noAppointmentsFoundForCustomer') }}</p>
+											<p class="mt-1 max-w-sm text-sm text-muted">{{ t('pages.noAppointmentsFoundForCustomerDescription') }}</p>
 										</div>
-										<p class="text-xs text-muted">{{ appointment.code }}</p>
-										<p class="text-xs text-muted">{{ formatAppointmentWhen(appointment) }}</p>
-										<p v-if="appointment.duration != null" class="text-xs text-muted">
-											{{ t('pages.durationMinutes', { n: appointment.duration }) }}
-										</p>
-									</li>
-								</ul>
-								<UTable class="hidden lg:block" :data="pagedCustomerAppointments" :columns="appointmentColumns" :loading="appointmentsLoading">
-									<template #empty>
-										<div class="flex flex-col items-center justify-center py-12 gap-3">
-											<UIcon name="i-heroicons-calendar-days" class="w-16 h-16 text-neutral-300" />
-											<div class="text-center">
-												<p class="font-medium text-default">{{ t('pages.noAppointmentsFoundForCustomer') }}</p>
-												<p class="text-sm text-muted mt-1 max-w-sm">
-													{{ t('pages.noAppointmentsFoundForCustomerDescription') }}
+									</div>
+									<ul v-else class="divide-y divide-default border-y border-default lg:hidden">
+										<li v-for="{ appointment, date, time } in mobileAppointments" :key="appointment.code" class="space-y-2 py-3">
+											<div class="flex items-start justify-between gap-2">
+												<div class="min-w-0 space-y-0.5 wrap-anywhere">
+													<p class="text-sm font-medium text-highlighted">{{ appointment.appt_desc || t('pages.noDescription') }}</p>
+													<p class="text-xs text-muted">{{ appointment.code }}</p>
+												</div>
+												<UBadge :color="getAppointmentStatusColor(appointment.status)" variant="subtle" class="shrink-0">
+													{{ t('options.' + appointment.status.toLowerCase()) }}
+												</UBadge>
+											</div>
+											<div class="space-y-0.5 tabular-nums">
+												<p class="text-sm font-medium leading-5 text-default">{{ date }}</p>
+												<p v-if="time" class="text-sm leading-5 text-muted">{{ time }}</p>
+												<p v-if="appointment.duration != null" class="text-xs text-muted">
+													{{ t('pages.durationMinutes', { n: appointment.duration }) }}
 												</p>
 											</div>
-										</div>
-									</template>
-								</UTable>
+										</li>
+									</ul>
+									<UTable
+										class="hidden lg:block"
+										:data="pagedCustomerAppointments"
+										:columns="appointmentColumns"
+										:loading="appointmentsLoading"
+										sticky="header"
+										:ui="historyTableUi"
+									>
+										<template #empty>
+											<div class="flex flex-col items-center justify-center py-12 gap-3">
+												<UIcon name="i-heroicons-calendar-days" class="w-16 h-16 text-neutral-300" />
+												<div class="text-center">
+													<p class="font-medium text-default">{{ t('pages.noAppointmentsFoundForCustomer') }}</p>
+													<p class="text-sm text-muted mt-1 max-w-sm">
+														{{ t('pages.noAppointmentsFoundForCustomerDescription') }}
+													</p>
+												</div>
+											</div>
+										</template>
+									</UTable>
+								</div>
 								<div v-if="customer_appointments.length > appointmentsPagination.page_size" class="flex justify-end pt-4">
 									<ZPagination
 										:page="appointmentsPagination.current_page"
@@ -178,47 +202,63 @@
 						<!-- Orders -->
 						<template #orders>
 							<div class="py-2">
-								<div v-if="loading && !pagedCustomerOrders.length" class="space-y-2 lg:hidden" role="status">
-									<span class="sr-only">{{ t('common.loading') }}</span>
-									<USkeleton v-for="index in 3" :key="index" class="h-16 w-full" />
-								</div>
-								<div v-else-if="!pagedCustomerOrders.length" class="flex flex-col items-center justify-center gap-3 py-12 lg:hidden">
-									<UIcon name="i-heroicons-shopping-cart" class="h-16 w-16 text-neutral-300" />
-									<div class="text-center">
-										<p class="font-medium text-default">{{ t('pages.noOrdersFoundForCustomer') }}</p>
-										<p class="mt-1 max-w-sm text-sm text-muted">{{ t('pages.noOrdersFoundForCustomerDescription') }}</p>
+								<div
+									ref="ordersList"
+									:class="historyScrollClass"
+									role="region"
+									:aria-label="t('nav.orders')"
+									:tabindex="pagedCustomerOrders.length ? 0 : undefined"
+								>
+									<div v-if="loading && !pagedCustomerOrders.length" class="space-y-2 lg:hidden" role="status">
+										<span class="sr-only">{{ t('common.loading') }}</span>
+										<USkeleton v-for="index in 3" :key="index" class="h-16 w-full" />
 									</div>
-								</div>
-								<ul v-else class="divide-y divide-default border-y border-default lg:hidden">
-									<li v-for="order in pagedCustomerOrders" :key="`${order.type}:${order.order_no}`">
-										<ZRecordLink :to="`/orders/${encodeURIComponent(order.order_no)}?type=${order.type}`">
-											<span class="block text-sm font-semibold text-highlighted">#{{ order.order_no }}</span>
-											<span class="block text-xs text-muted">{{ formatOrderDate(order) }}</span>
-											<span class="block text-sm text-muted wrap-anywhere">{{ formatOrderItemsSummary(order.items) }}</span>
-											<template #trailing>
-												<UBadge v-if="order.status" :color="getOrderStatusColor(order.status) ?? 'neutral'" variant="subtle" class="whitespace-normal">
-													{{ getOrderStatusOption(t, order.status)?.label ?? order.status }}
-												</UBadge>
-												<span class="text-sm font-medium tabular-nums">
-													{{ formatCurrency(order.net_total ?? 0, order.currency?.code ?? 'MYR') }}
-												</span>
-											</template>
-										</ZRecordLink>
-									</li>
-								</ul>
-								<UTable class="hidden lg:block" :data="pagedCustomerOrders" :columns="orderColumns" :loading="loading" :ui="{ tr: 'cursor-pointer' }" @select="selectOrder">
-									<template #empty>
-										<div class="flex flex-col items-center justify-center py-12 gap-3">
-											<UIcon name="i-heroicons-shopping-cart" class="w-16 h-16 text-neutral-300" />
-											<div class="text-center">
-												<p class="font-medium text-default">{{ t('pages.noOrdersFoundForCustomer') }}</p>
-												<p class="text-sm text-muted mt-1 max-w-sm">
-													{{ t('pages.noOrdersFoundForCustomerDescription') }}
-												</p>
-											</div>
+									<div v-else-if="!pagedCustomerOrders.length" class="flex flex-col items-center justify-center gap-3 py-12 lg:hidden">
+										<UIcon name="i-heroicons-shopping-cart" class="h-16 w-16 text-neutral-300" />
+										<div class="text-center">
+											<p class="font-medium text-default">{{ t('pages.noOrdersFoundForCustomer') }}</p>
+											<p class="mt-1 max-w-sm text-sm text-muted">{{ t('pages.noOrdersFoundForCustomerDescription') }}</p>
 										</div>
-									</template>
-								</UTable>
+									</div>
+									<ul v-else class="divide-y divide-default border-y border-default lg:hidden">
+										<li v-for="order in pagedCustomerOrders" :key="`${order.type}:${order.order_no}`">
+											<ZRecordLink :to="`/orders/${encodeURIComponent(order.order_no)}?type=${order.type}`">
+												<span class="block text-sm font-bold text-highlighted">#{{ order.order_no }}</span>
+												<span class="block text-xs text-muted">{{ formatOrderDate(order) }}</span>
+												<span class="block text-sm text-muted wrap-anywhere">{{ formatOrderItemsSummary(order.items) }}</span>
+												<template #trailing>
+													<UBadge v-if="order.status" :color="getOrderStatusColor(order.status) ?? 'neutral'" variant="subtle" class="whitespace-normal">
+														{{ getOrderStatusOption(t, order.status)?.label ?? order.status }}
+													</UBadge>
+													<span class="text-sm font-medium tabular-nums">
+														{{ formatCurrency(order.net_total ?? 0, order.currency?.code ?? 'MYR') }}
+													</span>
+												</template>
+											</ZRecordLink>
+										</li>
+									</ul>
+									<UTable
+										class="hidden lg:block"
+										:data="pagedCustomerOrders"
+										:columns="orderColumns"
+										:loading="loading"
+										sticky="header"
+										:ui="historyTableUi"
+										@select="selectOrder"
+									>
+										<template #empty>
+											<div class="flex flex-col items-center justify-center py-12 gap-3">
+												<UIcon name="i-heroicons-shopping-cart" class="w-16 h-16 text-neutral-300" />
+												<div class="text-center">
+													<p class="font-medium text-default">{{ t('pages.noOrdersFoundForCustomer') }}</p>
+													<p class="text-sm text-muted mt-1 max-w-sm">
+														{{ t('pages.noOrdersFoundForCustomerDescription') }}
+													</p>
+												</div>
+											</div>
+										</template>
+									</UTable>
+								</div>
 								<div v-if="customer_orders.length > ordersPagination.page_size" class="flex justify-end pt-4">
 									<ZPagination
 										:page="ordersPagination.current_page"
@@ -249,6 +289,7 @@ import { formatCurrency } from 'yeppi-common';
 import type { ItemModel } from '~/utils/models';
 import { getAppointmentStatusColor, getOrderStatusColor, getOrderStatusOption } from '~/utils/options';
 import { getCustomerAppointmentColumns, getCustomerOrderHistoryColumns } from '~/utils/table-columns';
+import { formatCustomerAppointmentSchedule } from '~/utils/table-columns/customer-appointment';
 import type { Appointment } from '~/utils/types/appointment';
 import type { OrderHistory } from '~/utils/types/order-history';
 import type { CustomerInsightKey, CustomerInsightConfidence, CustomerInsightSeverity } from 'yeppi-common';
@@ -259,7 +300,7 @@ const custNo = computed(() => String(route.params.customer_no ?? ''));
 const customer_not_found = ref(false);
 const customerStore = useCustomerStore();
 const appointmentStore = useAppointmentStore();
-const { loading, processing, current_customer, customer_orders } = storeToRefs(customerStore);
+const { loading, current_customer, customer_orders } = storeToRefs(customerStore);
 const { t } = useI18n();
 
 useHead({ title: () => t('pages.customerDetailTitle') });
@@ -275,8 +316,6 @@ const phoneDisplay = computed(() => {
 	if (c?.dial_code && c?.phone_no) return `(${c.dial_code}) ${c.phone_no}`;
 	return c?.dial_code ? `(${c.dial_code})` : c.phone_no;
 });
-
-const isVip = computed(() => (current_customer.value?.total_spent ?? 0) >= 1000);
 
 const joinedDisplay = computed(() => {
 	const c = current_customer.value;
@@ -316,6 +355,10 @@ const totalAppointmentsCount = ref(0);
 const customer_appointments = ref<Appointment[]>([]);
 const appointmentsLoading = computed(() => appointmentStore.loading);
 
+const historyScrollClass =
+	'max-h-[min(50dvh,32rem)] overflow-y-auto overscroll-y-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary';
+const historyTableUi = { root: 'overflow-visible', th: 'px-2 xl:px-4', td: 'px-2 align-top xl:px-4' };
+
 const appointmentColumns = computed(() => getCustomerAppointmentColumns(t));
 
 const appointmentsPagination = reactive({
@@ -329,18 +372,16 @@ const pagedCustomerAppointments = computed(() => {
 	return customer_appointments.value.slice(start, end);
 });
 
+const appointmentsList = useTemplateRef<HTMLElement>('appointmentsList');
+
 const updateAppointmentsPage = (page: number) => {
 	appointmentsPagination.current_page = page;
+	appointmentsList.value?.scrollTo({ top: 0 });
 };
 
-const formatAppointmentWhen = (appointment: Appointment): string => {
-	if (!appointment.start_date_time) return '—';
-	try {
-		return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(appointment.start_date_time));
-	} catch {
-		return String(appointment.start_date_time);
-	}
-};
+const mobileAppointments = computed(() =>
+	pagedCustomerAppointments.value.map((appointment) => ({ appointment, ...formatCustomerAppointmentSchedule(appointment) })),
+);
 
 const formatOrderDate = (order: OrderHistory): string => {
 	const value = order.order_date_time;
@@ -371,8 +412,11 @@ const pagedCustomerOrders = computed(() => {
 	return customer_orders.value.slice(start, end);
 });
 
+const ordersList = useTemplateRef<HTMLElement>('ordersList');
+
 const updateOrdersPage = (page: number) => {
 	ordersPagination.current_page = page;
+	ordersList.value?.scrollTo({ top: 0 });
 };
 
 const selectOrder = (_e: Event, row: TableRow<OrderHistory>) => {
@@ -395,14 +439,6 @@ const handleAddInsight = async (payload: { key: CustomerInsightKey; note?: strin
 	});
 };
 
-const handleRemoveInsight = async (insightId: string) => {
-	await customerStore.removeCustomerInsight(custNo.value, insightId);
-};
-
-const onEdit = () => {
-	// TODO: navigate to edit customer or open modal
-};
-
 const onOrder = () => {
 	const customer = current_customer.value;
 	if (!customer) return;
@@ -418,7 +454,17 @@ const onOrder = () => {
 };
 
 const onAppointment = () => {
-	// TODO: navigate to create appointment with customer pre-filled
+	const customer = current_customer.value;
+	if (!customer) return;
+	navigateTo({
+		path: '/appointments/create',
+		query: {
+			dial_code: customer.dial_code ?? '',
+			phone_no: customer.phone_no ?? '',
+			name: customer.name ?? '',
+			email: customer.email_address ?? '',
+		},
+	});
 };
 
 onBeforeMount(async () => {
