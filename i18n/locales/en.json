@@ -77,6 +77,8 @@
 		"additionalSettings": "Additional settings",
 		"additionalSettingsDesc": "Checkout details",
 		"checkoutDetails": "Details required at checkout",
+		"livestreamUrl": "Livestream URL",
+		"showJoiningCount": "Show joining count on the storefront",
 		"save": "Save event",
 		"policy": "Event policy PDF",
 		"policyDesc": "Policy PDF for buyers",

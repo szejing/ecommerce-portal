@@ -114,21 +114,7 @@ import type { Product } from '~/utils/types/product';
 
 const { t } = useI18n();
 
-export type EventDetailsLayoutState = {
-	name: string;
-	venue: string;
-	description: string;
-	latitude: number | null;
-	longitude: number | null;
-	timezone: string;
-	starts_at: string;
-	ends_at: string;
-	sales_start: string;
-	sales_end: string;
-	early_bird_start: string;
-	early_bird_end: string;
-	participant_policy: EventDetailsForm['participant_policy'];
-};
+export type EventDetailsLayoutState = EventDetailsForm;
 
 type TicketTypeRow = EventTicketTypeInput & { id?: string; key?: string };
 

@@ -82,6 +82,8 @@ export type MerchantEvent = {
 	id: string;
 	name: string;
 	description: string;
+	livestream_url?: string | null;
+	show_joining_count?: boolean;
 	venue: string;
 	latitude: number | null;
 	longitude: number | null;
@@ -111,6 +113,8 @@ export type EventDetailsSource = Partial<Pick<
 	MerchantEvent,
 	| 'name'
 	| 'description'
+	| 'livestream_url'
+	| 'show_joining_count'
 	| 'venue'
 	| 'latitude'
 	| 'longitude'
@@ -160,6 +164,8 @@ export function initialEventDetailsForm(event?: EventDetailsSource | null): Even
 		name: event?.name ?? '',
 		venue: event?.venue ?? '',
 		description: event?.description ?? '',
+		livestream_url: event?.livestream_url ?? '',
+		show_joining_count: event?.show_joining_count ?? false,
 		latitude: parseOptionalCoord(event?.latitude),
 		longitude: parseOptionalCoord(event?.longitude),
 		timezone,
@@ -184,6 +190,7 @@ export function eventScheduleValue(form: EventDetailsForm, field: EventScheduleF
 export function eventDetailsPayload(form: EventDetailsForm, thumbnailUrls: string[], current?: EventDetailsSource | null): EventUpdate {
 	return {
 		...form,
+		livestream_url: form.livestream_url.trim() || null,
 		thumbnail_urls: thumbnailUrls,
 		starts_at: eventScheduleValue(form, 'starts_at', current),
 		ends_at: eventScheduleValue(form, 'ends_at', current),

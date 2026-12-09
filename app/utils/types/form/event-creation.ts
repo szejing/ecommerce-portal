@@ -6,6 +6,8 @@ export type EventDetailsForm = {
 	name: string;
 	venue: string;
 	description: string;
+	livestream_url: string;
+	show_joining_count: boolean;
 	latitude: number | null;
 	longitude: number | null;
 
@@ -29,8 +31,9 @@ export type EventTicketTypeInput = {
 	is_active: boolean;
 };
 
-export type EventUpdate = Omit<EventDetailsForm, EventScheduleField | 'participant_policy'> & Record<EventScheduleField, string | null> & {
+export type EventUpdate = Omit<EventDetailsForm, EventScheduleField | 'participant_policy' | 'livestream_url'> & Record<EventScheduleField, string | null> & {
 	participant_policy: ParticipantInformationPolicy | null;
+	livestream_url: string | null;
 	thumbnail_urls: string[];
 };
 

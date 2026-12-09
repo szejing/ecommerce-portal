@@ -44,6 +44,20 @@ const saved = {
 };
 
 describe('event details form', () => {
+	it('defaults to a hidden joining count and preloads or clears the optional livestream URL', () => {
+		const url = 'https://www.facebook.com/example/live';
+		const defaultForm = initialEventDetailsForm(saved);
+		expect(eventCreatePayload(defaultForm, [], [])).toMatchObject({ livestream_url: null, show_joining_count: false });
+
+		const form = initialEventDetailsForm({ ...saved, livestream_url: url, show_joining_count: true });
+		expect(form).toMatchObject({ livestream_url: url, show_joining_count: true });
+		form.livestream_url = ` ${url} `;
+		expect(eventDetailsPayload(form, [], saved)).toMatchObject({ livestream_url: url, show_joining_count: true });
+		form.livestream_url = '';
+		form.show_joining_count = false;
+		expect(eventDetailsPayload(form, [], saved)).toMatchObject({ livestream_url: null, show_joining_count: false });
+	});
+
 	it('keeps an unchanged schedule instant and treats a missing participant policy as inherit', () => {
 		const form = initialEventDetailsForm(saved);
 		expect(form.starts_at).toBe('2026-11-28T10:30');

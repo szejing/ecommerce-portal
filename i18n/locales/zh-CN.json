@@ -77,6 +77,8 @@
 		"additionalSettings": "其他设置",
 		"additionalSettingsDesc": "结账资料",
 		"checkoutDetails": "结账时需填写的资料",
+		"livestreamUrl": "直播链接",
+		"showJoiningCount": "在店铺页面显示报名人数",
 		"save": "保存活动",
 		"policy": "活动政策 PDF",
 		"policyDesc": "买家政策 PDF",
