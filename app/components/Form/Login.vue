@@ -135,7 +135,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
 		} catch {
 			// ignore (e.g. private mode)
 		}
-		navigateTo(isMasterLoginId(merchant_id) ? '/announcements' : '/');
+		navigateTo(authStore.hasCustomStaffRoles ? '/my-appointments' : isMasterLoginId(merchant_id) ? '/announcements' : '/');
 	}
 };
 

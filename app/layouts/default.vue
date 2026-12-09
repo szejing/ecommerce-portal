@@ -16,7 +16,7 @@
 			<!-- Grouped Navigation Sections: render on client to avoid hydration mismatch and initial flash -->
 			<template #default="{ collapsed }">
 				<ClientOnly>
-					<template v-for="nav in navigations" :key="`${nav.label}-${route.path}`">
+					<template v-for="nav in displayedNavigations" :key="`${nav.label}-${route.path}`">
 						<UNavigationMenu
 							:collapsed="collapsed"
 							:items="navItemsWithOpen(nav.links)"
@@ -55,7 +55,7 @@
 		</UDashboardSidebar>
 		<div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
 			<div
-				v-if="isStoreHidden"
+				v-if="isStoreHidden && !authStore.hasCustomStaffRoles"
 				class="flex w-full shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 bg-red-600 px-4 py-2.5 text-center text-sm font-medium text-white"
 				role="status"
 			>
@@ -77,7 +77,7 @@
 				<slot />
 			</div>
 		</div>
-		<ZModalPlatformAnnouncement />
+		<ZModalPlatformAnnouncement v-if="!authStore.hasCustomStaffRoles" />
 	</UDashboardGroup>
 </template>
 
@@ -88,6 +88,12 @@ const route = useRoute();
 const appUiStore = useAppUiStore();
 const merchantInfoStore = useMerchantInfoStore();
 const { navigations, showSidebar } = storeToRefs(appUiStore);
+const authStore = useAuthStore();
+const displayedNavigations = computed(() => {
+	if (!authStore.hasCustomStaffRoles) return navigations.value;
+	if (!authStore.canViewOwnAppointments) return [];
+	return [{ label: 'nav.main', links: [{ label: 'staffRoles.myAppointments', icon: ICONS.CALENDAR, to: '/my-appointments' }] }];
+});
 const { isStoreHidden } = storeToRefs(merchantInfoStore);
 const onEnableStore = async () => {
 	try {

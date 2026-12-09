@@ -107,11 +107,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
 				type: 'label',
 				label: user.value?.name,
 			},
-			{
-				label: t('nav.settings'),
-				icon: 'i-lucide-settings',
-				to: '/settings',
-			},
+			...(!authStore.hasCustomStaffRoles ? [{ label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings' }] : []),
 		],
 		[
 			{

@@ -108,6 +108,12 @@
 					</div>
 				</section>
 
+				<ZModalAppointmentAssignment
+					v-if="canAssignStaff"
+					:appointment="{ ...appointment, assigned_staff_id: state.appointment.assigned_staff_id }"
+					@assigned="onAssigned"
+				/>
+
 				<UFormField :label="t('pages.reference')" name="ref_no">
 					<UInput
 						:model-value="state.appointment.ref_no ?? ''"
@@ -140,7 +146,7 @@
 <script lang="ts" setup>
 import type { FormSubmitEvent } from '#ui/types';
 import type { z } from 'zod';
-import { AppointmentStatus } from 'yeppi-common';
+import { AppointmentStatus, UserRoles } from 'yeppi-common';
 import { UpdateAppointmentValidation } from '~/utils/schema';
 import type { Appointment, AppointmentDepositDisposition } from '~/utils/types/appointment';
 import { failedNotification } from '~/stores/AppUi/AppUi';
@@ -171,6 +177,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update', 'status', 'delete', 'cancel']);
+
+const authStore = useAuthStore();
+const canAssignStaff = computed(() => [UserRoles.MERCHANT_ADMIN, UserRoles.SUPER_ADMIN].some((role) => role === authStore.user?.role));
 
 const state = reactive({
 	appointment: (() => {
@@ -214,6 +223,12 @@ watch(
 const formRef = ref<{ submit: () => void } | null>(null);
 const appointmentStore = useAppointmentStore();
 const { updating } = storeToRefs(appointmentStore);
+
+async function onAssigned(appointment: Appointment) {
+	state.appointment.assigned_staff_id = appointment.assigned_staff_id;
+	await appointmentStore.getAppointments();
+	emit('status', appointment);
+}
 
 const savedStatus = ref<AppointmentStatus>(props.appointment.status);
 const savedDisposition = ref<AppointmentDepositDisposition | undefined>(props.appointment.deposit_disposition ?? undefined);

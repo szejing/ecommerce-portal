@@ -34,7 +34,7 @@ export default defineNuxtRouteMiddleware((to) => {
 	if (import.meta.server) return;
 
 	const accessToken = useCookie(KEY.ACCESS_TOKEN);
-	if (!accessToken.value || publicPaths.includes(to.path)) return;
+	if (!accessToken.value || publicPaths.includes(to.path) || useAuthStore().hasCustomStaffRoles) return;
 
 	const appUiStore = useAppUiStore();
 	if (isPathExcluded(to.path, appUiStore.excludeRoutes)) {

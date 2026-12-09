@@ -25,12 +25,16 @@ export default defineNuxtRouteMiddleware(async (to, _from) => {
 	}
 
 	// Match client init-app session checks during SSR so the rendered layout matches hydration.
+	const authStore = useAuthStore();
 	if (import.meta.server) {
-		const authStore = useAuthStore();
 		const verified = await authStore.verify();
 		if (!verified) {
 			authStore.clearCookies();
 			return navigateTo('/login');
 		}
+	}
+
+	if (authStore.hasCustomStaffRoles && to.path !== '/my-appointments' && !to.path.startsWith('/my-appointments/')) {
+		return navigateTo('/my-appointments');
 	}
 });

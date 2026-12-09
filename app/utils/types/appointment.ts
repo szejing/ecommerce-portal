@@ -17,6 +17,8 @@ export type Appointment = {
 	customer_name: string;
 	customer_phone: string;
 	ref_no?: string;
+	assigned_staff_id?: string;
+	staff_booking_product_code?: string;
 	status: AppointmentStatus;
 	deposit_disposition?: AppointmentDepositDisposition | null;
 };

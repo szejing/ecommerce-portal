@@ -14,5 +14,7 @@ export function CreateCRMUserValidation(t: TranslateFn) {
 		role: z.enum(UserRoles, { message: t('validation.crmUser.roleRequired') }),
 		is_active: z.boolean({ message: t('validation.crmUser.isActiveRequired') }),
 		staff_department_id: z.number().nullable().optional(),
+		staff_role_id: z.uuid().nullable().optional(),
+		booking_start_date: z.iso.date().optional(),
 	});
 }

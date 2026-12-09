@@ -11,6 +11,12 @@
 			/>
 		</div>
 
+		<ZInputProductStaffBooking
+			v-if="prodMetadata.requires_booking && canManageStaffRoles"
+			:model-value="prodMetadata.staff_booking"
+			@update:model-value="(value) => emitResolvedMetadata({ ...prodMetadata, staff_booking: value })"
+		/>
+
 		<!-- Appointment deposit (per qty) -->
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
 			<div class="min-w-0">
@@ -97,11 +103,15 @@
 
 <script lang="ts" setup>
 import type { ServiceMetadata } from 'yeppi-common';
-import { GROUP_CODE, MERCHANT } from 'yeppi-common';
+import { GROUP_CODE, MERCHANT, UserRoles } from 'yeppi-common';
+
+import type { StaffBooking } from '~/repository/modules/staff-role/staff-role';
 
 const { t } = useI18n();
+const authStore = useAuthStore();
+const canManageStaffRoles = computed(() => [UserRoles.MERCHANT_ADMIN, UserRoles.SUPER_ADMIN].some((role) => role === authStore.user?.role));
 
-type ServiceMetadataExtended = ServiceMetadata & { follow_operation_hour?: boolean };
+type ServiceMetadataExtended = ServiceMetadata & { follow_operation_hour?: boolean; staff_booking?: StaffBooking | null };
 
 const props = defineProps({
 	metadata: {
@@ -221,8 +231,9 @@ const offDayArray = computed({
 });
 
 const updateRequiresBooking = (value: boolean | 'indeterminate') => {
-	prodMetadata.value.requires_booking = value === true;
-	prodMetadata.value = JSON.parse(JSON.stringify(prodMetadata.value));
+	const metadata = { ...prodMetadata.value, requires_booking: value === true };
+	if (!metadata.requires_booking && metadata.staff_booking) metadata.staff_booking = null;
+	emitResolvedMetadata(metadata);
 };
 
 const updateDuration = (value: string) => {

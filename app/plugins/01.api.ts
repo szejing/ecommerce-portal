@@ -1,3 +1,4 @@
+import StaffRoleModule from '~/repository/modules/staff-role/staff-role';
 import {
 	AuthModule,
 	ProductCategoryModule,
@@ -80,6 +81,7 @@ interface IApiInstance {
 	reason: ReasonModule;
 	notification: NotificationModule;
 	staffDepartment: StaffDepartmentModule;
+	staffRole: StaffRoleModule;
 	activityLog: ActivityLogModule;
 	documentTemplate: DocumentTemplateModule;
 	platformAnnouncement: PlatformAnnouncementModule;
@@ -177,6 +179,7 @@ export default defineNuxtPlugin((_) => {
 		reason: reasonModule,
 		notification: notificationModule,
 		staffDepartment: staffDepartmentModule,
+		staffRole: new StaffRoleModule(),
 		activityLog: activityLogModule,
 		documentTemplate: documentTemplateModule,
 		platformAnnouncement: platformAnnouncementModule,

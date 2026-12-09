@@ -198,6 +198,17 @@ export const Routes = {
 		Many: () => `${API_PATH.PAYMENT_METHODS}/`,
 		Update: (code: string) => `${API_PATH.PAYMENT_METHODS}/${code}`,
 	},
+	StaffRoles: {
+		Many: () => 'staff-roles',
+		Single: (id: string) => `staff-roles/${encodeURIComponent(id)}`,
+		Members: (id: string) => `staff-roles/${encodeURIComponent(id)}/members`,
+		TimeOff: (staffId: string) => `staff-roles/staff/${encodeURIComponent(staffId)}/time-off`,
+		TimeOffEntry: (staffId: string, id: string) => `staff-roles/staff/${encodeURIComponent(staffId)}/time-off/${encodeURIComponent(id)}`,
+	},
+	MyAppointments: {
+		Many: () => 'my-appointments',
+		Single: (code: string) => `my-appointments/${encodeURIComponent(code)}`,
+	},
 	Appoinments: {
 		Quote: () => `${API_PATH.APPOINTMENTS}/quote`,
 		Available: () => `${API_PATH.APPOINTMENTS}/available`,

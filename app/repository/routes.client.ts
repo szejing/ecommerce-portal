@@ -125,6 +125,18 @@ const MerchantRoutes = {
 		Delete: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.CRM_USERS}/${id}`,
 		Restore: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.CRM_USERS}/restore/${id}`,
 	},
+	StaffRoles: {
+		Many: () => `${prefix}/${API_PATH.MERCHANT}/staff-roles`,
+		Single: (id: string) => `${prefix}/${API_PATH.MERCHANT}/staff-roles/${encodeURIComponent(id)}`,
+		Members: (id: string) => `${prefix}/${API_PATH.MERCHANT}/staff-roles/${encodeURIComponent(id)}/members`,
+		TimeOff: (staffId: string) => `${prefix}/${API_PATH.MERCHANT}/staff-roles/staff/${encodeURIComponent(staffId)}/time-off`,
+		TimeOffEntry: (staffId: string, id: string) =>
+			`${prefix}/${API_PATH.MERCHANT}/staff-roles/staff/${encodeURIComponent(staffId)}/time-off/${encodeURIComponent(id)}`,
+	},
+	MyAppointments: {
+		Many: () => `${prefix}/${API_PATH.MERCHANT}/my-appointments`,
+		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/my-appointments/${encodeURIComponent(code)}`,
+	},
 	StaffCommissions: {
 		Departments: () => `${prefix}/${API_PATH.MERCHANT}/staff-commissions/departments`,
 		Department: (id: number) => `${prefix}/${API_PATH.MERCHANT}/staff-commissions/departments/${id}`,

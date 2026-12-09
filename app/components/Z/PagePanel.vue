@@ -44,7 +44,7 @@
 							</div>
 						</template>
 
-						<UPopover v-if="!isMasterSession" v-model:open="notificationPopoverOpen" :content="{ align: 'end' }">
+						<UPopover v-if="!isMasterSession && !authStore.hasCustomStaffRoles" v-model:open="notificationPopoverOpen" :content="{ align: 'end' }">
 							<UButton class="notification-btn max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center" color="secondary" variant="soft" square :aria-label="t('notifications.open')" @click="refreshNotifications">
 								<UIcon :name="ICONS.BELL" class="size-5" />
 								<!-- ClientOnly: unreadCount is filled by client-only 02.init-app before hydrate; SSR always has 0 -->
@@ -136,6 +136,7 @@ import type { NotificationItem } from '~/utils/types/notification';
 import { ICONS } from '~/utils/icons';
 
 const { t } = useI18n();
+const authStore = useAuthStore();
 
 withDefaults(
 	defineProps<{
