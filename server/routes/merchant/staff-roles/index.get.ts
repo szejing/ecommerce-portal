@@ -2,5 +2,5 @@ import { signedFetch } from '#root/server/base_api';
 import { Routes } from '#root/server/routes.server';
 
 export default defineEventHandler(async (event) => {
-	return signedFetch(event, Routes.StaffRoles.Many(), { method: 'GET' });
+	return signedFetch(event, Routes.StaffRoles.Many(), { method: 'GET', query: getQuery(event) });
 });

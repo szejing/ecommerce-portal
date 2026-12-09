@@ -44,7 +44,7 @@
 <script lang="ts" setup>
 import { getErrorResponseMessage } from 'yeppi-common';
 import { ZModalConfirmation } from '#components';
-import type { StaffTimeOff } from '~/repository/modules/staff-role/staff-role';
+import type { StaffTimeOff } from '~/repository/modules/staff-role/models/response/staff-role.resp';
 
 const { staffId } = defineProps<{ staffId: string }>();
 const { t, locale } = useI18n();

@@ -74,7 +74,8 @@
 </template>
 
 <script lang="ts" setup>
-import type { StaffBooking, StaffRoleMember } from '~/repository/modules/staff-role/staff-role';
+import type { StaffBooking } from '~/utils/types/staff-booking';
+import type { StaffRoleMember } from '~/repository/modules/staff-role/models/response/staff-role.resp';
 
 const props = defineProps<{ modelValue?: StaffBooking | null }>();
 const emit = defineEmits<{ 'update:modelValue': [value: StaffBooking | null] }>();

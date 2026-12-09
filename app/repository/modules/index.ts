@@ -1,3 +1,4 @@
+import StaffRoleModule from './staff-role/staff-role';
 import CrmUserModule from './crm-user/crm-user';
 import OrderModule from './order/order';
 import SummOrderModule from './summ-order/summ-order';
@@ -41,6 +42,7 @@ import PlatformAnnouncementModule from './platform-announcement/platform-announc
 import PlatformMerchantModule from './platform-merchant/platform-merchant';
 
 export {
+	StaffRoleModule,
 	CrmUserModule,
 	OrderModule,
 	SummOrderModule,

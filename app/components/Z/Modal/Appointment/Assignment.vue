@@ -29,7 +29,7 @@
 
 <script lang="ts" setup>
 import { getErrorResponseMessage } from 'yeppi-common';
-import type { StaffBooking } from '~/repository/modules/staff-role/staff-role';
+import type { StaffBooking } from '~/utils/types/staff-booking';
 import type { Appointment } from '~/utils/types/appointment';
 
 const props = defineProps<{ appointment: Appointment }>();

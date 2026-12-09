@@ -105,7 +105,7 @@
 import type { ServiceMetadata } from 'yeppi-common';
 import { GROUP_CODE, MERCHANT, UserRoles } from 'yeppi-common';
 
-import type { StaffBooking } from '~/repository/modules/staff-role/staff-role';
+import type { StaffBooking } from '~/utils/types/staff-booking';
 
 const { t } = useI18n();
 const authStore = useAuthStore();

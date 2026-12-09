@@ -1,30 +1,25 @@
 import HttpFactory from '~/repository/factory';
 import MerchantRoutes from '~/repository/routes.client';
+import type { StaffRoleInput, StaffTimeOffInput } from './models/request/staff-role.req';
+import type { StaffRole, StaffRoleMember, StaffTimeOff } from './models/response/staff-role.resp';
 
 export const VIEW_OWN_APPOINTMENTS = 'appointments.view_own';
 
-export type StaffRoleType = 'standard' | 'service_provider';
-export type StaffRoleInput = {
-	name: string;
-	role_type: StaffRoleType;
-	permissions: string[];
-};
-export type StaffRole = StaffRoleInput & { id: string };
-export type StaffRoleMember = { id: string; name: string; effective_from: string };
-export type StaffBooking = {
-	role_id: string;
-	required: boolean;
-	excluded_staff_ids: string[];
-	priority_staff_ids: string[];
-};
-export type StaffTimeOffInput = { start_date_time: string; end_date_time: string };
-export type StaffTimeOff = StaffTimeOffInput & { id: string };
-
 class StaffRoleModule extends HttpFactory {
+	private async readList<Item, Key extends string>(url: string, key: Key): Promise<Record<Key, Item[]>> {
+		const limit = 100;
+		const items: Item[] = [];
+		for (let offset = 0; ; offset += limit) {
+			const page = await this.call<Record<Key, Item[]>>({ method: 'GET', url, query: { limit, offset } });
+			items.push(...page[key]);
+			if (page[key].length < limit) return { ...page, [key]: items };
+		}
+	}
+
 	private readonly routes = MerchantRoutes.StaffRoles;
 
 	list() {
-		return this.call<{ roles: StaffRole[] }>({ method: 'GET', url: this.routes.Many() });
+		return this.readList<StaffRole, 'roles'>(this.routes.Many(), 'roles');
 	}
 
 	create(body: StaffRoleInput) {
@@ -36,11 +31,11 @@ class StaffRoleModule extends HttpFactory {
 	}
 
 	members(id: string) {
-		return this.call<{ members: StaffRoleMember[] }>({ method: 'GET', url: this.routes.Members(id) });
+		return this.readList<StaffRoleMember, 'members'>(this.routes.Members(id), 'members');
 	}
 
 	timeOff(staffId: string) {
-		return this.call<{ time_off: StaffTimeOff[] }>({ method: 'GET', url: this.routes.TimeOff(staffId) });
+		return this.readList<StaffTimeOff, 'time_off'>(this.routes.TimeOff(staffId), 'time_off');
 	}
 
 	addTimeOff(staffId: string, body: StaffTimeOffInput) {

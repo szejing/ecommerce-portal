@@ -68,7 +68,9 @@
 <script lang="ts" setup>
 import { getErrorResponseMessage, UserRoles } from 'yeppi-common';
 import { z } from 'zod';
-import { VIEW_OWN_APPOINTMENTS, type StaffRole, type StaffRoleInput } from '~/repository/modules/staff-role/staff-role';
+import { VIEW_OWN_APPOINTMENTS } from '~/repository/modules/staff-role/staff-role';
+import type { StaffRoleInput } from '~/repository/modules/staff-role/models/request/staff-role.req';
+import type { StaffRole } from '~/repository/modules/staff-role/models/response/staff-role.resp';
 import { ICONS } from '~/utils/icons';
 
 const { t } = useI18n();

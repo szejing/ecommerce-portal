@@ -2,6 +2,7 @@ import { signedFetch } from '#root/server/base_api';
 import { Routes } from '#root/server/routes.server';
 
 export default defineEventHandler(async (event) => {
-	const code = encodeURIComponent(getRouterParam(event, 'code')!);
-	return signedFetch(event, `${Routes.Appoinments.Single(code)}/assign-staff`, { method: 'PATCH', body: await readBody(event) });
+	const code = getRouterParam(event, 'code');
+	if (!code) throw createError({ status: 400, message: 'Appointment code is required' });
+	return signedFetch(event, Routes.Appoinments.AssignStaff(code), { method: 'PATCH', body: await readBody(event) });
 });

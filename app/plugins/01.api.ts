@@ -1,5 +1,5 @@
-import StaffRoleModule from '~/repository/modules/staff-role/staff-role';
 import {
+	StaffRoleModule,
 	AuthModule,
 	ProductCategoryModule,
 	ProductTagModule,

@@ -210,6 +210,7 @@ export const Routes = {
 		Single: (code: string) => `my-appointments/${encodeURIComponent(code)}`,
 	},
 	Appoinments: {
+		AssignStaff: (code: string) => `${API_PATH.APPOINTMENTS}/${encodeURIComponent(code)}/assign-staff`,
 		Quote: () => `${API_PATH.APPOINTMENTS}/quote`,
 		Available: () => `${API_PATH.APPOINTMENTS}/available`,
 		Create: () => `${API_PATH.APPOINTMENTS}/create`,
