@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { Routes } from '../../server/routes.server';
 
 describe('Product server proxy routes', () => {
-	it('defines backend product slug route paths', () => {
-		expect(Routes.Products.BySlug('premium-shirt')).toBe('products/by-slug/premium-shirt');
+	it('uses the management endpoint for product slug lookup', () => {
+		expect(Routes.Products.BySlug('oil-replacement')).toBe('products/management/by-slug/oil-replacement');
 	});
 
 	it('has a Nitro proxy handler for product slug lookup', async () => {

@@ -1,5 +1,7 @@
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
 import { describe, expect, it, vi } from 'vitest';
+import { ProductType } from 'yeppi-common';
+import FormProductUpdate from '~/components/Form/Product/Update.vue';
 import ZInputProductAdditionalInfo from '~/components/Z/Input/Product/AdditionalInfo.vue';
 import type { ProductCreate } from '~/utils/types/form/product-creation';
 
@@ -27,6 +29,26 @@ const mountOptions = {
 };
 
 describe('service variation copy', () => {
+  it('shows the Service tab and saved booking settings before the product type list loads', async () => {
+    const metadata = { requires_booking: true, staff_booking: { role_id: 'stylist', required: true } };
+    const wrapper = await mountSuspended(FormProductUpdate, {
+      props: { product: { type: ProductType.SERVICE, metadata, updated_at: new Date() } },
+      global: {
+        stubs: {
+          ...mountOptions.global.stubs,
+          ZInputProductBasicInfoSection: true,
+          ZInputProductClassificationSection: true,
+          ZInputProductPricingSection: true,
+          FormProductReviewSummary: true,
+        },
+      },
+    });
+
+    const tabs = wrapper.findAll('[role="tab"]');
+    expect(tabs.map((tab) => tab.text())).toContain('Service');
+    expect(wrapper.getComponent(ZInputProductAdditionalInfo).props('product').metadata).toEqual(metadata);
+  });
+
 	it('shows service variant examples when booking is on', async () => {
 		const wrapper = await mountSuspended(ZInputProductAdditionalInfo, {
 			props: { product: baseProduct(), section: 'booking' },
