@@ -3122,6 +3122,24 @@
 		"linkExpired": "此付款链接已失效，请重试生成新链接。"
 	},
 	"staffRoles": {
+		"addEdit": "新增/编辑",
+		"rolePermissions": "角色与权限",
+		"details": "角色详情",
+		"search": "搜索员工角色",
+		"permissions": "权限",
+		"permissionAvailability": "设置、营销和查看自己的预约权限已启用。其余选择会保存，供后续使用。",
+		"confirmDelete": "删除此员工角色？",
+		"deleteFailed": "无法删除员工角色。",
+		"review": "核对",
+		"editOwn": "编辑自己的预约",
+		"sales": "销售",
+		"viewOwnSales": "查看自己的销售",
+		"customers": "顾客",
+		"viewOwnCustomers": "查看自己的顾客",
+		"products": "商品/服务",
+		"view": "查看",
+		"full": "全部权限",
+		"noPermissions": "未选择任何权限。",
 		"title": "员工角色",
 		"settingsDescription": "创建角色并管理已分配预约的访问权限。",
 		"add": "添加员工角色",
@@ -3177,7 +3195,8 @@
 		"assign": "分配",
 		"assignmentFailed": "无法分配此预约。",
 		"types": {
-			"standard": "标准角色",
+			"admin": "管理员",
+			"staff": "员工",
 			"service_provider": "服务提供者"
 		}
 	}

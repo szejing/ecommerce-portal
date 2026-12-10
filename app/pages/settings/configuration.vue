@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="settings-configuration" inline-mobile-actions :title="t('nav.configuration')" back-to="/settings/system">
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<UButton color="success" class="max-lg:min-h-11" :loading="updating" :disabled="!isDirty" @click="onSave">
 				<UIcon :name="ICONS.SAVE" class="w-4 h-4" />
 				{{ t('common.save') }}
@@ -21,14 +21,14 @@
 					class="min-h-11 w-full"
 				/>
 				<UCard v-if="activeSegment" :ui="{ body: 'p-3' }">
-					<ZSettingSegment :segment="activeSegment" />
+					<ZSettingSegment :read-only="!canEdit" :segment="activeSegment" />
 				</UCard>
 			</div>
 
 			<UTabs v-if="tabItems.length && !updating && desktopViewport" v-model="activeTab" :items="tabItems" class="hidden w-full pb-12 lg:flex" :ui="tabsUi">
 				<template v-for="segment in segments" :key="segment.segment_code" #[segment.segment_code]>
 					<UCard>
-						<ZSettingSegment :segment="segment" />
+						<ZSettingSegment :read-only="!canEdit" :segment="segment" />
 					</UCard>
 				</template>
 			</UTabs>
@@ -46,6 +46,8 @@ const { t } = useI18n();
 useHead({ title: () => t('pages.configurationTitle') });
 
 const overlay = useOverlay();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.system.edit'));
 const settingsStore = useSettingStore();
 const merchantInfoStore = useMerchantInfoStore();
 const loadingModal = overlay.create(ZModalLoading, { props: { key: 'loading' } });
@@ -60,7 +62,7 @@ useLeavePageGuard(isDirty, {
 });
 
 onMounted(() => {
-	if (merchantInfoStore.merchant.length === 0) {
+	if (canEdit.value && authStore.canUseStaffPermission('settings.store_profile.view') && merchantInfoStore.merchant.length === 0) {
 		void merchantInfoStore.getMerchantInfos();
 	}
 });
@@ -77,6 +79,7 @@ watch(
 );
 
 const onSave = async () => {
+	if (!canEdit.value) return;
 	await settingsStore.updateSettings();
 };
 

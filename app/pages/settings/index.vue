@@ -15,6 +15,7 @@
 					:icon="group.icon"
 					:color="group.color"
 					:items="group.items"
+					check-staff-permissions
 					compact-on-mobile
 				/>
 			</div>
@@ -33,7 +34,7 @@ const canManageStaffRoles = computed(() => [UserRoles.MERCHANT_ADMIN, UserRoles.
 useHead({ title: () => t('pages.settingsTitle') });
 
 const settingsGroups = computed(() => [
-	...(canManageStaffRoles.value ? [{
+	...((canManageStaffRoles.value || authStore.hasCustomStaffRoles) ? [{
 		title: t('staffRoles.title'),
 		description: t('staffRoles.settingsDescription'),
 		icon: ICONS.USER_GROUP_ROUNDED,

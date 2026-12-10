@@ -22,12 +22,20 @@ class StaffRoleModule extends HttpFactory {
 		return this.readList<StaffRole, 'roles'>(this.routes.Many(), 'roles');
 	}
 
+	get(id: string) {
+		return this.call<{ role: StaffRole }>({ method: 'GET', url: this.routes.Single(id) });
+	}
+
 	create(body: StaffRoleInput) {
 		return this.call<{ role: StaffRole }>({ method: 'POST', url: this.routes.Many(), body });
 	}
 
 	update(id: string, body: StaffRoleInput) {
 		return this.call<{ role: StaffRole }>({ method: 'PATCH', url: this.routes.Single(id), body });
+	}
+
+	remove(id: string) {
+		return this.call<{ message: string }>({ method: 'DELETE', url: this.routes.Single(id) });
 	}
 
 	members(id: string) {

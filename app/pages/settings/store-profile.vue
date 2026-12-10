@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="settings-store-profile" inline-mobile-actions :title="t('nav.storeProfile')" back-to="/settings">
-		<template v-if="isPageContentReady" #navbar-right>
+		<template v-if="isPageContentReady && canEdit" #navbar-right>
 			<UButton color="neutral" variant="ghost" class="max-lg:min-h-11" @click="onCancel">{{ t('common.cancel') }}</UButton>
 			<UButton color="success" class="max-lg:min-h-11" :loading="merchantInfoStore.loading" :disabled="!isDirty" @click="onSave">
 				<UIcon :name="ICONS.SAVE" class="w-4 h-4" />
@@ -70,6 +70,7 @@
 					</p>
 				</div>
 				<USwitch
+					v-if="canEdit"
 					:model-value="hideStore"
 					:loading="merchantInfoStore.updating"
 					:disabled="merchantInfoStore.updating"
@@ -86,7 +87,7 @@
 					<p class="text-gray-600 dark:text-gray-400">{{ t('pages.storeProfileDesc') }}</p>
 				</div>
 				<UButton
-					v-if="!hideStore"
+					v-if="canEdit && !hideStore"
 					color="error"
 					variant="ghost"
 					:loading="merchantInfoStore.updating"
@@ -132,7 +133,7 @@
 			</div>
 
 			<UCard>
-				<div class="space-y-5">
+				<UForm :disabled="!canEdit" class="space-y-5" @submit="onSave">
 					<h3 class="text-lg font-semibold text-gray-900 dark:text-white">{{ t('pages.storeProfilePage.merchantInformation') }}</h3>
 
 					<!-- Identity -->
@@ -154,8 +155,9 @@
 										{{ t('pages.storeProfilePage.thumbnailRecommendedSize') }}
 									</p>
 								</div>
-								<div class="aspect-square w-full overflow-hidden rounded-lg">
+								<div class="relative aspect-square w-full overflow-hidden rounded-lg">
 									<ZDropzone
+										v-if="canEdit"
 										:key="thumbnailDropzoneKey"
 										class="size-full"
 										:existing-images="thumbnailExistingImages"
@@ -164,6 +166,7 @@
 										@files-selected="onThumbnailFilesSelected"
 										@delete-image="onThumbnailDelete"
 									/>
+									<ZImage v-else :src="thumbnailExistingImages[0] ?? ''" :alt="t('pages.storeProfilePage.thumbnail')" fill />
 								</div>
 							</div>
 
@@ -403,7 +406,7 @@
 							@update:end-time="(v: string) => setMerchantValue(GROUP_CODE.INFO, MERCHANT.OPERATION_END_TIME, v)"
 						/>
 					</section>
-				</div>
+				</UForm>
 			</UCard>
 		</div>
 	</ZPagePanel>
@@ -426,6 +429,8 @@ useHead({ title: () => `${t('common.appName')} - ${t('nav.storeProfile')}` });
 const overlay = useOverlay();
 const toast = useToast();
 const { platform, platformName } = usePlatformShell();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.store_profile.edit'));
 const merchantInfoStore = useMerchantInfoStore();
 const dataStore = useDataStore();
 const loadingModal = overlay.create(ZModalLoading, { props: { key: 'loading' } });
@@ -436,6 +441,9 @@ const { updatedInfo, updating } = storeToRefs(merchantInfoStore);
 const isPageContentReady = ref(false);
 
 onMounted(() => {
+	if (!merchantInfoStore.loading && merchantInfoStore.merchant.length === 0) {
+		void merchantInfoStore.getMerchantInfos();
+	}
 	watch(
 		() => merchantInfoStore.loading,
 		(loading) => {
@@ -486,6 +494,7 @@ const copyStoreUrl = async () => {
 };
 
 const onHideStoreChange = async (value: boolean) => {
+	if (!canEdit.value) return;
 	try {
 		await merchantInfoStore.setHideStore(value);
 	} catch {
@@ -495,6 +504,7 @@ const onHideStoreChange = async (value: boolean) => {
 
 /** Destructive path when store is listed — confirm before hiding from marketplace. */
 const onHideStoreClick = () => {
+	if (!canEdit.value) return;
 	const confirmModal = overlay.create(ZModalConfirmation, {
 		props: {
 			title: t('pages.storeProfilePage.hideStoreConfirmTitle'),
@@ -540,6 +550,7 @@ const onCancel = () => {
 };
 
 const onSave = async () => {
+	if (!canEdit.value) return;
 	const handleCheck = validateStoreHandle(storeHandle.value);
 	if (handleCheck.ok === false) {
 		storeHandleError.value = handleCheck.reason === 'empty' ? t('pages.storeProfilePage.storeHandleRequired') : t('pages.storeProfilePage.storeHandleInvalid');
@@ -556,6 +567,7 @@ const getMerchantValue = (groupCode: string, setCode: string): string => {
 };
 
 const setMerchantValue = (groupCode: string, setCode: string, value: string) => {
+	if (!canEdit.value) return;
 	merchantInfoStore.addToUpdatedInfo({
 		group_code: groupCode,
 		set_code: setCode,
@@ -611,6 +623,7 @@ const thumbnailExistingImages = computed(() => {
 });
 
 const onThumbnailFilesSelected = async (selectedFiles: File[]) => {
+	if (!canEdit.value) return;
 	const file = selectedFiles[0];
 	if (!file) return;
 

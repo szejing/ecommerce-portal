@@ -9,7 +9,7 @@
 					{{ t('components.shippingZoneForm.fieldHints.conditions') }}
 				</p>
 			</div>
-			<UButton v-if="canAddCondition" color="primary" variant="soft" size="sm" icon="i-lucide-plus" @click="addCondition">
+			<UButton v-if="!readOnly && canAddCondition" color="primary" variant="soft" size="sm" icon="i-lucide-plus" @click="addCondition">
 				{{ t('components.shippingZoneForm.addCondition') }}
 			</UButton>
 		</div>
@@ -23,7 +23,7 @@
 		<div v-for="(cond, index) in state.conditions" :key="`${cond.filter_operator}-${cond.field}-${index}`" class="border border-default rounded-lg p-4 space-y-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-sm font-medium">{{ t('components.shippingZoneForm.conditionRow', { n: index + 1 }) }}</span>
-				<UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :label="t('common.delete')" @click="removeCondition(index)" />
+				<UButton v-if="!readOnly" color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :label="t('common.delete')" @click="removeCondition(index)" />
 			</div>
 			<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 				<UFormField :name="`conditions.${index}.filter_operator`" :label="t('components.shippingZoneForm.conditionOperator')">
@@ -44,6 +44,7 @@
 								<UBadge v-for="st in values" :key="st" color="primary" variant="subtle" class="inline-flex max-w-[min(100%,12rem)] items-center gap-1">
 									<span class="min-w-0 truncate">{{ stateLabel(st) }}</span>
 									<UIcon
+										v-if="!readOnly"
 										:name="ICONS.CROSS"
 										class="w-3.5 h-3.5 shrink-0 text-error-500 cursor-pointer"
 										@click.stop="deselect(st)"
@@ -79,6 +80,7 @@
 								<UBadge v-for="code in values" :key="code" color="primary" variant="subtle" class="inline-flex max-w-[min(100%,12rem)] items-center gap-1">
 									<span class="min-w-0 truncate">{{ countryLabel(code) }}</span>
 									<UIcon
+										v-if="!readOnly"
 										:name="ICONS.CROSS"
 										class="w-3.5 h-3.5 shrink-0 text-error-500 cursor-pointer"
 										@click.stop="deselect(code)"
@@ -111,6 +113,7 @@ import type { ShippingZoneFormFields } from '~/utils/types/form/shipping-zone-fo
 const { t } = useI18n();
 
 const props = defineProps<{
+	readOnly?: boolean;
 	state: Pick<ShippingZoneFormFields, 'conditions'>;
 }>();
 

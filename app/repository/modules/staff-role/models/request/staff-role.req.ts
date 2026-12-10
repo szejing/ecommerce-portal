@@ -1,4 +1,5 @@
-export type StaffRoleType = 'standard' | 'service_provider';
+export const STAFF_ROLE_TYPES = ['admin', 'staff', 'service_provider'] as const;
+export type StaffRoleType = (typeof STAFF_ROLE_TYPES)[number];
 export type StaffRoleInput = {
 	name: string;
 	role_type: StaffRoleType;

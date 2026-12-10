@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="settings-shipping-methods" :title="t('pages.shippingMethods')" back-to="/settings/shipping" inline-mobile-actions>
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<ZCreateButton class="hidden lg:flex" to="/settings/shipping/methods/create" :label="t('common.create')" />
 			<UButton
 				to="/settings/shipping/methods/create"
@@ -92,6 +92,8 @@ const SHIPPING_METHOD_COLUMN_LABELS = {
 } as const;
 
 const { t } = useI18n();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.shipping_methods.edit'));
 const shippingStore = useShippingMethodStore();
 const { loading, getDisplayMethods, total_shipping_methods, filter } = storeToRefs(shippingStore);
 

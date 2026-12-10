@@ -73,7 +73,7 @@
 					<UIcon :name="ICONS.LAYERS" class="text-primary-500 w-5 h-5" />
 					<h3 class="text-lg font-semibold">{{ t('components.discountForm.conditionsSection') }}</h3>
 				</div>
-				<UButton v-if="canAddCondition" color="primary" variant="soft" size="sm" icon="i-lucide-plus" @click="addCondition">
+				<UButton v-if="!readOnly && canAddCondition" color="primary" variant="soft" size="sm" icon="i-lucide-plus" @click="addCondition">
 					{{ t('components.discountForm.addCondition') }}
 				</UButton>
 			</div>
@@ -87,7 +87,7 @@
 				<div v-for="(cond, index) in state.conditions" :key="index" class="space-y-4">
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-sm font-medium text-highlighted">{{ t('components.discountForm.conditionRow', { n: index + 1 }) }}</span>
-						<UButton color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :label="t('common.delete')" @click="removeCondition(index)" />
+						<UButton v-if="!readOnly" color="error" variant="ghost" size="xs" icon="i-lucide-trash-2" :label="t('common.delete')" @click="removeCondition(index)" />
 					</div>
 					<div class="border-t border-default pt-4 space-y-4">
 						<p class="text-xs font-medium uppercase tracking-wide text-muted">{{ t('components.discountForm.filterOptional') }}</p>
@@ -99,7 +99,7 @@
 								<ZSelectMenuDiscountFilterCondition v-model="cond.filter_condition" @update:model-value="onFilterConditionChange(cond)" />
 							</UFormField>
 							<UFormField :label="t('components.discountForm.filterValue')" :name="fieldName(`conditions.${index}.filter_value`)">
-								<ZInputDiscountFilterValuePicker v-model="cond.filter_value" :filter-condition="cond.filter_condition" />
+								<ZInputDiscountFilterValuePicker v-model="cond.filter_value" :filter-condition="cond.filter_condition" :read-only="readOnly" />
 							</UFormField>
 						</div>
 					</div>
@@ -118,6 +118,7 @@ import { ICONS } from '~/utils/icons';
 const props = withDefaults(
 	defineProps<{
 		state: DiscountCreate;
+		readOnly?: boolean;
 		/** Dot-prefix for UFormField names (e.g. `discount` → `discount.disc_type`). */
 		formFieldPrefix?: string;
 		/** When true, allocation is owned by the voucher type (shop vs product). */

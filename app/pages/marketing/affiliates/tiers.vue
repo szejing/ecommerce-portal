@@ -1,7 +1,7 @@
 <template>
 	<ZPagePanel id="affiliate-tiers" :title="t('affiliate.tiers')" back-to="/marketing/affiliates">
 		<div class="mobile-form-controls max-w-3xl space-y-3 lg:space-y-6">
-			<UCard :ui="{ header: 'max-lg:p-3', body: 'max-lg:p-3' }">
+			<UCard v-if="canEdit" :ui="{ header: 'max-lg:p-3', body: 'max-lg:p-3' }">
 				<template #header>
 					<h2 class="text-lg font-semibold text-neutral-900 dark:text-neutral-100">{{ t('common.create') }} {{ t('affiliate.tier') }}</h2>
 				</template>
@@ -41,7 +41,7 @@
 								<p class="text-xs text-muted">{{ t('affiliate.minReferrals') }} · {{ tier.min_referrals }}</p>
 								<p class="text-xs text-muted">{{ t('affiliate.commissionPercentage') }} · {{ tier.default_commission_percentage }}%</p>
 							</div>
-							<UButton variant="ghost" color="error" class="min-h-11 shrink-0" :loading="updating" @click="onDeleteTier(tier)">
+							<UButton v-if="canDelete" variant="ghost" color="error" class="min-h-11 shrink-0" :loading="updating" @click="onDeleteTier(tier)">
 								{{ t('common.delete') }}
 							</UButton>
 						</li>
@@ -53,7 +53,7 @@
 									<th class="px-4 py-2 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400">{{ t('common.name') }}</th>
 									<th class="px-4 py-2 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400">{{ t('affiliate.minReferrals') }}</th>
 									<th class="px-4 py-2 text-left text-xs font-medium text-neutral-500 dark:text-neutral-400">{{ t('affiliate.commissionPercentage') }}</th>
-									<th class="px-4 py-2 w-20" />
+									<th v-if="canDelete" class="px-4 py-2 w-20" />
 								</tr>
 							</thead>
 							<tbody class="divide-y divide-neutral-200 dark:divide-neutral-700">
@@ -61,8 +61,8 @@
 									<td class="px-4 py-2 text-sm text-neutral-900 dark:text-neutral-100">{{ tier.name }}</td>
 									<td class="px-4 py-2 text-sm text-neutral-600 dark:text-neutral-400">{{ tier.min_referrals }}</td>
 									<td class="px-4 py-2 text-sm text-neutral-600 dark:text-neutral-400">{{ tier.default_commission_percentage }}</td>
-									<td class="px-4 py-2">
-										<UButton variant="ghost" color="error" size="xs" :loading="updating" @click="onDeleteTier(tier)">
+									<td v-if="canDelete" class="px-4 py-2">
+										<UButton v-if="canDelete" variant="ghost" color="error" size="xs" :loading="updating" @click="onDeleteTier(tier)">
 											{{ t('common.delete') }}
 										</UButton>
 									</td>
@@ -85,6 +85,9 @@ import { ICONS } from '~/utils/icons';
 const { t } = useI18n();
 useHead({ title: () => t('affiliate.tiers') });
 
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('marketing.affiliates.edit'));
+const canDelete = computed(() => authStore.canUseStaffPermission('marketing.affiliates.delete'));
 const affiliateStore = useAffiliateStore();
 const overlay = useOverlay();
 const { loading, adding, updating, tiers } = storeToRefs(affiliateStore);

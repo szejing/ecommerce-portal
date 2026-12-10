@@ -2,9 +2,9 @@
 	<div class="w-full">
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
 			<div class="lg:col-span-9">
-				<UForm ref="formRef" :schema="discountSchema" :state="formState" class="space-y-6 mb-6" @submit="onSubmit" @error="onError">
-					<ZInputDiscountDetailsSection :state="formState" code-disabled />
-					<ZInputDiscountRuleAndConditionsSection :state="formState" />
+				<UForm :disabled="readOnly" ref="formRef" :schema="discountSchema" :state="formState" class="space-y-6 mb-6" @submit="onSubmit" @error="onError">
+					<ZInputDiscountDetailsSection :state="formState" :read-only="readOnly" code-disabled />
+					<ZInputDiscountRuleAndConditionsSection :state="formState" :read-only="readOnly" />
 				</UForm>
 			</div>
 
@@ -31,6 +31,7 @@ import type { Discount } from '~/utils/types/discount';
 const { t } = useI18n();
 
 const props = defineProps<{
+	readOnly?: boolean;
 	discount: Discount;
 }>();
 
@@ -156,6 +157,7 @@ const mapConditionsForApi = (data: Schema) =>
 	}));
 
 const onSubmit = async (event: FormSubmitEvent<Schema>) => {
+	if (props.readOnly) return;
 	try {
 		const data = event.data;
 		const startsAt = data.ends_at && !data.starts_at ? startOfDay(new Date()).toISOString() : data.starts_at;

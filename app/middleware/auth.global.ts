@@ -1,3 +1,4 @@
+import { canOpenStaffPortalPath, staffPortalLanding } from '~/utils/staff-portal-routes';
 import { KEY } from 'yeppi-common';
 import { useAuthStore } from '~/stores';
 import { resolveSessionMerchantId } from '~/utils/auth/merchant-id';
@@ -34,7 +35,11 @@ export default defineNuxtRouteMiddleware(async (to, _from) => {
 		}
 	}
 
-	if (authStore.hasCustomStaffRoles && to.path !== '/my-appointments' && !to.path.startsWith('/my-appointments/')) {
-		return navigateTo('/my-appointments');
+	if (authStore.hasCustomStaffRoles) {
+		const has = authStore.canUseStaffPermission;
+		if (to.path === '/') return navigateTo(staffPortalLanding(has));
+		if (!canOpenStaffPortalPath(to.path, has)) {
+			throw createError({ statusCode: 403, statusMessage: 'Forbidden' });
+		}
 	}
 });

@@ -111,13 +111,8 @@ export const useShippingMethodStore = defineStore('shippingMethodStore', {
 			const { $api } = useNuxtApp();
 
 			try {
-				const resp = await $api.shippingMethod.getMany({
-					$top: 100,
-					$count: true,
-					$filter: 'is_active eq true',
-					$orderby: 'priority desc,description asc',
-				});
-				return (resp.data ?? resp.value ?? []).filter((method) => method.is_active);
+				const resp = await $api.shippingMethod.getOptions();
+				return resp.data ?? resp.value ?? [];
 			} catch (err: unknown | ErrorResponse) {
 				const message = (err as ErrorResponse).message ?? 'Failed to load shipping methods';
 				if (options.notifyOnError !== false) failedNotification(message);

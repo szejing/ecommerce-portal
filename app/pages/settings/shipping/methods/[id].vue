@@ -3,6 +3,7 @@
 		<div class="mobile-form-controls container mx-auto w-full min-w-0">
 			<FormShippingMethodUpdateLoading v-if="isLoading" />
 			<FormShippingMethodUpdate
+				:read-only="!canEdit"
 				v-else-if="detailMethod"
 				:key="detailMethod.id"
 				ref="formRef"
@@ -13,16 +14,16 @@
 		</div>
 
 		<template #footer>
-			<div v-if="detailMethod" class="w-full backdrop-blur-sm border-t border-neutral-200 dark:border-neutral-800 shadow-md z-50">
+			<div v-if="(canEdit || canDelete) && detailMethod" class="w-full backdrop-blur-sm border-t border-neutral-200 dark:border-neutral-800 shadow-md z-50">
 				<div class="mx-auto px-3 py-2 sm:px-6 md:py-4">
 					<div class="hidden md:flex justify-between items-center gap-3">
-						<UButton color="error" variant="ghost" size="lg" :loading="removing" @click="confirmDelete">
+						<UButton v-if="canDelete" color="error" variant="ghost" size="lg" :loading="removing" @click="confirmDelete">
 							<UIcon :name="ICONS.TRASH" />
 							{{ t('common.delete') }}
 						</UButton>
-						<div class="flex gap-3">
+						<div class="flex gap-3" :class="{ 'ml-auto': !canDelete }">
 							<UButton color="neutral" variant="outline" size="lg" @click="goBack">{{ t('common.cancel') }}</UButton>
-							<UButton color="success" variant="solid" size="lg" :loading="updating" @click="onSubmit">
+							<UButton v-if="canEdit" color="success" variant="solid" size="lg" :loading="updating" @click="onSubmit">
 								<UIcon :name="ICONS.CHECK_ROUNDED" />
 								{{ t('common.save') }}
 							</UButton>
@@ -30,7 +31,7 @@
 					</div>
 					<div class="flex flex-wrap items-center gap-2 md:hidden">
 						<div class="contents">
-							<UButton color="error" variant="ghost" size="sm" class="justify-center" :loading="removing" @click="confirmDelete">
+							<UButton v-if="canDelete" color="error" variant="ghost" size="sm" class="justify-center" :loading="removing" @click="confirmDelete">
 								<UIcon :name="ICONS.TRASH" class="w-4 h-4" />
 								<span class="text-xs">{{ t('common.delete') }}</span>
 							</UButton>
@@ -38,7 +39,7 @@
 								<span class="text-xs">{{ t('common.cancel') }}</span>
 							</UButton>
 						</div>
-						<UButton color="success" size="md" class="flex-1 justify-center" :loading="updating" @click="onSubmit">
+						<UButton v-if="canEdit" color="success" size="md" class="flex-1 justify-center" :loading="updating" @click="onSubmit">
 							<UIcon :name="ICONS.CHECK_ROUNDED" class="w-4 h-4" />
 							<span class="text-sm">{{ t('common.save') }}</span>
 						</UButton>
@@ -59,6 +60,9 @@ const id = computed(() => route.params.id as string);
 
 const overlay = useOverlay();
 const { t } = useI18n();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.shipping_methods.edit'));
+const canDelete = computed(() => authStore.canUseStaffPermission('settings.shipping_methods.delete'));
 const shippingStore = useShippingMethodStore();
 const { updating, removing } = storeToRefs(shippingStore);
 const formRef = ref<{ submit: () => void } | null>(null);
@@ -96,6 +100,7 @@ onMounted(async () => {
 });
 
 const onSubmit = () => {
+	if (!canEdit.value) return;
 	formRef.value?.submit();
 };
 
@@ -110,6 +115,7 @@ const onSaved = (method: ShippingMethodOption | undefined) => {
 };
 
 const confirmDelete = () => {
+	if (!canDelete.value) return;
 	if (!detailMethod.value) {
 		return;
 	}

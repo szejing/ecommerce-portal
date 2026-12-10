@@ -1,6 +1,6 @@
 <template>
 	<div>
-		<UForm :schema="taxRuleSchema" :state="current_tax_rule" class="space-y-4" @submit="onSubmit">
+		<UForm :disabled="readOnly" :schema="taxRuleSchema" :state="current_tax_rule" class="space-y-4" @submit="onSubmit">
 			<!-- *********************** General Info *********************** -->
 			<ZInputTaxRuleGeneralInfo v-model:code="current_tax_rule.code" v-model:description="current_tax_rule.description" is-update />
 
@@ -8,7 +8,7 @@
 
 			<div class="mt-4 flex flex-wrap items-center justify-between gap-2 lg:mt-6">
 				<h3 class="text-sm font-medium text-neutral-700 dark:text-neutral-300">{{ t('components.taxForm.taxRuleDetails') }}</h3>
-				<UButton size="sm" color="success" variant="ghost" class="max-lg:min-h-11" @click="emits('select-detail', undefined)">{{ t('components.taxForm.addRuleDetail') }}</UButton>
+				<UButton v-if="!readOnly" size="sm" color="success" variant="ghost" class="max-lg:min-h-11" @click="emits('select-detail', undefined)">{{ t('components.taxForm.addRuleDetail') }}</UButton>
 			</div>
 
 			<div v-if="current_tax_rule.details && current_tax_rule.details.length > 0" class="space-y-3 mt-4">
@@ -18,7 +18,7 @@
 						:key="index"
 						class="flex items-center justify-between p-3 bg-neutral-50 dark:bg-neutral-800 rounded-lg"
 					>
-						<button type="button" class="min-h-11 min-w-0 flex-1 rounded text-start focus-visible:outline-2 focus-visible:outline-primary" @click="emits('select-detail', detail)">
+						<component :is="readOnly ? 'div' : 'button'" :type="readOnly ? undefined : 'button'" class="min-h-11 min-w-0 flex-1 rounded text-start focus-visible:outline-2 focus-visible:outline-primary" @click="!readOnly && emits('select-detail', detail)">
 							<span class="flex flex-wrap items-center gap-x-4 gap-y-1">
 								<span class="text-sm font-medium text-neutral-900 dark:text-white wrap-anywhere">
 									{{ detail.tax_code ?? detail.tax?.code ?? t('components.taxForm.noTaxCode') }}
@@ -45,8 +45,8 @@
 									{{ t('components.taxForm.endsAt') }}: {{ getFormattedDate(detail.tax_condition?.ends_at, 'dd MMM yyyy') }}
 								</span>
 							</span>
-						</button>
-						<UButton icon="i-heroicons-trash" size="xs" color="error" variant="ghost" class="shrink-0 max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center" :aria-label="t('common.delete')" @click.stop="deleteDetail(index)" />
+						</component>
+						<UButton v-if="!readOnly" icon="i-heroicons-trash" size="xs" color="error" variant="ghost" class="shrink-0 max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center" :aria-label="t('common.delete')" @click.stop="deleteDetail(index)" />
 					</div>
 				</div>
 			</div>
@@ -61,7 +61,7 @@
 			<!-- *********************** Details *********************** -->
 
 			<!-- *********************** General Info *********************** -->
-			<div class="flex-center text-center mt-3">
+			<div v-if="!readOnly" class="flex-center text-center mt-3">
 				<UButton size="md" color="success" variant="solid" type="submit" class="max-lg:min-h-11" block :loading="updating">{{ t('components.taxForm.update') }}</UButton>
 			</div>
 		</UForm>
@@ -89,6 +89,7 @@ onMounted(() => {
 });
 
 const props = defineProps<{
+	readOnly?: boolean;
 	currentTaxRule: TaxRule;
 }>();
 

@@ -8,9 +8,26 @@ import type { CreateDiscountResp } from './models/response/create-discount.resp'
 import type { DiscountResp } from './models/response/discount.resp';
 import type { BaseODataResp } from '~/repository/base/base.resp';
 import type { Discount } from '~/utils/types/discount';
+import type { Category } from '~/utils/types/category';
+import type { FilterCondition } from 'yeppi-common';
 
 class DiscountModule extends HttpFactory {
 	private RESOURCE = MerchantRoutes.Discounts;
+
+	async getConditionOptions(query: {
+		condition: FilterCondition;
+		search?: string;
+		skip?: number;
+		take?: number;
+		sort?: string;
+		direction?: 'asc' | 'desc';
+	}) {
+		return await this.call<{
+			categories?: Category[];
+			options?: { value: string; description?: string }[];
+			total?: number;
+		}>({ method: 'GET', url: this.RESOURCE.ConditionOptions(), query });
+	}
 
 	async create(body: CreateDiscountReq): Promise<CreateDiscountResp> {
 		return await this.call<CreateDiscountResp>({

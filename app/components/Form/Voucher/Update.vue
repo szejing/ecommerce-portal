@@ -1,18 +1,19 @@
 <template>
 	<div class="w-full">
-		<UForm ref="formRef" :schema="formSchema" :state="uFormState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="onSubmit" @error="onError">
+		<UForm :disabled="readOnly" ref="formRef" :schema="formSchema" :state="uFormState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="onSubmit" @error="onError">
 			<div class="min-w-0 space-y-3 lg:col-span-9 lg:space-y-6">
 				<ZInputVoucherDetailsSection
 					:state="formModel.voucher"
+					:read-only="readOnly"
 					form-field-prefix="voucher"
 					code-disabled
 					show-status-switch
 					:discounts="discountOptions"
 					:none-label="t('components.discountForm.filterNone')"
 					:discount-options-loading="discountOptionsLoading"
-					discount-link-mode="pick"
+					:discount-link-mode="canRetarget ? 'pick' : 'locked'"
 					:discount-edit-to="discountEditTo"
-					show-retarget-hint
+					:show-retarget-hint="canRetarget"
 				/>
 			</div>
 
@@ -42,9 +43,12 @@ import { failedNotification } from '~/stores/AppUi/AppUi';
 import { voucherListingPathForAllocation } from '~/utils/voucher/create-type';
 import { isVoucherEditFormDirty, voucherToEditFormState } from '~/utils/voucher/form-dirty';
 
+const authStore = useAuthStore();
+const canView = computed(() => authStore.canUseStaffPermission('marketing.discounts.view'));
 const { t } = useI18n();
 
 const props = defineProps<{
+	readOnly?: boolean;
 	voucher: Voucher;
 }>();
 
@@ -77,12 +81,18 @@ const formModel = reactive({
 
 const uFormState = computed(() => formModel as unknown as Record<string, unknown>);
 
+const canRetarget = computed(() => !props.readOnly && canView.value);
 const discountEditTo = computed(() => {
+	if (!authStore.canUseStaffPermission('marketing.discounts.edit') || !canView.value) return undefined;
 	const code = formModel.voucher.discount_code?.trim();
 	return code ? `/marketing/discounts/${code}` : undefined;
 });
 
 const loadPickerDiscounts = async () => {
+	if (!canRetarget.value) {
+		discountOptions.value = props.voucher.discount ? [props.voucher.discount] : [];
+		return;
+	}
 	discountOptionsLoading.value = true;
 	try {
 		const rows = await discountStore.fetchDiscountsForSelect(pickerAllocation.value);
@@ -95,7 +105,7 @@ const loadPickerDiscounts = async () => {
 };
 
 watch(
-	() => [props.voucher.code, props.voucher.discount?.code, pickerAllocation.value] as const,
+	() => [props.voucher.code, props.voucher.discount?.code, pickerAllocation.value, canRetarget.value] as const,
 	() => {
 		void loadPickerDiscounts();
 	},
@@ -268,6 +278,7 @@ const onError = (event: FormErrorEvent) => {
 };
 
 const onSubmit = async (event: FormSubmitEvent<Schema>) => {
+	if (props.readOnly) return;
 	try {
 		const { voucher: v } = event.data;
 		const startsAt = v.ends_at && !v.starts_at ? startOfDay(new Date()).toISOString() : v.starts_at;

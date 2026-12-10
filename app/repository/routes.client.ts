@@ -230,6 +230,7 @@ const MerchantRoutes = {
 		Restore: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.OUTLETS}/restore/${code}`,
 	},
 	Taxes: {
+		Options: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/options`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/create`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/many`,
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/${code}`,
@@ -254,6 +255,7 @@ const MerchantRoutes = {
 		Restore: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAX_RULES}/restore/${code}`,
 	},
 	Discounts: {
+		ConditionOptions: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/condition-options`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/create`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/many`,
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/${code}`,
@@ -269,6 +271,7 @@ const MerchantRoutes = {
 		Delete: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.VOUCHERS}/${code}`,
 	},
 	Affiliates: {
+		CustomerOptions: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/customer-options`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}`,
 		BySlug: (slug: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/by-slug/${slug}`,
 		Single: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${id}`,
@@ -310,6 +313,7 @@ const MerchantRoutes = {
 	},
 	ShippingMethods: {
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/many`,
+		Options: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/options`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/create`,
 		Resolve: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/resolve`,
 		Single: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/${id}`,

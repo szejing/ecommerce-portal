@@ -1,11 +1,13 @@
 import type { AffiliateTier } from "~/utils/types/affiliate";
 import type { Customer } from "~/utils/types/customer";
 
+export type AffiliateCustomer = Pick<Customer, "customer_no" | "name"> & Partial<Pick<Customer, "email_address">>;
+
 export type AffiliateCustomerOption = {
   label: string;
   description: string;
   value: string;
-  customer: Customer;
+  customer: AffiliateCustomer;
 };
 
 export type AffiliateTierOption = {
@@ -16,7 +18,7 @@ export type AffiliateTierOption = {
 };
 
 export function customerToAffiliateOption(
-  customer: Customer,
+  customer: AffiliateCustomer,
 ): AffiliateCustomerOption {
   const label =
     customer.name?.trim() || customer.email_address || customer.customer_no;

@@ -82,6 +82,7 @@
 </template>
 
 <script lang="ts" setup>
+import { canOpenStaffPortalPath } from '~/utils/staff-portal-routes';
 const { t } = useI18n();
 const { platformName } = usePlatformShell();
 const route = useRoute();
@@ -91,8 +92,15 @@ const { navigations, showSidebar } = storeToRefs(appUiStore);
 const authStore = useAuthStore();
 const displayedNavigations = computed(() => {
 	if (!authStore.hasCustomStaffRoles) return navigations.value;
-	if (!authStore.canViewOwnAppointments) return [];
-	return [{ label: 'nav.main', links: [{ label: 'staffRoles.myAppointments', icon: ICONS.CALENDAR, to: '/my-appointments' }] }];
+	const has = authStore.canUseStaffPermission;
+	const links = [
+		...(authStore.canViewOwnAppointments ? [{ label: 'staffRoles.myAppointments', icon: ICONS.CALENDAR, to: '/my-appointments' }] : []),
+		...[
+			{ label: 'nav.settings', icon: ICONS.SETTINGS_ROUNDED, to: '/settings' },
+			{ label: 'nav.marketing', icon: ICONS.SPARKLES, to: '/marketing' },
+		].filter(({ to }) => canOpenStaffPortalPath(to, has)),
+	];
+	return links.length ? [{ label: 'nav.main', links }] : [];
 });
 const { isStoreHidden } = storeToRefs(merchantInfoStore);
 const onEnableStore = async () => {

@@ -106,7 +106,7 @@
 							:ui="{ label: 'sr-only' }"
 						>
 							<UPopover v-model:open="startsAtPopoverOpen" :content="{ align: 'start' }" :modal="true">
-								<UButton icon="i-lucide-calendar" color="neutral" variant="outline" size="sm" class="w-full min-w-0 justify-between group max-lg:min-h-11">
+								<UButton :disabled="readOnly" icon="i-lucide-calendar" color="neutral" variant="outline" size="sm" class="w-full min-w-0 justify-between group max-lg:min-h-11">
 									<span class="truncate">{{ startsAtButtonLabel }}</span>
 									<UIcon name="i-lucide-chevron-down" class="shrink-0 size-4 text-dimmed group-data-[state=open]:rotate-180 transition-transform" />
 								</UButton>
@@ -130,7 +130,7 @@
 							:ui="{ label: 'sr-only' }"
 						>
 							<UPopover v-model:open="endsAtPopoverOpen" :content="{ align: 'start' }" :modal="true">
-								<UButton icon="i-lucide-calendar" color="neutral" variant="outline" size="sm" class="w-full min-w-0 justify-between group max-lg:min-h-11">
+								<UButton :disabled="readOnly" icon="i-lucide-calendar" color="neutral" variant="outline" size="sm" class="w-full min-w-0 justify-between group max-lg:min-h-11">
 									<span class="truncate">{{ endsAtButtonLabel }}</span>
 									<UIcon name="i-lucide-chevron-down" class="shrink-0 size-4 text-dimmed group-data-[state=open]:rotate-180 transition-transform" />
 								</UButton>
@@ -163,6 +163,7 @@ const selectNoneValue = '__none__' as const;
 const props = withDefaults(
 	defineProps<{
 		state: VoucherFormState;
+		readOnly?: boolean;
 		codeDisabled?: boolean;
 		showStatusSwitch?: boolean;
 		discounts: Discount[];

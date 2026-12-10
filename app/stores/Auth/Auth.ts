@@ -16,6 +16,8 @@ export const useAuthStore = defineStore('authStore', {
 	}),
 	getters: {
 		hasCustomStaffRoles: (state) => Boolean(state.user?.staff_role_ids?.length),
+		canUseStaffPermission: (state) => (permission: string) =>
+			!state.user?.staff_role_ids?.length || (state.user.staff_role_permissions?.includes(permission) ?? false),
 		canViewOwnAppointments: (state) => state.user?.staff_role_permissions?.includes(VIEW_OWN_APPOINTMENTS) ?? false,
 	},
 	actions: {

@@ -1,129 +1,150 @@
 <template>
-	<ZPagePanel id="settings-roles-permissions" :title="t('staffRoles.title')" back-to="/settings">
-		<template #navbar-right>
-			<UButton v-if="!draft" :icon="ICONS.ADDITIONAL" :label="t('staffRoles.add')" @click="openForm()" />
+	<ZPagePanel id="settings-roles-permissions" :title="t('staffRoles.title')" back-to="/settings" inline-mobile-actions>
+		<template v-if="canCreate" #navbar-right>
+			<ZCreateButton class="hidden lg:flex" to="/settings/roles-permissions/create" :label="t('common.create')" />
+			<UButton to="/settings/roles-permissions/create" color="success" :label="t('staffRoles.add')" class="min-h-11 justify-center lg:hidden" />
 		</template>
 
-		<div class="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
-			<UCard v-if="draft">
-				<template #header>
-					<h2 class="font-semibold text-highlighted">{{ t(editingId ? 'staffRoles.edit' : 'staffRoles.add') }}</h2>
-				</template>
+		<template #toolbar>
+			<div class="flex w-full min-w-0 items-end gap-2">
+				<div class="min-w-0 flex-1 space-y-1.5">
+					<p class="text-xs font-medium text-muted max-lg:sr-only">{{ t('components.filter.searchLabel') }}</p>
+					<ZFilterSearchInput
+						v-model="draftQuery"
+						:placeholder="t('staffRoles.search')"
+						@input="applySearch"
+						@search="applySearch"
+						@clear="clearSearch"
+					/>
+				</div>
+				<UFormField :label="t('staffRoles.type')" class="hidden w-44 shrink-0 lg:block">
+					<USelect v-model="roleType" :items="typeOptions" color="neutral" variant="outline" class="w-full" />
+				</UFormField>
+				<div class="lg:hidden">
+					<ZListingFilterDrawer v-model:open="mobileFiltersOpen" :count="Number(roleType !== 'all')" @clear="draftType = 'all'" @apply="applyMobileFilters">
+						<UFormField :label="t('staffRoles.type')">
+							<USelect v-model="draftType" :items="typeOptions" class="min-h-11 w-full" />
+						</UFormField>
+					</ZListingFilterDrawer>
+				</div>
+				<UButton color="neutral" variant="outline" :label="t('components.filter.clear')" class="hidden lg:inline-flex" @click="clearFilters" />
+				<UButton :icon="ICONS.SEARCH_ROUNDED" :label="t('components.filter.search')" class="hidden lg:inline-flex" @click="applySearch" />
+			</div>
+		</template>
 
-				<UForm :schema="schema" :state="draft" class="space-y-4" @submit="save">
-					<UFormField name="name" :label="t('staffRoles.name')" required>
-						<UInput v-model="draft.name" :maxlength="80" class="w-full" autofocus />
-					</UFormField>
-					<UFormField name="role_type" :label="t('staffRoles.type')" :help="t('staffRoles.typeHelp')">
-						<USelect v-model="draft.role_type" :items="roleTypes" :disabled="!!editingId" class="w-full" />
-					</UFormField>
-					<fieldset class="space-y-2">
-						<legend class="text-sm font-medium">{{ t('nav.appointments') }}</legend>
-						<UCheckbox
-							:model-value="draft.permissions.includes(VIEW_OWN_APPOINTMENTS)"
-							:label="t('staffRoles.viewOwn')"
-							@update:model-value="draft.permissions = $event === true ? [VIEW_OWN_APPOINTMENTS] : []"
-						/>
-					</fieldset>
+		<div class="flex min-w-0 flex-col gap-3 lg:gap-6">
+			<ZTableToolbar
+				v-model="pageSize"
+				:page-size-options="options_page_size"
+				:page="page"
+				:total="loadError ? undefined : filteredRoles.length"
+				:loading="loading"
+			/>
+			<ZListingError v-if="loadError" :message="t('staffRoles.loadFailed')" @retry="refresh()" />
+			<template v-else>
+				<UTable class="hidden lg:block" :data="rows" :columns="columns" :loading="loading" @select="openRole">
+					<template #role_type-cell="{ row }">
+						<UBadge color="neutral" variant="subtle">{{ t('staffRoles.types.' + row.original.role_type) }}</UBadge>
+					</template>
+					<template #permissions-cell="{ row }">{{ row.original.permissions.length }}</template>
+					<template #empty>
+						<UEmpty :title="hasFilters ? t('portalMobile.noMatches') : t('staffRoles.empty')" :description="hasFilters ? t('pages.tryAdjustingFilters') : undefined" />
+					</template>
+				</UTable>
 
-					<UAlert v-if="saveError" color="error" variant="subtle" :title="saveError" role="alert" />
-					<div class="flex flex-wrap justify-end gap-2">
-						<UButton type="button" color="neutral" variant="ghost" :disabled="saving" :label="t('common.cancel')" @click="draft = null" />
-						<UButton type="submit" :loading="saving" :label="t('common.save')" />
-					</div>
-				</UForm>
-			</UCard>
+				<ZMobileRecordList v-slot="{ item }" :items="rows" item-key="id" :label="t('staffRoles.title')" :loading="loading"
+					:empty-title="t('staffRoles.empty')" :filtered="hasFilters" record-path-prefix="/settings/roles-permissions/">
+					<ZRecordLink :to="rolePath(item.id)">
+						<span class="block break-words text-sm font-semibold text-highlighted">{{ item.name }}</span>
+						<template #trailing>
+							<UBadge color="neutral" variant="subtle">{{ t('staffRoles.types.' + item.role_type) }}</UBadge>
+						</template>
+					</ZRecordLink>
+				</ZMobileRecordList>
 
-			<UAlert v-if="error" color="error" variant="subtle" :title="t('staffRoles.loadFailed')">
-				<template #actions>
-					<UButton color="neutral" variant="ghost" :label="t('staffRoles.retry')" @click="refresh()" />
-				</template>
-			</UAlert>
-			<USkeleton v-else-if="status === 'pending'" class="h-20 w-full" />
-			<UCard v-else-if="roles.length" :ui="{ body: 'p-0 sm:p-0' }">
-				<ul class="divide-y divide-default">
-					<li v-for="role in roles" :key="role.id" class="flex items-center justify-between gap-3 px-4 py-3">
-						<div class="min-w-0 space-y-1">
-							<p class="break-words font-medium text-highlighted">{{ role.name }}</p>
-							<UBadge color="neutral" variant="subtle">{{ t(`staffRoles.types.${role.role_type}`) }}</UBadge>
-						</div>
-						<UButton
-							color="neutral"
-							variant="ghost"
-							:aria-label="t('staffRoles.editNamed', { name: role.name })"
-							:label="t('staffRoles.editAction')"
-							:disabled="saving"
-							@click="openForm(role)"
-						/>
-					</li>
-				</ul>
-			</UCard>
-			<UCard v-else>
-				<p class="text-sm text-muted">{{ t('staffRoles.empty') }}</p>
-			</UCard>
+				<div v-if="filteredRoles.length" class="section-pagination">
+					<ZPagination v-model:page="page" :items-per-page="pageSize" :total="filteredRoles.length" :disabled="loading" />
+				</div>
+			</template>
 		</div>
 	</ZPagePanel>
 </template>
 
-<script lang="ts" setup>
-import { getErrorResponseMessage, UserRoles } from 'yeppi-common';
-import { z } from 'zod';
-import { VIEW_OWN_APPOINTMENTS } from '~/repository/modules/staff-role/staff-role';
-import type { StaffRoleInput } from '~/repository/modules/staff-role/models/request/staff-role.req';
+<script setup lang="ts">
+import type { TableColumn, TableRow } from '@nuxt/ui';
+import { STAFF_ROLE_TYPES, type StaffRoleType } from '~/repository/modules/staff-role/models/request/staff-role.req';
 import type { StaffRole } from '~/repository/modules/staff-role/models/response/staff-role.resp';
 import { ICONS } from '~/utils/icons';
+import { options_page_size } from '~/utils/options';
 
 const { t } = useI18n();
-const { $api } = useNuxtApp();
 const authStore = useAuthStore();
-
-if (![UserRoles.MERCHANT_ADMIN, UserRoles.SUPER_ADMIN].some((role) => role === authStore.user?.role)) {
-	throw createError({ statusCode: 403, statusMessage: 'Forbidden' });
-}
-
+const canCreate = computed(() => authStore.canUseStaffPermission('settings.roles.edit'));
+const { $api } = useNuxtApp();
 useHead({ title: () => t('staffRoles.title') });
-const { data: roles, error, status, refresh } = await useAsyncData(
+
+const { data: roles, error: loadError, refresh, status } = await useAsyncData(
 	'staff-role-settings',
 	async () => (await $api.staffRole.list()).roles,
 	{ server: false, default: () => [] },
 );
-
-const roleTypes = computed(() => [
-	{ label: t('staffRoles.types.standard'), value: 'standard' as const },
-	{ label: t('staffRoles.types.service_provider'), value: 'service_provider' as const },
+const loading = computed(() => status.value === 'idle' || status.value === 'pending');
+const draftQuery = ref('');
+const query = ref('');
+const roleType = ref<StaffRoleType | 'all'>('all');
+const draftType = ref<StaffRoleType | 'all'>('all');
+const mobileFiltersOpen = ref(false);
+const page = ref(1);
+const pageSize = ref(15);
+const typeOptions = computed(() => [
+	{ label: t('options.all'), value: 'all' as const },
+	...STAFF_ROLE_TYPES.map((value) => ({ label: t('staffRoles.types.' + value), value })),
 ]);
-const schema = computed(() => z.object({
-	name: z.string().trim().min(1, t('staffRoles.nameRequired')).max(80),
-	role_type: z.enum(['standard', 'service_provider']),
-	permissions: z.array(z.string()),
-}));
-const editingId = ref<string>();
-const draft = ref<StaffRoleInput | null>(null);
-const saving = ref(false);
-const saveError = ref('');
+const hasFilters = computed(() => Boolean(query.value || roleType.value !== 'all'));
+const filteredRoles = computed(() => roles.value.filter((role) =>
+	(roleType.value === 'all' || role.role_type === roleType.value) &&
+	role.name.toLocaleLowerCase().includes(query.value),
+));
+const rows = computed(() => filteredRoles.value.slice((page.value - 1) * pageSize.value, page.value * pageSize.value));
+const columns = computed<TableColumn<StaffRole>[]>(() => [
+	{ accessorKey: 'name', header: t('staffRoles.name') },
+	{ accessorKey: 'role_type', header: t('staffRoles.type') },
+	{ accessorKey: 'permissions', header: t('staffRoles.permissions') },
+]);
 
-function openForm(role?: StaffRole) {
-	editingId.value = role?.id;
-	draft.value = role
-		? { name: role.name, role_type: role.role_type, permissions: [...role.permissions] }
-		: { name: '', role_type: 'standard', permissions: [] };
-	saveError.value = '';
+watch([roleType, pageSize], () => { page.value = 1; });
+watch(mobileFiltersOpen, (open) => {
+	if (open) draftType.value = roleType.value;
+});
+watch(filteredRoles, (items) => {
+	page.value = Math.min(page.value, Math.max(1, Math.ceil(items.length / pageSize.value)));
+});
+
+function applySearch() {
+	query.value = draftQuery.value.trim().toLocaleLowerCase();
+	page.value = 1;
 }
 
-async function save() {
-	if (!draft.value || saving.value) return;
-	saving.value = true;
-	saveError.value = '';
-	try {
-		const body = { ...draft.value, name: draft.value.name.trim() };
-		if (editingId.value) await $api.staffRole.update(editingId.value, body);
-		else await $api.staffRole.create(body);
-		draft.value = null;
-		await refresh();
-	} catch (error) {
-		saveError.value = getErrorResponseMessage(error, t('staffRoles.saveFailed'));
-	} finally {
-		saving.value = false;
-	}
+function clearSearch() {
+	draftQuery.value = '';
+	applySearch();
+}
+
+function clearFilters() {
+	roleType.value = 'all';
+	clearSearch();
+}
+
+function applyMobileFilters() {
+	roleType.value = draftType.value;
+	mobileFiltersOpen.value = false;
+}
+
+function rolePath(id: string) {
+	return '/settings/roles-permissions/' + encodeURIComponent(id);
+}
+
+function openRole(_event: Event, row: TableRow<StaffRole>) {
+	void navigateTo(rolePath(row.original.id));
 }
 </script>

@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="settings-shipping-zones-listing" :title="t('pages.shippingZonesListingTitle')" back-to="/settings/shipping" inline-mobile-actions>
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<ZCreateButton class="hidden lg:flex" to="/settings/shipping/zones/create" :label="t('common.create')" />
 			<UButton
 				to="/settings/shipping/zones/create"
@@ -92,6 +92,8 @@ const SHIPPING_ZONE_COLUMN_LABELS = {
 } as const;
 
 const { t, locale, messages } = useI18n();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.shipping_zones.edit'));
 const zoneStore = useShippingZoneStore();
 const { loading, getDisplayZones, total_shipping_zones, filter } = storeToRefs(zoneStore);
 

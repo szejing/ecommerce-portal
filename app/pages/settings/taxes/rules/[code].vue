@@ -5,7 +5,7 @@
 				<template #header>
 					<div class="flex items-center justify-between">
 						<h2>Tax Rule</h2>
-						<UButton size="sm" color="error" variant="ghost" class="max-lg:min-h-11 lg:opacity-50 lg:hover:opacity-100" :icon="ICONS.TRASH" @click="deleteTaxRule">
+						<UButton v-if="canDelete && current_tax_rule" size="sm" color="error" variant="ghost" class="max-lg:min-h-11 lg:opacity-50 lg:hover:opacity-100" :icon="ICONS.TRASH" @click="deleteTaxRule">
 							{{ t('common.delete') }}
 						</UButton>
 					</div>
@@ -13,6 +13,7 @@
 				<FormTaxRuleUpdate
 					v-if="current_tax_rule"
 					:current-tax-rule="current_tax_rule"
+					:read-only="!canEdit"
 					@select-detail="selectDetail"
 					@delete-detail="deleteDetail"
 					@update="onUpdate"
@@ -29,6 +30,9 @@ import type { TaxRule } from '~/utils/types/tax-rule';
 import type { TaxRuleDetail } from '~/utils/types/tax-rule-detail';
 import { ICONS } from '~/utils/icons';
 
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.tax_rules.edit'));
+const canDelete = computed(() => authStore.canUseStaffPermission('settings.tax_rules.delete'));
 const taxRuleStore = useTaxRuleStore();
 
 const current_tax_rule = ref<TaxRule | undefined>(undefined);
@@ -69,6 +73,7 @@ const deleteTaxRule = async () => {
 };
 
 const selectDetail = (detail: TaxRuleDetail | undefined) => {
+	if (!canEdit.value) return;
 	const detailModal = overlay.create(ZModalTaxRuleDetail, {
 		props: {
 			detail,
@@ -96,6 +101,7 @@ const deleteDetail = async (_detail: TaxRuleDetail) => {
 };
 
 const onUpdate = async (updated_tax_rule: TaxRule) => {
+	if (!canEdit.value) return;
 	await taxRuleStore.updateTaxRule(updated_tax_rule.code, updated_tax_rule);
 	navigateTo('/settings/taxes/rules');
 };

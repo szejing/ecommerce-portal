@@ -59,6 +59,7 @@
 </template>
 
 <script lang="ts" setup>
+import { canOpenStaffPortalPath } from '~/utils/staff-portal-routes';
 import type { DropdownMenuItem } from '@nuxt/ui';
 import type { SupportedLocale } from '~/utils/constants/i18n';
 import { useAuthStore } from '~/stores';
@@ -107,7 +108,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
 				type: 'label',
 				label: user.value?.name,
 			},
-			...(!authStore.hasCustomStaffRoles ? [{ label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings' }] : []),
+			...(canOpenStaffPortalPath('/settings', authStore.canUseStaffPermission) ? [{ label: t('nav.settings'), icon: 'i-lucide-settings', to: '/settings' }] : []),
 		],
 		[
 			{

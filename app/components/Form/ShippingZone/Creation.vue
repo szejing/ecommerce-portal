@@ -125,8 +125,8 @@ defineExpose({ submit });
 onMounted(async () => {
 	zoneStore.resetNewShippingZone();
 	try {
-		await shippingMethodStore.getShippingMethods();
-		methodOptions.value = shippingMethodStore.methods.map((m) => ({
+		const methods = await shippingMethodStore.fetchActiveShippingMethodOptions();
+		methodOptions.value = methods.map((m) => ({
 			label: m.description,
 			value: String(m.id),
 		}));

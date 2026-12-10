@@ -3121,6 +3121,24 @@
 		"linkExpired": "Pautan pembayaran ini tidak lagi aktif. Cuba lagi untuk menjana pautan baharu."
 	},
 	"staffRoles": {
+		"addEdit": "Tambah/Edit",
+		"rolePermissions": "Peranan & kebenaran",
+		"details": "Butiran peranan",
+		"search": "Cari peranan kakitangan",
+		"permissions": "Kebenaran",
+		"permissionAvailability": "Tetapan, Pemasaran dan Lihat janji temu sendiri tersedia. Pilihan lain disimpan untuk kegunaan akan datang.",
+		"confirmDelete": "Padam peranan kakitangan ini?",
+		"deleteFailed": "Peranan kakitangan tidak dapat dipadam.",
+		"review": "Semakan",
+		"editOwn": "Edit janji temu sendiri",
+		"sales": "Jualan",
+		"viewOwnSales": "Lihat jualan sendiri",
+		"customers": "Pelanggan",
+		"viewOwnCustomers": "Lihat pelanggan sendiri",
+		"products": "Produk/Perkhidmatan",
+		"view": "Lihat",
+		"full": "Penuh",
+		"noPermissions": "Tiada kebenaran dipilih.",
 		"title": "Peranan kakitangan",
 		"settingsDescription": "Cipta peranan dan urus akses kepada janji temu yang ditugaskan.",
 		"add": "Tambah peranan kakitangan",
@@ -3176,7 +3194,8 @@
 		"assign": "Tugaskan",
 		"assignmentFailed": "Tidak dapat menugaskan janji temu ini.",
 		"types": {
-			"standard": "Biasa",
+			"admin": "Pentadbir",
+			"staff": "Kakitangan",
 			"service_provider": "Penyedia Perkhidmatan"
 		}
 	}

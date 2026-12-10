@@ -53,7 +53,7 @@ export const Routes = {
 	Products: {
 		Create: () => `${API_PATH.PROD}/`,
 		Single: (code: string) => `${API_PATH.PROD}/${code}`,
-		BySlug: (slug: string) => `${API_PATH.PROD}/by-slug/${encodeURIComponent(slug)}`,
+		BySlug: (slug: string) => `${API_PATH.PROD}/management/by-slug/${encodeURIComponent(slug)}`,
 		Many: () => `${API_PATH.PROD}/`,
 		Export: () => `${API_PATH.PROD}/export`,
 		Import: () => `${API_PATH.PROD}/import`,
@@ -195,7 +195,7 @@ export const Routes = {
 		Many: () => `${API_PATH.PAYMENT_TYPE_GROUPS}/`,
 	},
 	PaymentMethods: {
-		Many: () => `${API_PATH.PAYMENT_METHODS}/`,
+		Many: () => `${API_PATH.PAYMENT_METHODS}/management`,
 		Update: (code: string) => `${API_PATH.PAYMENT_METHODS}/${code}`,
 	},
 	StaffRoles: {
@@ -230,6 +230,7 @@ export const Routes = {
 		Restore: (code: string) => `${API_PATH.OUTLETS}/restore/${code}`,
 	},
 	Taxes: {
+		Options: () => `${API_PATH.TAXES}/options`,
 		Create: () => `${API_PATH.TAXES}/`,
 		Many: () => `${API_PATH.TAXES}/`,
 		Single: (code: string) => `${API_PATH.TAXES}/${code}`,
@@ -254,6 +255,7 @@ export const Routes = {
 		Restore: (code: string) => `${API_PATH.TAX_RULES}/restore/${code}`,
 	},
 	Discounts: {
+		ConditionOptions: () => `${API_PATH.DISCOUNTS}/condition-options`,
 		Create: () => `${API_PATH.DISCOUNTS}/`,
 		Many: () => `${API_PATH.DISCOUNTS}/`,
 		Single: (code: string) => `${API_PATH.DISCOUNTS}/${code}`,
@@ -271,6 +273,7 @@ export const Routes = {
 	},
 	Affiliates: {
 		Many: () => `${API_PATH.AFFILIATES}`,
+		CustomerOptions: () => `${API_PATH.AFFILIATES}/customer-options`,
 		BySlug: (slug: string) => `${API_PATH.AFFILIATES}/by-slug/${slug}`,
 		Single: (id: string) => `${API_PATH.AFFILIATES}/${id}`,
 		Create: () => `${API_PATH.AFFILIATES}`,
@@ -312,6 +315,7 @@ export const Routes = {
 	},
 	ShippingMethods: {
 		Many: () => `${API_PATH.SHIPPING_METHODS}/`,
+		Options: () => `${API_PATH.SHIPPING_METHODS}/options`,
 		Create: () => `${API_PATH.SHIPPING_METHODS}/`,
 		Resolve: () => `${API_PATH.SHIPPING_METHODS}/resolve`,
 		Single: (id: string) => `${API_PATH.SHIPPING_METHODS}/${id}`,

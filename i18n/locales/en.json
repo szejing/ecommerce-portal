@@ -3122,6 +3122,24 @@
 		"linkExpired": "This payment link is no longer active. Retry to generate a new link."
 	},
 	"staffRoles": {
+		"addEdit": "Add/Edit",
+		"rolePermissions": "Roles & permissions",
+		"details": "Role details",
+		"search": "Search staff roles",
+		"permissions": "Permissions",
+		"permissionAvailability": "Settings, Marketing, and View own appointments are active. The remaining selections are saved for future use.",
+		"confirmDelete": "Delete this staff role?",
+		"deleteFailed": "Could not delete the staff role.",
+		"review": "Review",
+		"editOwn": "Edit own appointments",
+		"sales": "Sales",
+		"viewOwnSales": "View own sales",
+		"customers": "Customers",
+		"viewOwnCustomers": "View own customers",
+		"products": "Products/Services",
+		"view": "View",
+		"full": "Full",
+		"noPermissions": "No permissions selected.",
 		"title": "Staff roles",
 		"settingsDescription": "Create roles and manage access to assigned appointments.",
 		"add": "Add staff role",
@@ -3177,7 +3195,8 @@
 		"assign": "Assign",
 		"assignmentFailed": "Could not assign this appointment.",
 		"types": {
-			"standard": "Standard",
+			"admin": "Admin",
+			"staff": "Staff",
 			"service_provider": "Service Provider"
 		}
 	}

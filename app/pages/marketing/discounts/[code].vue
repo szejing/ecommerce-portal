@@ -2,22 +2,22 @@
 	<ZPagePanel id="discounts-edit" :title="`${t('pages.editDiscount')} #${current_discount?.code ?? code}`" back-to="/marketing/discounts" grow>
 		<div class="container w-full mx-auto">
 			<FormDiscountUpdateLoading v-if="isLoading" />
-			<FormDiscountUpdate v-else-if="current_discount" ref="formRef" :discount="current_discount" />
+			<FormDiscountUpdate :read-only="!canEdit" v-else-if="current_discount" ref="formRef" :discount="current_discount" />
 		</div>
 
 		<template #footer>
-			<div v-if="current_discount" class="w-full backdrop-blur-sm border-t border-neutral-200 dark:border-neutral-800 shadow-md z-50">
+			<div v-if="(canEdit || canDelete) && current_discount" class="w-full backdrop-blur-sm border-t border-neutral-200 dark:border-neutral-800 shadow-md z-50">
 				<div class="mx-auto px-4 sm:px-6 py-4">
 					<div class="hidden md:flex justify-between items-center gap-3">
-						<UButton color="error" variant="ghost" size="lg" :loading="updating" @click="deleteDiscount">
+						<UButton v-if="canDelete" color="error" variant="ghost" size="lg" :loading="updating" @click="deleteDiscount">
 							<UIcon :name="ICONS.TRASH" />
 							{{ t('common.delete') }}
 						</UButton>
 
-						<div class="flex gap-3">
+						<div class="flex gap-3" :class="{ 'ml-auto': !canDelete }">
 							<UButton color="neutral" variant="outline" size="lg" @click="cancel">{{ t('common.cancel') }}</UButton>
 
-							<UButton color="success" variant="solid" size="lg" :loading="updating" @click="saveDiscount">
+							<UButton v-if="canEdit" color="success" variant="solid" size="lg" :loading="updating" @click="saveDiscount">
 								<UIcon :name="ICONS.CHECK_ROUNDED" />
 								{{ t('components.discountForm.updateDiscount') }}
 							</UButton>
@@ -25,12 +25,12 @@
 					</div>
 
 					<div class="md:hidden flex flex-col gap-2">
-						<UButton color="success" size="md" class="w-full" :loading="updating" @click="saveDiscount">
+						<UButton v-if="canEdit" color="success" size="md" class="w-full" :loading="updating" @click="saveDiscount">
 							<UIcon :name="ICONS.CHECK_ROUNDED" class="w-4 h-4" />
 							<span class="text-sm">{{ t('components.discountForm.updateDiscount') }}</span>
 						</UButton>
 						<div class="flex gap-2">
-							<UButton color="error" variant="ghost" size="sm" class="flex-1" :loading="updating" @click="deleteDiscount">
+							<UButton v-if="canDelete" color="error" variant="ghost" size="sm" class="flex-1" :loading="updating" @click="deleteDiscount">
 								<UIcon :name="ICONS.TRASH" class="w-4 h-4" />
 								<span class="text-xs">{{ t('common.delete') }}</span>
 							</UButton>
@@ -53,6 +53,9 @@ const route = useRoute();
 const code = route.params.code as string;
 
 const overlay = useOverlay();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('marketing.discounts.edit'));
+const canDelete = computed(() => authStore.canUseStaffPermission('marketing.discounts.delete'));
 const discountStore = useDiscountStore();
 const { updating, current_discount } = storeToRefs(discountStore);
 const formRef = ref<{ submit: () => void } | null>(null);
@@ -82,6 +85,7 @@ onBeforeMount(async () => {
 });
 
 const saveDiscount = () => {
+	if (!canEdit.value) return;
 	formRef.value?.submit();
 };
 
@@ -90,6 +94,7 @@ const cancel = () => {
 };
 
 const deleteDiscount = async () => {
+	if (!canDelete.value) return;
 	const confirmModal = overlay.create(ZModalConfirmation, {
 		props: {
 			message: t('pages.confirmDeleteDiscount'),

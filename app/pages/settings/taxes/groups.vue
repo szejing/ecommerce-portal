@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="taxes-groups" :title="t('nav.taxGroups')" back-to="/settings/taxes" inline-mobile-actions>
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<ZCreateButton class="hidden lg:flex" :label="t('common.addTaxGroup')" @click="createOpen = true" />
 			<UButton
 				color="success"
@@ -81,6 +81,8 @@ import { ICONS } from '~/utils/icons';
 
 const overlay = useOverlay();
 const createOpen = ref(false);
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.tax_codes.edit'));
 const taxGroupStore = useTaxGroupStore();
 const { loading, tax_groups, filter, total_tax_groups } = storeToRefs(taxGroupStore);
 

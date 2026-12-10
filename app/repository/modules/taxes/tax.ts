@@ -11,6 +11,13 @@ import type { Tax } from '~/utils/types/tax';
 class TaxModule extends HttpFactory {
 	private RESOURCE = MerchantRoutes.Taxes;
 
+	async getOptions() {
+		return await this.call<{ options: Pick<Tax, 'code' | 'description'>[] }>({
+			method: 'GET',
+			url: this.RESOURCE.Options(),
+		});
+	}
+
 	async getMany(query: BaseODataReq): Promise<BaseODataResp<Tax>> {
 		return await this.call<BaseODataResp<Tax>>({
 			method: 'GET',

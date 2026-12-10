@@ -1,11 +1,14 @@
-import { USwitch } from '#components';
+import { UBadge, USwitch } from '#components';
 import type { TableColumn } from '@nuxt/ui';
 import type { PaymentMethod } from '~/utils/types/payment-method';
 import { getSortableHeader, headerCell } from '../styles';
 
 type TranslateFn = (key: string) => string;
 
-export function getPaymentMethodColumns(t: TranslateFn): TableColumn<PaymentMethod>[] {
+export function getPaymentMethodColumns(
+	t: TranslateFn,
+	onStatusChange?: (method: PaymentMethod, active: boolean) => void,
+): TableColumn<PaymentMethod>[] {
 	return [
 		{
 			id: 'code_description',
@@ -22,7 +25,15 @@ export function getPaymentMethodColumns(t: TranslateFn): TableColumn<PaymentMeth
 			accessorKey: 'is_active',
 			header: () => headerCell(t('common.status')),
 			cell: ({ row }) => {
-				const paymentMethodStore = usePaymentMethodStore();
+				const method = row.original;
+				if (!onStatusChange) {
+					return h(UBadge, {
+						color: method.is_active ? 'success' : 'neutral',
+						variant: 'subtle',
+						size: 'sm',
+					}, () => t(method.is_active ? 'common.active' : 'common.inactive'));
+				}
+
 				return h(
 					'div',
 					{
@@ -32,10 +43,9 @@ export function getPaymentMethodColumns(t: TranslateFn): TableColumn<PaymentMeth
 					[
 						h(USwitch, {
 							'class': 'size-4 cursor-pointer',
-							'modelValue': row.original.is_active,
-							'disabled': false,
+							'modelValue': method.is_active,
 							'onUpdate:modelValue': (value: unknown) => {
-								void paymentMethodStore.updateStatus(row.original, value === true);
+								onStatusChange(method, value === true);
 							},
 						}),
 					],

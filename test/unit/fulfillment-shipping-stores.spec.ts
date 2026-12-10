@@ -22,6 +22,7 @@ describe('fulfillment/shipping stores', () => {
 		},
 		shippingMethod: {
 			getMany: vi.fn(),
+			getOptions: vi.fn(),
 			resolveMethods: vi.fn(),
 			getSingle: vi.fn(),
 			create: vi.fn(),
@@ -227,7 +228,7 @@ describe('fulfillment/shipping stores', () => {
 	});
 
 	it('fetches active picker options without replacing or reusing paginated listing state', async () => {
-		apiMock.shippingMethod.getMany.mockResolvedValue({
+		apiMock.shippingMethod.getOptions.mockResolvedValue({
 			data: [
 				{ id: 2, description: 'Express', priority: 2, is_active: true },
 				{ id: 1, description: 'Standard', priority: 1, is_active: true },
@@ -241,18 +242,14 @@ describe('fulfillment/shipping stores', () => {
 		const options = await store.fetchActiveShippingMethodOptions();
 
 		expect(options.map((method) => method.id)).toEqual([2, 1]);
-		expect(apiMock.shippingMethod.getMany).toHaveBeenCalledWith({
-			$top: 100,
-			$count: true,
-			$filter: 'is_active eq true',
-			$orderby: 'priority desc,description asc',
-		});
+		expect(apiMock.shippingMethod.getOptions).toHaveBeenCalledOnce();
+		expect(apiMock.shippingMethod.getMany).not.toHaveBeenCalled();
 		expect(store.methods.map((method) => method.id)).toEqual([9]);
 		expect(store.filter).toEqual({ query: 'stale search', status: 'inactive', current_page: 4, page_size: 15 });
 	});
 
 	it('can return an active-option failure without nested notification', async () => {
-		apiMock.shippingMethod.getMany.mockRejectedValue(new Error('Options unavailable'));
+		apiMock.shippingMethod.getOptions.mockRejectedValue(new Error('Options unavailable'));
 		const store = useShippingMethodStore();
 
 		await expect(store.fetchActiveShippingMethodOptions({ notifyOnError: false })).rejects.toThrow('Options unavailable');

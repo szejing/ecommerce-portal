@@ -1,12 +1,12 @@
 <template>
 	<div v-if="!shouldHide">
 		<div v-if="filteredSettingTempls.length > 0">
-			<ZSettingTemplate :templates="filteredSettingTempls" />
+			<ZSettingTemplate :read-only="readOnly" :templates="filteredSettingTempls" />
 		</div>
 
 		<div v-for="child in visibleChildren" :key="child.seq_no" class="pb-2">
 			<h2 class="segment-desc font-bold bg-gray-100 dark:bg-gray-800 mb-2">{{ child.segment_desc }}</h2>
-			<ZSettingTemplate :templates="child.filteredTempls" />
+			<ZSettingTemplate :read-only="readOnly" :templates="child.filteredTempls" />
 		</div>
 	</div>
 </template>
@@ -15,6 +15,7 @@
 import type { SettingSegment } from '~/utils/types/setting-segment';
 
 const props = defineProps({
+	readOnly: Boolean,
 	segment: {
 		type: Object as PropType<SettingSegment>,
 		required: true,
