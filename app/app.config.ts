@@ -1,6 +1,10 @@
 import { theme } from '../theme';
 import { toastFilledColorVariants } from './utils/toast-appearance';
 
+// Matches the category picker trigger in ClassificationSection.
+const formSelectTrigger =
+	'w-full min-h-[38px] py-[6px] px-[10px] border border-[var(--ui-border)] rounded-[var(--ui-radius)] bg-[var(--ui-bg)] ring-0 transition-[border-color_0.15s_ease] hover:border-[var(--ui-border-hover,var(--color-primary-400))]';
+
 export default defineAppConfig({
 	// title: 'HeroesTech Solutions',
 	// tagline: 'A modern web development company',
@@ -115,6 +119,14 @@ export default defineAppConfig({
 			],
 		},
 
+		select: {
+			variants: {
+				variant: {
+					formTrigger: `${formSelectTrigger} pe-9 cursor-pointer text-highlighted focus-visible:outline-2 focus-visible:outline-primary/75`,
+				},
+			},
+		},
+
 		// SelectMenu
 		selectMenu: {
 			slots: {
@@ -124,9 +136,7 @@ export default defineAppConfig({
 			},
 			variants: {
 				variant: {
-					// Matches ClassificationSection category-picker-trigger (border, radius, bg, hover)
-					formTrigger:
-						'w-full min-h-[38px] py-[6px] px-[10px] border border-[var(--ui-border)] rounded-[var(--ui-radius)] bg-[var(--ui-bg)] ring-0 transition-[border-color_0.15s_ease] hover:border-[var(--ui-border-hover,var(--color-primary-400))]',
+					formTrigger: formSelectTrigger,
 				},
 			},
 		},

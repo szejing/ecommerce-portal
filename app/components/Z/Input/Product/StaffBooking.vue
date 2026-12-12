@@ -1,13 +1,13 @@
 <template>
-	<fieldset class="space-y-4 border-t border-default pt-4">
-		<legend class="px-1 text-sm font-medium">{{ t('staffRoles.booking') }}</legend>
+	<fieldset class="min-w-0 space-y-3">
+		<legend class="mb-3 text-sm font-semibold text-highlighted">{{ t('staffRoles.booking') }}</legend>
 		<UFormField :label="t('staffRoles.providerRole')" :help="t('staffRoles.providerRoleHelp')" :error="roleError ? t('staffRoles.loadFailed') : undefined">
 			<USelect
 				:model-value="modelValue?.role_id || 'none'"
 				:items="roleItems"
 				:loading="roleStatus === 'pending'"
 				:disabled="!!roleError"
-				class="w-full sm:max-w-xs"
+				variant="formTrigger"
 				@update:model-value="setRole"
 			/>
 		</UFormField>
@@ -24,19 +24,32 @@
 			</UAlert>
 			<USkeleton v-else-if="loadingMembers" class="h-12 w-full" />
 			<template v-else-if="members.length">
-				<div>
-					<p class="text-sm font-medium">{{ t('staffRoles.exclusions') }}</p>
-					<p class="text-sm text-muted">{{ t('staffRoles.exclusionsHelp') }}</p>
-				</div>
-				<ul class="space-y-2">
-					<li v-for="member in members" :key="member.id">
-						<UCheckbox
-							:model-value="modelValue.excluded_staff_ids.includes(member.id)"
-							:label="member.name"
-							@update:model-value="setExcluded(member.id, $event === true)"
-						/>
-					</li>
-				</ul>
+				<UFormField :label="t('staffRoles.exclusions')" :help="t('staffRoles.exclusionsHelp')">
+					<USelect
+						multiple
+						:model-value="modelValue.excluded_staff_ids ?? []"
+						:items="staffItems"
+						:placeholder="t('staffRoles.selectExclusions')"
+						variant="formTrigger"
+						:ui="{ value: 'flex min-w-0 flex-wrap gap-1.5 whitespace-normal text-left' }"
+						@update:model-value="update({ excluded_staff_ids: $event })"
+					>
+						<template #default="{ item }">
+							<template v-if="item.length">
+								<UBadge
+									v-for="staff in item"
+									:key="staff.value"
+									color="neutral"
+									variant="outline"
+									class="max-w-full bg-muted font-medium whitespace-normal wrap-break-word"
+								>
+									{{ staff.label }}
+								</UBadge>
+							</template>
+							<span v-else class="text-dimmed">{{ t('staffRoles.selectExclusions') }}</span>
+						</template>
+					</USelect>
+				</UFormField>
 				<div v-if="!modelValue.required && rankedMembers.length" class="space-y-2">
 					<p class="text-sm font-medium">{{ t('staffRoles.priority') }}</p>
 					<p class="text-sm text-muted">{{ t('staffRoles.priorityHelp') }}</p>
@@ -91,6 +104,7 @@ const roleItems = computed(() => [
 	...roles.value.filter(({ role_type }) => role_type === 'service_provider').map(({ id, name }) => ({ label: name, value: id })),
 ]);
 const members = ref<StaffRoleMember[]>([]);
+const staffItems = computed(() => members.value.map(({ id, name }) => ({ label: name, value: id })));
 const loadingMembers = ref(false);
 const memberError = ref('');
 let memberGeneration = 0;
@@ -131,11 +145,6 @@ function setRole(role: string) {
 
 function update(patch: Partial<StaffBooking>) {
 	if (props.modelValue) emit('update:modelValue', { ...props.modelValue, ...patch });
-}
-
-function setExcluded(id: string, excluded: boolean) {
-	const list = props.modelValue?.excluded_staff_ids ?? [];
-	update({ excluded_staff_ids: excluded ? [...list, id] : list.filter((value) => value !== id) });
 }
 
 function move(index: number, delta: -1 | 1) {

@@ -29,31 +29,36 @@ const mountOptions = {
 };
 
 describe('service variation copy', () => {
-  it('shows the Service tab and saved booking settings before the product type list loads', async () => {
-    const metadata = { requires_booking: true, staff_booking: { role_id: 'stylist', required: true } };
-    const wrapper = await mountSuspended(FormProductUpdate, {
-      props: { product: { type: ProductType.SERVICE, metadata, updated_at: new Date() } },
-      global: {
-        stubs: {
-          ...mountOptions.global.stubs,
-          ZInputProductBasicInfoSection: true,
-          ZInputProductClassificationSection: true,
-          ZInputProductPricingSection: true,
-          FormProductReviewSummary: true,
-        },
-      },
-    });
+	it('shows the Service tab and saved booking settings before the product type list loads', async () => {
+		const metadata = { requires_booking: true, staff_booking: { role_id: 'stylist', required: true } };
+		const wrapper = await mountSuspended(FormProductUpdate, {
+			props: { product: { type: ProductType.SERVICE, metadata, updated_at: new Date() } },
+			global: {
+				stubs: {
+					...mountOptions.global.stubs,
+					ZInputProductBasicInfoSection: true,
+					ZInputProductClassificationSection: true,
+					ZInputProductPricingSection: true,
+					FormProductReviewSummary: true,
+				},
+			},
+		});
 
-    const tabs = wrapper.findAll('[role="tab"]');
-    expect(tabs.map((tab) => tab.text())).toContain('Service');
-    expect(wrapper.getComponent(ZInputProductAdditionalInfo).props('product').metadata).toEqual(metadata);
-  });
+		const tabs = wrapper.findAll('[role="tab"]');
+		expect(tabs.map((tab) => tab.text())).toEqual(['Service', 'Variations', 'Tax']);
+		expect(tabs[0]?.attributes('aria-selected')).toBe('true');
+		expect(wrapper.getComponent(ZInputProductAdditionalInfo).props('product').metadata).toEqual(metadata);
+	});
 
 	it('shows service variant examples when booking is on', async () => {
 		const wrapper = await mountSuspended(ZInputProductAdditionalInfo, {
 			props: { product: baseProduct(), section: 'booking' },
 			...mountOptions,
 		});
+
+		const variationsTab = wrapper.findAll('[role="tab"]').find((tab) => tab.text() === 'Variations');
+		expect(variationsTab).toBeDefined();
+		await variationsTab!.trigger('mousedown', { button: 0, ctrlKey: false });
 
 		expect(wrapper.text()).toContain('Service Variants');
 		expect(wrapper.text()).toContain('Add options like technician or session length');
@@ -68,6 +73,7 @@ describe('service variation copy', () => {
 			...mountOptions,
 		});
 
+		expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual(['Variations', 'Tax']);
 		expect(wrapper.text()).toContain('Product Variants');
 		expect(wrapper.text()).toContain('Add options like size, color, or other variations');
 		expect(wrapper.text()).toContain('Add variants like sizes, colors, or other options. Each combination creates a unique variant.');
