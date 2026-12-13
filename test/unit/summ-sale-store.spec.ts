@@ -15,6 +15,8 @@ vi.mock('../../app/stores/AppUi/AppUi', () => ({
 
 const getSummSales = vi.fn();
 const exportSalesSummary = vi.fn();
+const getSummSalesCustomers = vi.fn();
+const exportSalesCustomers = vi.fn();
 const createObjectURL = vi.fn(() => 'blob:summ-sales');
 const revokeObjectURL = vi.fn();
 const click = vi.fn();
@@ -31,11 +33,16 @@ describe('useSummSaleStore', () => {
 		click.mockClear();
 		getSummSales.mockResolvedValue({ 'data': [{ biz_date: '2026-07-01' }], '@odata.count': 1 });
 		exportSalesSummary.mockResolvedValue(new Blob(['csv']));
+		getSummSalesCustomers.mockReset();
+		exportSalesCustomers.mockReset();
+		getSummSalesCustomers.mockResolvedValue({ 'data': [], '@odata.count': 0 });
+		exportSalesCustomers.mockResolvedValue(new Blob(['csv']));
 		(globalThis as unknown as { useNuxtApp: () => unknown }).useNuxtApp = () => ({
-			$api: { summSales: { getSummSales, exportSalesSummary } },
+			$api: { summSales: { getSummSales, exportSalesSummary, getSummSalesCustomers, exportSalesCustomers } },
 		});
 		Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL });
 		Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL });
+		(globalThis as unknown as { window: unknown }).window = { URL };
 		(globalThis as unknown as { document: unknown }).document = {
 			createElement: () => ({ href: '', download: '', click }),
 			body: { appendChild: vi.fn(), removeChild: vi.fn() },
@@ -74,5 +81,30 @@ describe('useSummSaleStore', () => {
 		expect(outcome).toEqual({ status: 'completed' });
 		expect(revokeObjectURL).toHaveBeenCalledWith('blob:summ-sales');
 		expect(successNotification).not.toHaveBeenCalled();
+	});
+
+	it('exports the customer summary with the listing filter when status is All', async () => {
+		const store = useSummSaleStore();
+		expect(store.sale_summ_customer.filter.status).toBeUndefined();
+
+		await store.getSaleCustomerSummary();
+		await store.exportSaleCustomerSummary();
+
+		const exportFilter = exportSalesCustomers.mock.calls[0]?.[0].$filter;
+		expect(exportFilter).not.toContain('status eq');
+		expect(exportFilter).toBe(getSummSalesCustomers.mock.calls[0]?.[0].$filter);
+		expect(failedNotification).not.toHaveBeenCalled();
+	});
+
+	it('exports the customer summary with the selected status', async () => {
+		const store = useSummSaleStore();
+		store.sale_summ_customer.filter.status = OrderStatus.COMPLETED;
+
+		await store.getSaleCustomerSummary();
+		await store.exportSaleCustomerSummary();
+
+		const exportFilter = exportSalesCustomers.mock.calls[0]?.[0].$filter;
+		expect(exportFilter).toContain(`status eq '${OrderStatus.COMPLETED}'`);
+		expect(exportFilter).toBe(getSummSalesCustomers.mock.calls[0]?.[0].$filter);
 	});
 });

@@ -15,6 +15,8 @@ vi.mock('../../app/stores/AppUi/AppUi', () => ({
 
 const getSummOrders = vi.fn();
 const exportSummOrders = vi.fn();
+const getSummOrderCustomers = vi.fn();
+const exportSummOrderCustomers = vi.fn();
 const createObjectURL = vi.fn(() => 'blob:summ-orders');
 const revokeObjectURL = vi.fn();
 const click = vi.fn();
@@ -29,13 +31,18 @@ describe('useSummOrderStore', () => {
 		createObjectURL.mockClear();
 		revokeObjectURL.mockClear();
 		click.mockClear();
-		getSummOrders.mockResolvedValue({ data: [{ biz_date: '2026-07-01' }], '@odata.count': 1 });
+		getSummOrders.mockResolvedValue({ 'data': [{ biz_date: '2026-07-01' }], '@odata.count': 1 });
 		exportSummOrders.mockResolvedValue(new Blob(['csv']));
+		getSummOrderCustomers.mockReset();
+		exportSummOrderCustomers.mockReset();
+		getSummOrderCustomers.mockResolvedValue({ 'data': [], '@odata.count': 0 });
+		exportSummOrderCustomers.mockResolvedValue(new Blob(['csv']));
 		(globalThis as unknown as { useNuxtApp: () => unknown }).useNuxtApp = () => ({
-			$api: { summOrder: { getSummOrders, exportSummOrders } },
+			$api: { summOrder: { getSummOrders, exportSummOrders, getSummOrderCustomers, exportSummOrderCustomers } },
 		});
 		Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL });
 		Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL });
+		(globalThis as unknown as { window: unknown }).window = { URL };
 		(globalThis as unknown as { document: unknown }).document = {
 			createElement: () => ({ href: '', download: '', click }),
 			body: { appendChild: vi.fn(), removeChild: vi.fn() },
@@ -70,5 +77,30 @@ describe('useSummOrderStore', () => {
 		expect(click).toHaveBeenCalledTimes(1);
 		expect(revokeObjectURL).toHaveBeenCalledWith('blob:summ-orders');
 		expect(successNotification).not.toHaveBeenCalled();
+	});
+
+	it('exports the customer summary with the listing filter when status is All', async () => {
+		const store = useSummOrderStore();
+		expect(store.order_summ_customer.filter.status).toBeUndefined();
+
+		await store.getOrderCustomerSummary();
+		await store.exportOrderCustomerSummary();
+
+		const exportFilter = exportSummOrderCustomers.mock.calls[0]?.[0].$filter;
+		expect(exportFilter).not.toContain('status eq');
+		expect(exportFilter).toBe(getSummOrderCustomers.mock.calls[0]?.[0].$filter);
+		expect(failedNotification).not.toHaveBeenCalled();
+	});
+
+	it('exports the customer summary with the selected status', async () => {
+		const store = useSummOrderStore();
+		store.order_summ_customer.filter.status = OrderStatus.COMPLETED;
+
+		await store.getOrderCustomerSummary();
+		await store.exportOrderCustomerSummary();
+
+		const exportFilter = exportSummOrderCustomers.mock.calls[0]?.[0].$filter;
+		expect(exportFilter).toContain(`status eq '${OrderStatus.COMPLETED}'`);
+		expect(exportFilter).toBe(getSummOrderCustomers.mock.calls[0]?.[0].$filter);
 	});
 });

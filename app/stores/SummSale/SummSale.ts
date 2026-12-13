@@ -506,29 +506,8 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 
 			this.saleCustomerListError = undefined;
 			try {
-				let filter = '';
-
-				if (this.sale_summ_customer.filter.status) {
-					filter = `status eq '${this.sale_summ_customer.filter.status}'`;
-				}
-
-				if (this.sale_summ_customer.filter.currency_code) {
-					const currencyFilter = `currency_code eq '${this.sale_summ_customer.filter.currency_code}'`;
-					filter = filter ? `${filter} and ${currencyFilter}` : currencyFilter;
-				}
-
-				if (this.sale_summ_customer.filter.date_range.end) {
-					const dateFilter = `(biz_date between '${getFormattedDate(this.sale_summ_customer.filter.date_range.start!, 'yyyy-MM-dd')}' and '${
-						this.sale_summ_customer.filter.date_range.end ? getFormattedDate(this.sale_summ_customer.filter.date_range.end!, 'yyyy-MM-dd') : undefined
-					}')`;
-					filter = filter ? `${filter} and ${dateFilter}` : dateFilter;
-				} else {
-					const dateFilter = `biz_date le '${getFormattedDate(this.sale_summ_customer.filter.date_range.start!, 'yyyy-MM-dd')}'`;
-					filter = filter ? `${filter} and ${dateFilter}` : dateFilter;
-				}
-
 				const { data } = await $api.summSales.getSummSalesCustomers({
-					$filter: filter,
+					$filter: buildSummSaleBillFilter(this.sale_summ_customer.filter),
 					$orderby: 'biz_date desc',
 					$count: true,
 					$top: this.sale_summ_customer.page_size,
@@ -552,22 +531,8 @@ export const useSummSaleStore = defineStore('summSaleStore', {
 			const { $api } = useNuxtApp();
 
 			try {
-				let filter = `status eq '${this.sale_summ_customer.filter.status}'`;
-
-				if (this.sale_summ_customer.filter.currency_code) {
-					filter += ` and currency_code eq '${this.sale_summ_customer.filter.currency_code}'`;
-				}
-
-				if (this.sale_summ_customer.filter.date_range.end) {
-					filter += ` and (biz_date between '${getFormattedDate(this.sale_summ_customer.filter.date_range.start!, 'yyyy-MM-dd')}' and '${
-						this.sale_summ_customer.filter.date_range.end ? getFormattedDate(this.sale_summ_customer.filter.date_range.end!, 'yyyy-MM-dd') : undefined
-					}')`;
-				} else {
-					filter += ` and biz_date le '${getFormattedDate(this.sale_summ_customer.filter.date_range.start!, 'yyyy-MM-dd')}'`;
-				}
-
 				const blob = await $api.summSales.exportSalesCustomers({
-					$filter: filter,
+					$filter: buildSummSaleBillFilter(this.sale_summ_customer.filter),
 					$orderby: 'biz_date desc',
 					$count: true,
 					...(scope === 'page'
