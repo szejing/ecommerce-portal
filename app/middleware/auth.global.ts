@@ -1,3 +1,4 @@
+import { canOpenStaffPortalPath, staffPortalLanding } from '~/utils/staff-portal-routes';
 import { KEY } from 'yeppi-common';
 import { useAuthStore } from '~/stores';
 import { resolveSessionMerchantId } from '~/utils/auth/merchant-id';
@@ -25,12 +26,20 @@ export default defineNuxtRouteMiddleware(async (to, _from) => {
 	}
 
 	// Match client init-app session checks during SSR so the rendered layout matches hydration.
+	const authStore = useAuthStore();
 	if (import.meta.server) {
-		const authStore = useAuthStore();
 		const verified = await authStore.verify();
 		if (!verified) {
 			authStore.clearCookies();
 			return navigateTo('/login');
+		}
+	}
+
+	if (authStore.hasCustomStaffRoles) {
+		const has = authStore.canUseStaffPermission;
+		if (to.path === '/') return navigateTo(staffPortalLanding(has));
+		if (!canOpenStaffPortalPath(to.path, has)) {
+			throw createError({ statusCode: 403, statusMessage: 'Forbidden' });
 		}
 	}
 });

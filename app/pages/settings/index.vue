@@ -15,6 +15,7 @@
 					:icon="group.icon"
 					:color="group.color"
 					:items="group.items"
+					check-staff-permissions
 					compact-on-mobile
 				/>
 			</div>
@@ -23,13 +24,23 @@
 </template>
 
 <script lang="ts" setup>
+import { UserRoles } from 'yeppi-common';
 import { ICONS } from '~/utils/icons';
 
 const { t } = useI18n();
+const authStore = useAuthStore();
+const canManageStaffRoles = computed(() => [UserRoles.MERCHANT_ADMIN, UserRoles.SUPER_ADMIN].some((role) => role === authStore.user?.role));
 
 useHead({ title: () => t('pages.settingsTitle') });
 
 const settingsGroups = computed(() => [
+	...((canManageStaffRoles.value || authStore.hasCustomStaffRoles) ? [{
+		title: t('staffRoles.title'),
+		description: t('staffRoles.settingsDescription'),
+		icon: ICONS.USER_GROUP_ROUNDED,
+		color: 'blue' as const,
+		items: [{ label: t('staffRoles.title'), to: '/settings/roles-permissions' }],
+	}] : []),
 	{
 		title: t('nav.paymentSettings'),
 		description: t('pages.paymentManagementDesc'),

@@ -15,6 +15,7 @@
 					:icon="group.icon"
 					:color="group.color"
 					:items="group.items"
+					check-staff-permissions
 					compact-on-mobile
 				/>
 			</div>
@@ -26,12 +27,14 @@
 import { ICONS } from '~/utils/icons';
 
 const { t } = useI18n();
+const authStore = useAuthStore();
 const appUiStore = useAppUiStore();
 useHead({ title: () => t('pages.systemSettingsTitle') });
 
 const filterAllowedItems = (items: Array<{ labelKey: string; to: string }>) =>
 	items
-		.filter((item) => !appUiStore.excludeRoutes.includes(item.to) && !appUiStore.excludeRoutes.includes(item.labelKey))
+		.filter(({ to, labelKey }) => authStore.hasCustomStaffRoles ||
+			(!appUiStore.excludeRoutes.includes(to) && !appUiStore.excludeRoutes.includes(labelKey)))
 		.map((item) => ({ label: t(item.labelKey), to: item.to }));
 
 const systemGroups = computed(() => [

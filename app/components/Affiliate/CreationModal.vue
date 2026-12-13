@@ -3,6 +3,7 @@ import type { BaseODataReq } from "~/repository/base/base.req";
 import {
   customerToAffiliateOption,
   tierToAffiliateOption,
+  type AffiliateCustomer,
   type AffiliateCustomerOption,
   type AffiliateTierOption,
 } from "~/utils/affiliate-create-options";
@@ -20,6 +21,7 @@ const emit = defineEmits<{
   created: [];
 }>();
 
+const authStore = useAuthStore();
 const affiliateStore = useAffiliateStore();
 const { adding, tiers } = storeToRefs(affiliateStore);
 
@@ -38,7 +40,7 @@ const form = reactive({
   slug: "",
 });
 
-const customers = ref<Customer[]>([]);
+const customers = ref<AffiliateCustomer[]>([]);
 const customersLoading = ref(false);
 const customerSearchTerm = ref("");
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -67,6 +69,12 @@ const loadCustomers = async (search = "") => {
   const { $api } = useNuxtApp();
   customersLoading.value = true;
   try {
+    if (authStore.hasCustomStaffRoles) {
+      const response = await $api.affiliate.getCustomerOptions(search.trim());
+      customers.value = response.customers;
+      return;
+    }
+
     const query: BaseODataReq = {
       $top: 25,
       $count: true,

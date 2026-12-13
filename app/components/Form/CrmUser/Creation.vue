@@ -26,6 +26,13 @@
 			<UFormField :label="t('components.crmUserForm.role')">
 				<ZSelectMenuCrmUserRole :role="new_crm_user.role" @update:role="(v) => set('role', v)" />
 			</UFormField>
+			<FormCrmUserStaffRoleFields
+				v-if="canAssignCustomRole"
+				:role-id="new_crm_user.staff_role_id"
+				:start-date="new_crm_user.booking_start_date"
+				@update:role-id="(v) => set('staff_role_id', v)"
+				@update:start-date="(v) => set('booking_start_date', v)"
+			/>
 			<UFormField :label="t('components.crmUserForm.staffDepartment')" name="staff_department_id">
 				<ZSelectMenuStaffDepartment
 					:staff-department-id="new_crm_user.staff_department_id"
@@ -58,6 +65,7 @@
 <script lang="ts" setup>
 import { CreateCRMUserValidation } from '~/utils/schema';
 import type { z } from 'zod';
+import { UserRoles } from 'yeppi-common';
 import { useCRMUserStore } from '~/stores/CRMUser/CRMUser';
 import type { FormSubmitEvent } from '@nuxt/ui';
 import type { CrmUserCreate } from '~/utils/types/crm-user';
@@ -69,13 +77,18 @@ type Schema = z.infer<ReturnType<typeof CreateCRMUserValidation>>;
 
 const crmUserStore = useCRMUserStore();
 const { adding, new_crm_user } = storeToRefs(crmUserStore);
+const authStore = useAuthStore();
+const canAssignCustomRole = computed(() =>
+	new_crm_user.value.role === UserRoles.MERCHANT_STAFF &&
+	[UserRoles.MERCHANT_ADMIN, UserRoles.SUPER_ADMIN].some((role) => role === authStore.user?.role),
+);
 
 onMounted(async () => {
 	crmUserStore.resetNewCrmUser();
 });
 
 const onSubmit = async (event: FormSubmitEvent<Schema>) => {
-	const { name, email_address, dial_code, phone_no: phone_number, role, is_active, staff_department_id } = event.data;
+	const { name, email_address, dial_code, phone_no: phone_number, role, is_active, staff_department_id, staff_role_id, booking_start_date } = event.data;
 
 	new_crm_user.value = {
 		name,
@@ -85,6 +98,8 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
 		role,
 		is_active,
 		staff_department_id: staff_department_id ?? null,
+		staff_role_id: canAssignCustomRole.value ? staff_role_id : undefined,
+		booking_start_date: canAssignCustomRole.value ? booking_start_date : undefined,
 	};
 
 	const success = await crmUserStore.createCrmUser();

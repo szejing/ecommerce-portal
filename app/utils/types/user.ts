@@ -7,4 +7,6 @@ export type User = {
 	name: string;
 	dial_code: string;
 	phone_no: string;
+	staff_role_ids?: string[];
+	staff_role_permissions?: string[];
 };

@@ -1,6 +1,6 @@
 <template>
 	<div class="w-full">
-		<UForm ref="formRef" :schema="schema" :state="formState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="submitForm">
+		<UForm :disabled="readOnly" ref="formRef" :schema="schema" :state="formState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="submitForm">
 			<div class="min-w-0 space-y-3 lg:col-span-9 lg:space-y-6">
 				<UCard>
 					<div class="space-y-4">
@@ -39,6 +39,7 @@ import type { Reason } from '~/utils/types/reason';
 import type { ReasonFormFields } from '~/utils/types/form/reason-form';
 
 const props = defineProps<{
+	readOnly?: boolean;
 	reasonCode: string;
 	initialReason: Reason;
 }>();
@@ -95,6 +96,7 @@ watch(
 const formRef = ref<{ submit: () => void } | null>(null);
 
 const submitForm = async (event: FormSubmitEvent<Schema>) => {
+	if (props.readOnly) return;
 	const data = event.data;
 	await reasonStore.updateReason(props.reasonCode, {
 		description: data.description.trim(),

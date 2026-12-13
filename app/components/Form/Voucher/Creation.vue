@@ -2,7 +2,7 @@
 	<div class="w-full">
 		<UForm ref="formRef" :schema="formSchema" :state="uFormState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="onSubmit" @error="onError">
 			<div class="min-w-0 space-y-3 lg:col-span-9 lg:space-y-6">
-				<UCard class="shadow-md">
+				<UCard v-if="canView" class="shadow-md">
 					<div class="space-y-2 lg:px-4 lg:py-3">
 						<p class="text-sm font-medium">{{ t('components.voucherForm.discountSource') }}</p>
 						<URadioGroup v-model="linkMode" :items="discountSourceItems" value-key="value" />
@@ -55,6 +55,8 @@ const props = withDefaults(
 	{},
 );
 
+const authStore = useAuthStore();
+const canView = computed(() => authStore.canUseStaffPermission('marketing.discounts.view'));
 const { t } = useI18n();
 
 type BundledSchema = z.infer<ReturnType<typeof CreateBundledVoucherFormValidation>>;
@@ -170,7 +172,7 @@ const discTypeLabel = (rt: DiscountType) =>
 const discValue = 'RM';
 
 const applyAllocation = () => {
-	if (props.allocation == null) {
+	if (!canView.value || props.allocation == null) {
 		return;
 	}
 	new_discount.value.allocation = props.allocation;
@@ -305,7 +307,7 @@ watch(
 );
 
 const loadPickerDiscounts = async () => {
-	if (props.allocation == null) {
+	if (!canView.value || props.allocation == null) {
 		discountOptions.value = [];
 		return;
 	}

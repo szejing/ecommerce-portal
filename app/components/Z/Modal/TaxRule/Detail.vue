@@ -90,7 +90,7 @@ const state = reactive({
 	},
 });
 
-const updateTax = (tax: Tax) => {
+const updateTax = (tax: Pick<Tax, 'code'>) => {
 	state.detail.tax_code = tax.code;
 	state.detail.tax_condition.tax_code = tax.code;
 };

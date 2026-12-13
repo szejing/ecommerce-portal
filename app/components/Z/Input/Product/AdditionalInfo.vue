@@ -1,8 +1,12 @@
 <template>
-	<UTabs :items="product_additional_info">
+	<UTabs
+		:items="product_additional_info"
+		:ui="section === 'booking' ? serviceTabsUi : undefined"
+	>
 		<template #default="{ item }">
-			<div class="flex items-center gap-2">
-				<span class="text-sm font-medium hidden sm:block">{{ item.label }}</span>
+			<span v-if="section === 'booking'" class="text-xs/5 sm:text-sm">{{ item.label }}</span>
+			<div v-else class="flex items-center gap-2">
+				<span class="hidden text-sm font-medium sm:block">{{ item.label }}</span>
 			</div>
 		</template>
 
@@ -40,7 +44,6 @@
 					:icon="ICONS.SETTINGS_ROUNDED"
 					title-key="components.productUpdate.serviceSettings"
 					description-key="components.productUpdate.configureBookingRequirements"
-					tooltip-key="components.productUpdate.setUpServiceTooltip"
 				/>
 
 				<ZInputProductService
@@ -97,6 +100,12 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 
+const serviceTabsUi = {
+	trigger: 'min-h-9 min-w-0 px-1.5 data-[state=active]:font-semibold sm:px-2.5',
+	label: 'whitespace-normal wrap-break-word text-center',
+	leadingIcon: 'hidden sm:inline-block',
+};
+
 const variationCopy = computed(() => variationCopyKeys(props.section === 'booking' ? 'service' : 'product'));
 
 const product = computed({
@@ -109,18 +118,18 @@ const product = computed({
 const product_additional_info = computed(() => {
 	const tabs = [];
 
-	if (product.value.composition !== 'fixed_combo')
-		tabs.push({
-			label: t('components.productUpdate.variationsTab'),
-			slot: 'variations',
-			icon: ICONS.LAYERS,
-		});
-
 	if (props.section === 'booking')
 		tabs.push({
 			label: t('components.productUpdate.serviceTab'),
 			slot: 'service',
 			icon: ICONS.SETTINGS_ROUNDED,
+		});
+
+	if (product.value.composition !== 'fixed_combo')
+		tabs.push({
+			label: t('components.productUpdate.variationsTab'),
+			slot: 'variations',
+			icon: ICONS.LAYERS,
 		});
 
 	tabs.push({

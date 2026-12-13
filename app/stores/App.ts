@@ -6,7 +6,7 @@ export const useAppStore = defineStore('appStore', {
 	actions: {
 		async init() {
 			const merchantId = useCookie(KEY.X_MERCHANT_ID).value;
-			if (isMasterLoginId(merchantId)) {
+			if (isMasterLoginId(merchantId) || useAuthStore().hasCustomStaffRoles) {
 				return;
 			}
 

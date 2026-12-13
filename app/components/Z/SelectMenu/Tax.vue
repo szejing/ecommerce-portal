@@ -21,17 +21,17 @@ import type { Tax } from '~/utils/types/tax';
 const { t } = useI18n();
 
 const searchTerm = ref('');
-const taxStore = useTaxStore();
-const { taxes: items } = storeToRefs(taxStore);
+type TaxOption = Pick<Tax, 'code' | 'description'>;
+const items = ref<TaxOption[]>([]);
 
-const props = defineProps<{ tax: Tax | string | undefined }>();
+const props = defineProps<{ tax: TaxOption | string | undefined }>();
 
 const emit = defineEmits(['update:tax']);
 
 onMounted(async () => {
-	if (items.value.length === 0) {
-		await taxStore.getTaxes();
-	}
+	const { $api } = useNuxtApp();
+	const { options } = await $api.tax.getOptions();
+	items.value = options;
 });
 
 const tax = computed({
@@ -47,9 +47,6 @@ const tax = computed({
 	},
 });
 
-const remove = () => {
-	emit('update:tax', undefined);
-};
 </script>
 
 <style scoped></style>

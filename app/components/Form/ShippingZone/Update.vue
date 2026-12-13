@@ -1,8 +1,8 @@
 <template>
 	<div class="w-full">
-		<UForm ref="formRef" :schema="schema" :state="formState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="submitForm">
+		<UForm :disabled="readOnly" ref="formRef" :schema="schema" :state="formState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="submitForm">
 			<div class="min-w-0 space-y-3 lg:col-span-9 lg:space-y-6">
-				<ZInputShippingZoneDetailsSection :state="formState" :method-options="methodOptions" code-readonly />
+				<ZInputShippingZoneDetailsSection :state="formState" :read-only="readOnly" :method-options="methodOptions" code-readonly />
 			</div>
 
 			<div class="lg:col-span-3">
@@ -24,6 +24,7 @@ import type { ShippingZoneFormFields } from '~/utils/types/form/shipping-zone-fo
 import { defaultShippingZoneConditions, formatConditionValues } from '~/utils/shipping-zone-conditions';
 
 const props = defineProps<{
+	readOnly?: boolean;
 	zoneCode: string;
 	initialZone: ShippingZone;
 }>();
@@ -152,6 +153,7 @@ watch(
 );
 
 const submitForm = async (event: FormSubmitEvent<Schema>) => {
+	if (props.readOnly) return;
 	const data = event.data;
 	const methods = data.shipping_method_ids.map((id) => ({
 		shipping_method_id: Number(id),
@@ -194,14 +196,22 @@ const submit = () => {
 defineExpose({ submit });
 
 onMounted(async () => {
+	const selectedOptions = (props.initialZone.methods ?? []).flatMap((link) =>
+		link.shipping_method ? [{ label: link.shipping_method.description, value: String(link.shipping_method.id) }] : [],
+	);
+	methodOptions.value = selectedOptions;
 	try {
-		await shippingMethodStore.getShippingMethods();
-		methodOptions.value = shippingMethodStore.methods.map((m) => ({
+		const methods = await shippingMethodStore.fetchActiveShippingMethodOptions();
+		const activeOptions = methods.map((m) => ({
 			label: m.description,
 			value: String(m.id),
 		}));
+		methodOptions.value = [
+			...activeOptions,
+			...selectedOptions.filter((selected) => !activeOptions.some(({ value }) => value === selected.value)),
+		];
 	} catch {
-		methodOptions.value = [];
+		// Keep the linked methods available when the lookup fails.
 	}
 });
 </script>

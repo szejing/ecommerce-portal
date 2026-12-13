@@ -91,6 +91,8 @@
 				</div>
 			</UCard>
 
+			<FormCrmUserTimeOff v-if="isAdmin && current_crm_user.staff_role_id" :key="current_crm_user.id" :staff-id="current_crm_user.id" />
+
 			<!-- Change / reset password: only for self or admin viewing another user -->
 			<UCard v-if="showPasswordSection">
 				<template #header>
@@ -194,7 +196,9 @@ const hasChanges = computed(() => {
 		edited.dial_code !== original.dial_code ||
 		edited.phone_no !== original.phone_no ||
 		edited.role !== original.role ||
-		edited.staff_department_id !== (original.staff_department_id ?? null)
+		edited.staff_department_id !== (original.staff_department_id ?? null) ||
+		(edited.staff_role_id ?? null) !== (original.staff_role_id ?? null) ||
+		edited.booking_start_date !== original.booking_start_date
 	);
 });
 
@@ -212,7 +216,13 @@ const onEditFormSubmit = async (payload: {
 	phone_no: string;
 	role: CrmUserUpdate['role'];
 	staff_department_id?: number | null;
+	staff_role_id?: string | null;
+	booking_start_date?: string;
 }) => {
+	const original = current_crm_user.value;
+	const membershipChanged = isAdmin.value && payload.role === UserRoles.MERCHANT_STAFF && (
+		(payload.staff_role_id ?? null) !== (original?.staff_role_id ?? null) || payload.booking_start_date !== original?.booking_start_date
+	);
 	await crmUserStore.updateCrmUser(id.value, {
 		name: payload.name || undefined,
 		email_address: payload.email_address || undefined,
@@ -220,6 +230,8 @@ const onEditFormSubmit = async (payload: {
 		phone_no: payload.phone_no || undefined,
 		role: payload.role || undefined,
 		staff_department_id: payload.staff_department_id ?? null,
+		staff_role_id: membershipChanged ? payload.staff_role_id : undefined,
+		booking_start_date: membershipChanged ? payload.booking_start_date : undefined,
 	});
 	const refreshed = await crmUserStore.getCrmUser(id.value);
 	if (refreshed) {
