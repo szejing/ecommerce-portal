@@ -35,12 +35,18 @@
 		</template>
 		<UModal v-if="allowed && id && sponsor" v-model:open="confirmingDelete" :dismissible="!deleting" :title="t('sponsor.delete')">
 			<template #body>
-				<p>{{ t('sponsor.confirm', { name: sponsor.name }) }}</p>
-				<UAlert v-if="deleteError" class="mt-3" color="error" :title="deleteError" />
+				<div class="space-y-4">
+					<p>{{ t('sponsor.confirm', { name: sponsor.name }) }}</p>
+					<UAlert v-if="deleteError" class="mt-3" color="error" :title="deleteError" variant="solid" />
+				</div>
 			</template>
 			<template #footer>
-				<UButton variant="outline" color="neutral" :disabled="deleting" @click="confirmingDelete = false">{{ t('common.cancel') }}</UButton>
-				<UButton color="error" :loading="deleting" @click="remove">{{ t('sponsor.delete') }}</UButton>
+				<UButton variant="outline" color="neutral" :disabled="deleting" @click="confirmingDelete = false">
+					{{ t('common.cancel') }}
+				</UButton>
+				<UButton color="error" :loading="deleting" @click="remove">
+					{{ t('sponsor.delete') }}
+				</UButton>
 			</template>
 		</UModal>
 	</ZPagePanel>

@@ -39,8 +39,8 @@ export function useEventDetailsForm(event?: EventDetailsSource | null) {
 			: ParticipantInformationPolicy.BUYER_ONLY;
 
 		return [
-			{ label: t('eventManagement.buyerOnly'), value: ParticipantInformationPolicy.BUYER_ONLY },
-			{ label: t('eventManagement.allParticipants'), value: ParticipantInformationPolicy.ALL_PARTICIPANTS },
+			{ label: t('eventManagement.buyerOnly'), help: t('eventManagement.buyerOnlyHelp'), value: ParticipantInformationPolicy.BUYER_ONLY },
+			{ label: t('eventManagement.allParticipants'), help: t('eventManagement.allParticipantsHelp'), value: ParticipantInformationPolicy.ALL_PARTICIPANTS },
 		].map(option => ({
 			...option,
 			// Show the effective choice while retaining inheritance until staff change it.

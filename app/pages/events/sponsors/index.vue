@@ -7,7 +7,9 @@
 		<template v-if="allowed" #toolbar>
 			<div class="flex w-full min-w-0 items-end gap-2">
 				<div class="min-w-0 flex-1 space-y-1.5">
-					<p class="text-xs font-medium text-muted max-lg:sr-only">{{ t('components.filter.searchLabel') }}</p>
+					<p class="text-xs font-medium text-muted max-lg:sr-only">
+						{{ t('components.filter.searchLabel') }}
+					</p>
 					<ZFilterSearchInput v-model="draft" :placeholder="t('sponsor.search')" @input="applySearch" @search="applySearch" @clear="clearSearch" />
 				</div>
 				<UButton color="neutral" variant="outline" :label="t('components.filter.clear')" class="hidden lg:inline-flex" @click="clearSearch" />
@@ -24,25 +26,44 @@
 					<UTable :data="rows" :columns="columns" :loading="loading" @select="(_event, row) => edit(row.original)">
 						<template #name-cell="{ row }">
 							<div class="flex min-w-0 items-center gap-3">
-								<ZImage :src="row.original.image_url" :width="48" :height="32" />
+								<ZImage :src="row.original.image_url" :width="48" :height="32" class="rounded-md object-cover" />
 								<UButton
 									variant="link"
 									color="neutral"
 									class="min-h-11 min-w-0 whitespace-normal wrap-anywhere p-0 text-start font-medium text-highlighted"
-									@click.stop="edit(row.original)"
+									:to="`/events/sponsors/${encodeURIComponent(row.original.id)}`"
+									@click.stop
 								>
 									{{ row.original.name }}
 								</UButton>
 							</div>
 						</template>
+						<template #website_url-cell="{ row }">
+							<ULink
+								v-if="row.original.website_url"
+								raw
+								external
+								:to="row.original.website_url"
+								target="_blank"
+								class="inline-block max-w-full truncate text-primary underline-offset-2 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-primary"
+								@click.stop
+							>
+								{{ formatWebsiteUrl(row.original.website_url) }}
+							</ULink>
+							<span v-else class="text-muted">{{ t('common.notSet') }}</span>
+						</template>
 						<template #empty>
 							<ZLoading v-if="loading" />
-							<div v-else class="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-								<UIcon name="i-lucide-handshake" class="size-12 text-dimmed" />
-								<p class="text-sm font-medium text-highlighted">{{ t(query ? 'sponsor.noMatch' : 'sponsor.empty') }}</p>
-								<p class="text-xs text-muted">{{ t(query ? 'pages.tryAdjustingFilters' : 'sponsor.libraryHelp') }}</p>
-								<UButton v-if="!query" icon="i-lucide-plus" variant="outline" :label="t('sponsor.new')" to="/events/sponsors/create" />
-							</div>
+							<UEmpty
+								v-else
+								icon="i-lucide-handshake"
+								:title="t(query ? 'sponsor.noMatch' : 'sponsor.empty')"
+								:description="t(query ? 'pages.tryAdjustingFilters' : 'sponsor.libraryHelp')"
+							>
+								<template v-if="!query" #actions>
+									<UButton icon="i-lucide-plus" variant="outline" :label="t('sponsor.new')" to="/events/sponsors/create" />
+								</template>
+							</UEmpty>
 						</template>
 					</UTable>
 				</UCard>
@@ -103,5 +124,15 @@ function clearSearch() {
 
 function edit(row: EventSponsor) {
 	return navigateTo(`/events/sponsors/${encodeURIComponent(row.id)}`);
+}
+
+function formatWebsiteUrl(url: string | null): string {
+	if (!url) return '';
+	try {
+		const parsed = new URL(url);
+		return parsed.hostname.replace('www.', '');
+	} catch {
+		return url;
+	}
 }
 </script>

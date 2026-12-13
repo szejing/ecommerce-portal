@@ -120,7 +120,7 @@ export type MerchantEvent = {
 	addons?: EventAddonRow[];
 };
 
-export type EventPolicyOption = { label: string; value: EventDetailsForm['participant_policy'] };
+export type EventPolicyOption = { label: string; help?: string; value: EventDetailsForm['participant_policy'] };
 
 export type EventDetailsSource = Partial<Pick<
 	MerchantEvent,
