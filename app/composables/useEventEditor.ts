@@ -23,6 +23,7 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 	const { t, busy, failure, run } = useEventBusy();
 	const api = `/merchant/events/${id}`;
 	const toast = useToast();
+	const canManageSponsors = useCanManageSponsors();
 	const canManageMoney = useCanManageEventMoney();
 	const requestFetch = useRequestFetch();
 	const email = useEventUpdateEmail(id);
@@ -60,6 +61,7 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 	}
 	const tabs = computed(() => [
 		{ label: t('eventManagement.details'), value: 'details', icon: 'i-lucide-calendar-days' },
+		...(canManageSponsors.value ? [{ label: t('sponsor.title'), value: 'sponsors', icon: 'i-lucide-handshake' }] : []),
 		{ label: t('eventManagement.participants'), value: 'participants', icon: 'i-lucide-users' },
 	]);
 	const cancelled = computed(() => data.value?.status === EventStatus.CANCELLED);

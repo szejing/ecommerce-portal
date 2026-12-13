@@ -78,12 +78,25 @@ export type EventAddonRow = {
 	variants?: Array<{ variant_code: string; name?: string }>;
 };
 
+export type EventSponsor = {
+	id: string;
+	name: string;
+	image_url: string;
+	banner_url: string | null;
+	website_url: string | null;
+	details: string;
+};
+
 export type MerchantEvent = {
+	sponsors?: EventSponsor[];
 	id: string;
 	name: string;
 	description: string;
 	livestream_url?: string | null;
 	show_joining_count?: boolean;
+	require_license_photo?: boolean;
+	require_ic_no?: boolean;
+	require_vehicle?: boolean;
 	venue: string;
 	latitude: number | null;
 	longitude: number | null;
@@ -115,6 +128,9 @@ export type EventDetailsSource = Partial<Pick<
 	| 'description'
 	| 'livestream_url'
 	| 'show_joining_count'
+	| 'require_license_photo'
+	| 'require_ic_no'
+	| 'require_vehicle'
 	| 'venue'
 	| 'latitude'
 	| 'longitude'
@@ -166,6 +182,9 @@ export function initialEventDetailsForm(event?: EventDetailsSource | null): Even
 		description: event?.description ?? '',
 		livestream_url: event?.livestream_url ?? '',
 		show_joining_count: event?.show_joining_count ?? false,
+		require_license_photo: event?.require_license_photo ?? false,
+		require_ic_no: event?.require_ic_no ?? false,
+		require_vehicle: event?.require_vehicle ?? false,
 		latitude: parseOptionalCoord(event?.latitude),
 		longitude: parseOptionalCoord(event?.longitude),
 		timezone,

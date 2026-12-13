@@ -45,6 +45,11 @@ const props = defineProps<{
 const { t } = useI18n();
 // These are event-local input values; do not convert them to the browser's time zone.
 const dateLabel = (value: string) => value.replace('T', ' ');
+const requirements = computed(() => [
+	props.state.require_license_photo && t('eventManagement.requireLicensePhoto'),
+	props.state.require_ic_no && t('eventManagement.requireIcNo'),
+	props.state.require_vehicle && t('eventManagement.requireVehicle'),
+].filter(Boolean).join(', '));
 const groups = computed(() => [
 	{
 		title: t('eventManagement.eventDetails'),
@@ -77,7 +82,10 @@ const groups = computed(() => [
 	},
 	{
 		title: t('eventManagement.additionalSettings'),
-		rows: [{ label: t('eventManagement.checkoutDetails'), value: props.policies.find((policy) => policy.value === props.state.participant_policy)?.label }],
+		rows: [
+			{ label: t('eventManagement.checkoutDetails'), value: props.policies.find((policy) => policy.value === props.state.participant_policy)?.label },
+			...(requirements.value ? [{ label: t('eventManagement.requiredAtCheckout'), value: requirements.value }] : []),
+		],
 	},
 	...(props.ticketTypes
 		? [

@@ -44,6 +44,17 @@ const saved = {
 };
 
 describe('event details form', () => {
+	it('defaults checkout requirements off and saves independent changes', () => {
+		const defaults = { require_license_photo: false, require_ic_no: false, require_vehicle: false };
+		expect(eventCreatePayload(initialEventDetailsForm(saved), [], [])).toMatchObject(defaults);
+		const selected = { ...defaults, require_license_photo: true, require_vehicle: true };
+		const form = initialEventDetailsForm({ ...saved, ...selected });
+		expect(form).toMatchObject(selected);
+		form.require_vehicle = false;
+		form.require_ic_no = true;
+		expect(eventDetailsPayload(form, [], saved)).toMatchObject({ ...selected, require_vehicle: false, require_ic_no: true });
+	});
+
 	it('defaults to a hidden joining count and preloads or clears the optional livestream URL', () => {
 		const url = 'https://www.facebook.com/example/live';
 		const defaultForm = initialEventDetailsForm(saved);

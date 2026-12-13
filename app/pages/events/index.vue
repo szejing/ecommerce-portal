@@ -8,6 +8,7 @@ import { listingRange } from '~/utils/listing-range';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
 
 const { t, locale } = useI18n();
+const canManageSponsors = useCanManageSponsors();
 const overlay = useOverlay();
 function openExport() {
 	overlay.create(FormEventExportModal).open();
@@ -116,6 +117,9 @@ watch([status, mobileContent], ([requestStatus, content]) => {
 <template>
 	<ZPagePanel id="events" :title="t('eventManagement.title')" :description="t('eventManagement.manage')" inline-mobile-actions desktop-toolbar>
 		<template #navbar-right>
+			<UButton v-if="canManageSponsors" to="/events/sponsors" variant="outline" icon="i-lucide-handshake" :aria-label="t('sponsor.title')">
+				<span class="hidden sm:inline">{{ t('sponsor.title') }}</span>
+			</UButton>
 			<ZCreateButton to="/events/create" :label="t('eventManagement.new')" icon="i-lucide-calendar-plus" class="hidden lg:flex" />
 			<UButton to="/events/create" icon="i-lucide-plus" class="min-h-11 lg:hidden">{{ t('eventManagement.new') }}</UButton>
 		</template>

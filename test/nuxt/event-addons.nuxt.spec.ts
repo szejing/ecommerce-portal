@@ -243,7 +243,7 @@ describe('Add-ons in the event details form', () => {
 				addons: [{ product_code: 'TEE' }],
 			},
 		});
-		expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Details', 'Participants']);
+		expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Details', 'Sponsors', 'Participants']);
 		wrapper.unmount();
 	});
 });

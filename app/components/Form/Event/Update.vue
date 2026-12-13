@@ -39,6 +39,7 @@
 				</UCard>
 			</template>
 		</FormEventDetailsLayout>
+		<FormEventSponsors v-if="activeTab === 'sponsors' && data && canManageSponsors" :event="data" :cancelled="cancelled" @assigned="data.sponsors = $event" />
 		<UCard v-if="activeTab === 'participants'">
 			<template #header>
 				<div class="flex flex-wrap items-center justify-between gap-3">
@@ -127,6 +128,7 @@ import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.
 const props = defineProps<{ eventId: string }>();
 const activeTab = defineModel<string>('activeTab', { required: true });
 const { t } = useI18n();
+const canManageSponsors = useCanManageSponsors();
 const editor = useEventEditor(props.eventId, activeTab);
 const {
 	canManageMoney, isFullPackage, busy, failure, cancelling, policyFile, email, admission,

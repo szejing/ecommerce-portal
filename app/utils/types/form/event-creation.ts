@@ -8,6 +8,9 @@ export type EventDetailsForm = {
 	description: string;
 	livestream_url: string;
 	show_joining_count: boolean;
+	require_license_photo: boolean;
+	require_ic_no: boolean;
+	require_vehicle: boolean;
 	latitude: number | null;
 	longitude: number | null;
 
