@@ -33,12 +33,15 @@
 				@update:role-id="(v) => set('staff_role_id', v)"
 				@update:start-date="(v) => set('booking_start_date', v)"
 			/>
+			<!-- Department selection hidden per requirements -->
+			<!--
 			<UFormField :label="t('components.crmUserForm.staffDepartment')" name="staff_department_id">
 				<ZSelectMenuStaffDepartment
 					:staff-department-id="new_crm_user.staff_department_id"
 					@update:staff-department-id="(v) => set('staff_department_id', v)"
 				/>
 			</UFormField>
+			-->
 			<UFormField :label="t('components.crmUserForm.status')" name="is_active">
 				<USwitch
 					v-model="new_crm_user.is_active"

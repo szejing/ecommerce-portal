@@ -92,7 +92,7 @@
 import { options_page_size } from '~/utils/options';
 import { getCrmUserColumns } from '~/utils/table-columns';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
-import { roleLabel } from '~/utils/options/user-roles';
+import { roleLabel } from 'yeppi-common';
 import type { CRMUser } from '~/utils/types/crm-user';
 import type { TableRow } from '@nuxt/ui';
 import { useCRMUserStore } from '~/stores/CRMUser/CRMUser';
@@ -103,7 +103,7 @@ const CRM_USER_COLUMN_LABELS = {
 	name: 'table.name',
 	phone_no: 'table.phone',
 	role: 'table.role',
-	staff_department_id: 'table.staffDepartment',
+	// staff_department_id: 'table.staffDepartment', // Department column hidden per requirements
 	is_active: 'common.status',
 } as const;
 

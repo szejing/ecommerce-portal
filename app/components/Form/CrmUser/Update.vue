@@ -16,6 +16,8 @@
 				@update:role-id="(v) => set('staff_role_id', v)"
 				@update:start-date="(v) => set('booking_start_date', v)"
 			/>
+			<!-- Department selection hidden per requirements -->
+			<!--
 			<UFormField name="staff_department_id" :label="t('components.crmUserForm.staffDepartment')">
 				<ZSelectMenuStaffDepartment
 					:staff-department-id="state.staff_department_id"
@@ -24,6 +26,7 @@
 					@update:staff-department-id="(v) => set('staff_department_id', v)"
 				/>
 			</UFormField>
+			-->
 
 			<UFormField name="email_address" :label="t('components.crmUserForm.email')" class="sm:col-span-2">
 				<UInput
