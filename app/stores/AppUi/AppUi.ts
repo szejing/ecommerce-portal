@@ -2,8 +2,11 @@ import { defineStore } from 'pinia';
 import type { ToastNotification } from '~/utils/types/event-notification';
 import { resolveNotificationMessage, type NotificationTranslateValues } from '~/utils/notification-message';
 
+type NavigationDestination = { label: string; icon: string; to: string };
+type NavigationLink = NavigationDestination & { value?: string; children?: NavigationDestination[] };
+
 // Grouped navigation structure for UDashboardGroup (labels are i18n keys)
-const default_navigations = [
+const default_navigations: { label: string; links: NavigationLink[] }[] = [
 	// Platform Announcements (MASTER login only; store sessions exclude via exclude_routes)
 	{
 		label: 'nav.platform',
@@ -52,7 +55,16 @@ const default_navigations = [
 				icon: ICONS.CALENDAR,
 				to: '/appointments',
 			},
-			{ label: 'nav.events', icon: ICONS.CALENDAR, to: '/events', value: 'events' },
+			{
+				label: 'nav.events',
+				icon: ICONS.CALENDAR,
+				to: '/events',
+				value: 'events',
+				children: [
+					{ label: 'nav.events', icon: ICONS.LIST, to: '/events' },
+					{ label: 'sponsor.title', icon: 'i-lucide-handshake', to: '/events/sponsors' },
+				],
+			},
 			// Sales
 			{
 				label: 'nav.orders',

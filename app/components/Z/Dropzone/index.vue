@@ -11,7 +11,7 @@
 			:disabled="disabled || (multiple && totalImageCount >= maxImages)"
 			:icon="ICONS.UPLOAD"
 			:label="uploadLabel"
-			description="Square images are recommended"
+			:description="description"
 			class="dropzone-upload"
 			:ui="{
 				base: 'border-2 border-dashed border-accented rounded-xl p-4 min-h-[120px] transition-all duration-200 hover:bg-primary/10 hover:border-primary data-[dragging=true]:bg-primary/15 data-[dragging=true]:border-primary',
@@ -33,7 +33,7 @@
 							<div v-for="(preview, index) in previews" :key="`preview-${index}`" class="preview-item">
 								<div class="preview-item-container group">
 									<ZImage :src="preview" alt="Preview image" fill />
-									<button class="delete-button" type="button" @click.stop="removePreview(index)">
+									<button class="delete-button" type="button" :disabled="disabled" @click.stop="removePreview(index)">
 										<UIcon name="i-heroicons-trash" class="w-4 h-4 text-white" />
 									</button>
 								</div>
@@ -43,7 +43,7 @@
 							<div v-for="(preview, index) in currentImages" :key="`existing-${index}`" class="preview-item">
 								<div class="preview-item-container group">
 									<ZImage v-if="preview != null" :src="preview.url || preview" alt="Preview image" fill />
-									<button class="delete-button" type="button" @click.stop="removeExistingImage(index)">
+									<button class="delete-button" type="button" :disabled="disabled" @click.stop="removeExistingImage(index)">
 										<UIcon name="i-heroicons-trash" class="w-4 h-4 text-white" />
 									</button>
 								</div>
@@ -55,7 +55,7 @@
 					<div v-else class="flex flex-col items-center justify-center text-center gap-2 min-h-[120px] p-4">
 						<UIcon :name="ICONS.UPLOAD" class="w-6 h-6 text-toned" />
 						<p class="text-toned font-normal">{{ uploadLabel }}</p>
-						<p class="text-xs text-neutral-400">Square images are recommended</p>
+						<p v-if="description" class="text-xs text-neutral-400">{{ description }}</p>
 					</div>
 				</div>
 			</template>
@@ -69,6 +69,7 @@
 
 <script setup>
 import { ICONS } from '~/utils/icons';
+
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB - files over this are rejected
 const HEIC_EXTENSIONS_PATTERN = /\.(heic|heif)$/i;
 const HEIC_MIME_TYPES = ['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'];
@@ -82,6 +83,10 @@ const props = defineProps({
 	disabled: {
 		type: Boolean,
 		default: false,
+	},
+	description: {
+		type: String,
+		default: 'Square images are recommended',
 	},
 	existingImages: {
 		type: Array,
@@ -116,7 +121,7 @@ function isHeicFile(file) {
 }
 
 const HEIC_PLACEHOLDER_DATA_URL =
-	"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect fill='%23e5e7eb' width='120' height='120'/%3E%3Ctext x='50%25' y='50%25' fill='%236b7280' font-size='12' text-anchor='middle' dy='.3em'%3EHEIC%3C/text%3E%3C/svg%3E";
+	'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'120\' height=\'120\'%3E%3Crect fill=\'%23e5e7eb\' width=\'120\' height=\'120\'/%3E%3Ctext x=\'50%25\' y=\'50%25\' fill=\'%236b7280\' font-size=\'12\' text-anchor=\'middle\' dy=\'.3em\'%3EHEIC%3C/text%3E%3C/svg%3E';
 
 /** Converts HEIC to JPEG blob for preview; returns object URL. Browsers cannot display HEIC in img tags. */
 async function createPreviewUrl(file) {
@@ -199,8 +204,8 @@ const handleFilesUpdate = async (selectedFiles) => {
 
 	if (!selectedFiles) {
 		files.value = props.multiple ? [] : null;
-		previews.value = [];
-		emit('files-selected', []);
+		await previewFiles([]);
+		emit('files-selected', [], []);
 		return;
 	}
 
@@ -218,8 +223,8 @@ const handleFilesUpdate = async (selectedFiles) => {
 
 	if (validFiles.length === 0) {
 		files.value = props.multiple ? [] : null;
-		previews.value = [];
-		emit('files-selected', []);
+		await previewFiles([]);
+		emit('files-selected', [], []);
 		return;
 	}
 
@@ -228,14 +233,14 @@ const handleFilesUpdate = async (selectedFiles) => {
 		currentImages.value = [];
 		files.value = validFiles[0];
 		await previewFiles([validFiles[0]]);
-		emit('files-selected', [validFiles[0]]);
+		emit('files-selected', [validFiles[0]], [...previews.value]);
 	} else {
 		const availableSlots = props.maxImages - (currentImages.value?.length || 0);
 		const filesToAdd = validFiles.slice(0, availableSlots);
 
 		files.value = filesToAdd;
 		await previewFiles(filesToAdd);
-		emit('files-selected', filesToAdd);
+		emit('files-selected', filesToAdd, [...previews.value]);
 	}
 };
 
@@ -266,17 +271,17 @@ const removePreview = (index) => {
 			if (index < currentFiles.length) {
 				currentFiles.splice(index, 1);
 				files.value = currentFiles;
-				emit('files-selected', currentFiles);
+				emit('files-selected', currentFiles, [...previews.value]);
 			} else {
 				// If arrays are out of sync, just update files to match previews length
 				files.value = currentFiles.slice(0, previews.value.length);
-				emit('files-selected', files.value);
+				emit('files-selected', files.value, [...previews.value]);
 			}
 		} else {
 			// Single file mode - clear everything
 			files.value = null;
 			previews.value = [];
-			emit('files-selected', []);
+			emit('files-selected', [], []);
 		}
 	} finally {
 		// Always clear flag after update, even if there's an error

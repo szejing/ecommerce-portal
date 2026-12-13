@@ -1,6 +1,7 @@
 {
 	"sponsor": {
 		"title": "Sponsors",
+		"reviewTitle": "Review sponsor",
 		"assignHelp": "Select sponsors to show on this event, then save your selection.",
 		"libraryHelp": "Create sponsors here, then select them in the Sponsors tab of each event.",
 		"new": "New sponsor",

@@ -83,6 +83,7 @@
 
 <script lang="ts" setup>
 import { canOpenStaffPortalPath } from '~/utils/staff-portal-routes';
+
 const { t } = useI18n();
 const { platformName } = usePlatformShell();
 const route = useRoute();
@@ -90,8 +91,16 @@ const appUiStore = useAppUiStore();
 const merchantInfoStore = useMerchantInfoStore();
 const { navigations, showSidebar } = storeToRefs(appUiStore);
 const authStore = useAuthStore();
+const canManageSponsors = useCanManageSponsors();
 const displayedNavigations = computed(() => {
-	if (!authStore.hasCustomStaffRoles) return navigations.value;
+	if (!authStore.hasCustomStaffRoles) {
+		return navigations.value.map(group => ({
+			...group,
+			links: group.links.map(link => link.value === 'events' && !canManageSponsors.value
+				? { ...link, children: link.children?.filter(child => child.to !== '/events/sponsors') }
+				: link),
+		}));
+	}
 	const has = authStore.canUseStaffPermission;
 	const links = [
 		...(authStore.canViewOwnAppointments ? [{ label: 'staffRoles.myAppointments', icon: ICONS.CALENDAR, to: '/my-appointments' }] : []),

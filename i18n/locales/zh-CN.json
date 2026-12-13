@@ -1,6 +1,7 @@
 {
 	"sponsor": {
 		"title": "赞助商",
+		"reviewTitle": "核对赞助商信息",
 		"assignHelp": "选择要在此活动中显示的赞助商，然后保存。",
 		"libraryHelp": "在此创建赞助商，然后在各活动的赞助商选项卡中选择。",
 		"new": "新增赞助商",
