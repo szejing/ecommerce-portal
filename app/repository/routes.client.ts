@@ -125,6 +125,18 @@ const MerchantRoutes = {
 		Delete: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.CRM_USERS}/${id}`,
 		Restore: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.CRM_USERS}/restore/${id}`,
 	},
+	StaffRoles: {
+		Many: () => `${prefix}/${API_PATH.MERCHANT}/staff-roles`,
+		Single: (id: string) => `${prefix}/${API_PATH.MERCHANT}/staff-roles/${encodeURIComponent(id)}`,
+		Members: (id: string) => `${prefix}/${API_PATH.MERCHANT}/staff-roles/${encodeURIComponent(id)}/members`,
+		TimeOff: (staffId: string) => `${prefix}/${API_PATH.MERCHANT}/staff-roles/staff/${encodeURIComponent(staffId)}/time-off`,
+		TimeOffEntry: (staffId: string, id: string) =>
+			`${prefix}/${API_PATH.MERCHANT}/staff-roles/staff/${encodeURIComponent(staffId)}/time-off/${encodeURIComponent(id)}`,
+	},
+	MyAppointments: {
+		Many: () => `${prefix}/${API_PATH.MERCHANT}/my-appointments`,
+		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/my-appointments/${encodeURIComponent(code)}`,
+	},
 	StaffCommissions: {
 		Departments: () => `${prefix}/${API_PATH.MERCHANT}/staff-commissions/departments`,
 		Department: (id: number) => `${prefix}/${API_PATH.MERCHANT}/staff-commissions/departments/${id}`,
@@ -218,6 +230,7 @@ const MerchantRoutes = {
 		Restore: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.OUTLETS}/restore/${code}`,
 	},
 	Taxes: {
+		Options: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/options`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/create`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/many`,
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAXES}/${code}`,
@@ -242,6 +255,7 @@ const MerchantRoutes = {
 		Restore: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.TAX_RULES}/restore/${code}`,
 	},
 	Discounts: {
+		ConditionOptions: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/condition-options`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/create`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/many`,
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/${code}`,
@@ -257,6 +271,7 @@ const MerchantRoutes = {
 		Delete: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.VOUCHERS}/${code}`,
 	},
 	Affiliates: {
+		CustomerOptions: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/customer-options`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}`,
 		BySlug: (slug: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/by-slug/${slug}`,
 		Single: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${id}`,
@@ -298,6 +313,7 @@ const MerchantRoutes = {
 	},
 	ShippingMethods: {
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/many`,
+		Options: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/options`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/create`,
 		Resolve: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/resolve`,
 		Single: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.SHIPPING_METHODS}/${id}`,

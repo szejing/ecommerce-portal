@@ -29,6 +29,13 @@ class ShippingMethodModule extends HttpFactory {
 		});
 	}
 
+	async getOptions(): Promise<BaseODataResp<ShippingMethodOption>> {
+		return await this.call<BaseODataResp<ShippingMethodOption>>({
+			method: 'GET',
+			url: this.RESOURCE.Options(),
+		});
+	}
+
 	async resolveMethods(query: ResolveShippingMethodsReq): Promise<ResolveShippingMethodsResp> {
 		return await this.call<ResolveShippingMethodsResp>({
 			method: 'GET',

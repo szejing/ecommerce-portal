@@ -2,10 +2,10 @@
 	<div class="space-y-2">
 		<div
 			class="flex w-full min-h-10 items-start gap-2 rounded-md border border-default bg-default px-2 py-1.5 text-sm shadow-sm transition-colors"
-			:class="hasCondition ? 'cursor-pointer hover:bg-elevated/50' : 'cursor-not-allowed opacity-60'"
+			:class="hasCondition && !readOnly ? 'cursor-pointer hover:bg-elevated/50' : 'cursor-not-allowed opacity-60'"
 			role="button"
-			:tabindex="hasCondition ? 0 : -1"
-			:aria-disabled="!hasCondition"
+			:tabindex="hasCondition && !readOnly ? 0 : -1"
+			:aria-disabled="readOnly || !hasCondition"
 			@click="openPicker"
 			@keydown.enter.prevent="openPicker"
 			@keydown.space.prevent="openPicker"
@@ -29,6 +29,7 @@
 				</span>
 			</div>
 			<UButton
+				v-if="!readOnly"
 				color="neutral"
 				variant="ghost"
 				size="xs"
@@ -45,7 +46,7 @@
 				{{ selectedCountLabel }}
 			</UBadge>
 			<UButton
-				v-if="hasCondition && currentSelectedValues.length > 0"
+				v-if="!readOnly && hasCondition && currentSelectedValues.length > 0"
 				color="neutral"
 				variant="ghost"
 				size="xs"
@@ -231,7 +232,6 @@
 
 <script setup lang="ts">
 import { FilterCondition } from 'yeppi-common';
-import type { BaseODataReq } from '~/repository/base/base.req';
 import { options_page_size } from '~/utils/options';
 import { parseFilterValueCsv, stringifyFilterValueCsv } from '~/utils/discount/filter-value-csv';
 import type { Category } from '~/utils/types/category';
@@ -245,6 +245,7 @@ type PickerRow = {
 type SortDirection = 'asc' | 'desc';
 
 const props = defineProps<{
+	readOnly?: boolean;
 	modelValue?: string;
 	filterCondition?: FilterCondition;
 }>();
@@ -255,8 +256,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { $api } = useNuxtApp();
-const categoryStore = useProductCategoryStore();
-const { categories: rootCategories, loading: categoryTreeLoading } = storeToRefs(categoryStore);
+const rootCategories = ref<Category[]>([]);
+const categoryTreeLoading = ref(false);
 
 const pickerOpen = ref(false);
 const loading = ref(false);
@@ -494,8 +495,24 @@ const resetCategoryTreeUi = () => {
 
 const prepareCategoryTree = async () => {
 	resetCategoryTreeUi();
-	await categoryStore.getCategoriesForTree();
-	restoreCategoryLevelsFromFirstDraftCode();
+	categoryTreeLoading.value = true;
+	try {
+		const { categories = [] } = await $api.discount.getConditionOptions({ condition: FilterCondition.CATG_CODE });
+		const byCode = new Map(categories.map((category) => [category.code, category]));
+		const roots: Category[] = [];
+		for (const category of categories) {
+			const parent = category.parent_category_code && byCode.get(category.parent_category_code);
+			if (parent) {
+				(parent.category_children ??= []).push(category);
+			} else {
+				roots.push(category);
+			}
+		}
+		rootCategories.value = roots;
+		restoreCategoryLevelsFromFirstDraftCode();
+	} finally {
+		categoryTreeLoading.value = false;
+	}
 };
 
 const isDraftSelected = (value: string) => {
@@ -520,30 +537,9 @@ const resetSortField = () => {
 	}
 };
 
-const buildQuery = (): BaseODataReq => {
-	const size = itemsPerPage.value;
-	const query: BaseODataReq = {
-		$top: size,
-		$skip: (page.value - 1) * size,
-		$count: true,
-		$orderby: `${sortField.value} ${sortDirection.value}`,
-	};
-
-	const trimmedSearch = search.value.trim();
-	if (trimmedSearch) {
-		query.$search = trimmedSearch;
-	}
-
-	return query;
-};
-
 const fetchRows = async () => {
-	if (!props.filterCondition) {
-		rows.value = [];
-		total.value = 0;
-		return;
-	}
-	if (props.filterCondition === FilterCondition.CATG_CODE) {
+	const condition = props.filterCondition;
+	if (!condition || condition === FilterCondition.CATG_CODE) {
 		rows.value = [];
 		total.value = 0;
 		return;
@@ -551,54 +547,23 @@ const fetchRows = async () => {
 
 	loading.value = true;
 	try {
-		const query = buildQuery();
-		switch (props.filterCondition) {
-			case FilterCondition.PROD_CODE: {
-				const resp = await $api.product.getMany(query);
-				const list = resp.data ?? resp.value ?? [];
-				rows.value = list
-					.map((item) => ({
-						value: item.code?.trim() ?? '',
-						description: item.name?.trim() || undefined,
-					}))
-					.filter((item) => item.value.length > 0);
-				total.value = resp['@odata.count'] ?? resp.count ?? 0;
-				break;
-			}
-			case FilterCondition.TAG_CODE: {
-				const resp = await $api.tag.getMany(query);
-				const list = resp.data ?? resp.value ?? [];
-				rows.value = list
-					.map((item) => ({
-						value: item.value?.trim() ?? '',
-					}))
-					.filter((item) => item.value.length > 0);
-				total.value = resp['@odata.count'] ?? resp.count ?? 0;
-				break;
-			}
-			case FilterCondition.TYPE: {
-				const resp = await $api.productType.getMany(query);
-				const list = resp.data ?? resp.value ?? [];
-				rows.value = list
-					.map((item) => ({
-						value: item.value?.trim() ?? '',
-					}))
-					.filter((item) => item.value.length > 0);
-				total.value = resp['@odata.count'] ?? resp.count ?? 0;
-				break;
-			}
-			default: {
-				rows.value = [];
-				total.value = 0;
-			}
-		}
+		const response = await $api.discount.getConditionOptions({
+			condition,
+			search: search.value.trim(),
+			skip: (page.value - 1) * itemsPerPage.value,
+			take: itemsPerPage.value,
+			sort: sortField.value,
+			direction: sortDirection.value,
+		});
+		rows.value = response.options ?? [];
+		total.value = response.total ?? 0;
 	} finally {
 		loading.value = false;
 	}
 };
 
 const openPicker = async () => {
-	if (!hasCondition.value) {
+	if (props.readOnly || !hasCondition.value) {
 		return;
 	}
 

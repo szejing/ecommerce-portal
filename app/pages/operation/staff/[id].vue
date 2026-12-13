@@ -67,12 +67,15 @@
 								{{ current_crm_user.email_address || '—' }}
 							</p>
 						</div>
+						<!-- Department information hidden per requirements -->
+						<!--
 						<div>
 							<span class="text-neutral-500 dark:text-neutral-400">{{ t('components.crmUserForm.staffDepartment') }}</span>
 							<p class="font-medium wrap-anywhere text-neutral-900 dark:text-neutral-100">
 								{{ currentStaffDepartmentName }}
 							</p>
 						</div>
+						-->
 						<div>
 							<span class="text-neutral-500 dark:text-neutral-400">{{ t('components.crmUserForm.phone') }}</span>
 							<p class="font-medium wrap-anywhere text-neutral-900 dark:text-neutral-100">
@@ -90,6 +93,8 @@
 					</div>
 				</div>
 			</UCard>
+
+			<FormCrmUserTimeOff v-if="isAdmin && current_crm_user.staff_role_id" :key="current_crm_user.id" :staff-id="current_crm_user.id" />
 
 			<!-- Change / reset password: only for self or admin viewing another user -->
 			<UCard v-if="showPasswordSection">
@@ -110,11 +115,10 @@
 </template>
 
 <script lang="ts" setup>
-import { UserRoles } from 'yeppi-common';
+import { UserRoles, roleLabel } from 'yeppi-common';
 import type { CrmUserUpdate } from '~/utils/types/crm-user';
 import { useCRMUserStore } from '~/stores/CRMUser/CRMUser';
 import { useStaffDepartmentStore } from '~/stores/StaffDepartment/StaffDepartment';
-import { roleLabel } from '~/utils/options/user-roles';
 import { ZModalConfirmation, ZModalLoading } from '#components';
 import { useAuthStore } from '~/stores';
 import { ICONS } from '~/utils/icons';
@@ -145,11 +149,11 @@ const canDeleteCurrentUser = computed(() => isAdmin.value && isCurrentUserStaff.
 /** Only admin can reset another staff's password; own password change is allowed for everyone. */
 const canResetOtherStaffPassword = computed(() => !isViewingSelf.value && isAdmin.value);
 const showPasswordSection = computed(() => isViewingSelf.value || canResetOtherStaffPassword.value);
-const currentStaffDepartmentName = computed(() => {
-	const position =
-		current_crm_user.value?.staff_department ?? staffDepartmentStore.departments.find((item) => item.id === current_crm_user.value?.staff_department_id);
-	return position?.name ?? '—';
-});
+// const currentStaffDepartmentName = computed(() => {
+// 	const position =
+// 		current_crm_user.value?.staff_department ?? staffDepartmentStore.departments.find((item) => item.id === current_crm_user.value?.staff_department_id);
+// 	return position?.name ?? '—';
+// });
 
 const { t } = useI18n();
 const pageTitle = computed(() => {
@@ -194,7 +198,9 @@ const hasChanges = computed(() => {
 		edited.dial_code !== original.dial_code ||
 		edited.phone_no !== original.phone_no ||
 		edited.role !== original.role ||
-		edited.staff_department_id !== (original.staff_department_id ?? null)
+		edited.staff_department_id !== (original.staff_department_id ?? null) ||
+		(edited.staff_role_id ?? null) !== (original.staff_role_id ?? null) ||
+		edited.booking_start_date !== original.booking_start_date
 	);
 });
 
@@ -212,7 +218,14 @@ const onEditFormSubmit = async (payload: {
 	phone_no: string;
 	role: CrmUserUpdate['role'];
 	staff_department_id?: number | null;
+	staff_role_id?: string | null;
+	booking_start_date?: string;
 }) => {
+	const original = current_crm_user.value;
+	const membershipChanged =
+		isAdmin.value &&
+		payload.role === UserRoles.MERCHANT_STAFF &&
+		((payload.staff_role_id ?? null) !== (original?.staff_role_id ?? null) || payload.booking_start_date !== original?.booking_start_date);
 	await crmUserStore.updateCrmUser(id.value, {
 		name: payload.name || undefined,
 		email_address: payload.email_address || undefined,
@@ -220,6 +233,8 @@ const onEditFormSubmit = async (payload: {
 		phone_no: payload.phone_no || undefined,
 		role: payload.role || undefined,
 		staff_department_id: payload.staff_department_id ?? null,
+		staff_role_id: membershipChanged ? payload.staff_role_id : undefined,
+		booking_start_date: membershipChanged ? payload.booking_start_date : undefined,
 	});
 	const refreshed = await crmUserStore.getCrmUser(id.value);
 	if (refreshed) {

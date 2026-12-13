@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="taxes-rules" :title="t('nav.taxRules')" back-to="/settings/taxes" inline-mobile-actions>
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<ZCreateButton class="hidden lg:flex" to="/settings/taxes/rules/create" :label="t('common.addTaxRule')" />
 			<UButton
 				to="/settings/taxes/rules/create"
@@ -88,6 +88,8 @@ const TAX_RULE_COLUMN_LABELS = {
 	details: 'table.details',
 } as const;
 
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.tax_rules.edit'));
 const taxRuleStore = useTaxRuleStore();
 const overlay = useOverlay();
 const { t } = useI18n();

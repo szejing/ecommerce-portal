@@ -1,7 +1,7 @@
 <template>
 	<UModal :title="t('components.zModal.updateTax')" :ui="{ content: 'w-full sm:max-w-[60%] md:max-w-[40%] lg:max-w-[30%]' }">
 		<template #body>
-			<UForm ref="form" :schema="taxSchema" :state="state.tax" class="mobile-form-controls space-y-4" @submit="onSubmit">
+			<UForm :disabled="!canEdit" ref="form" :schema="taxSchema" :state="state.tax" class="mobile-form-controls space-y-4" @submit="onSubmit">
 				<!-- *********************** General Info *********************** -->
 				<ZInputTaxGeneralInfo
 					v-model:code="state.tax.code"
@@ -15,7 +15,7 @@
 
 		<template #footer>
 			<div class="flex w-full flex-wrap items-center justify-between gap-2 max-lg:[&_button]:min-h-11">
-				<UButton color="error" variant="ghost" class="opacity-50 hover:opacity-100" @click="onDelete">
+				<UButton v-if="canDelete" color="error" variant="ghost" class="opacity-50 hover:opacity-100" @click="onDelete">
 					{{ t('components.zModal.delete') }}
 				</UButton>
 
@@ -23,7 +23,7 @@
 					<UButton color="neutral" variant="soft" @click="onCancel">
 						{{ t('common.cancel') }}
 					</UButton>
-					<UButton color="primary" variant="solid" :loading="updating" @click="form.submit()">
+					<UButton v-if="canEdit" color="primary" variant="solid" :loading="updating" @click="form.submit()">
 						{{ t('components.zModal.update') }}
 					</UButton>
 				</div>
@@ -38,6 +38,9 @@ import type { z } from 'zod';
 import { UpdateTaxValidation } from '~/utils/schema';
 import type { Tax } from '~/utils/types/tax';
 
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.tax_codes.edit'));
+const canDelete = computed(() => authStore.canUseStaffPermission('settings.tax_codes.delete'));
 const { t } = useI18n();
 const taxSchema = computed(() => UpdateTaxValidation(t));
 
@@ -66,10 +69,12 @@ const taxStore = useTaxStore();
 const { updating } = storeToRefs(taxStore);
 
 const onSubmit = async (event: FormSubmitEvent<Schema>) => {
+	if (!canEdit.value) return;
 	emit('update', event.data);
 };
 
 const onDelete = () => {
+	if (!canDelete.value) return;
 	emit('delete');
 };
 

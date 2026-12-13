@@ -163,6 +163,8 @@ export const useCRMUserStore = defineStore('crmUserStore', {
 					role: this.new_crm_user.role as UserRoles,
 					is_active: this.new_crm_user.is_active,
 					staff_department_id: this.new_crm_user.staff_department_id ?? null,
+					staff_role_id: this.new_crm_user.staff_role_id,
+					booking_start_date: this.new_crm_user.booking_start_date,
 				});
 
 				if (resp?.user) {

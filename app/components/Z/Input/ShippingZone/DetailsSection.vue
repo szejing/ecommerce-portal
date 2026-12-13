@@ -51,7 +51,7 @@
 					</UFormField>
 				</div>
 
-				<ZInputShippingZoneConditionsSection :state="state" />
+				<ZInputShippingZoneConditionsSection :state="state" :read-only="readOnly" />
 
 				<UFormField name="shipping_method_ids" :label="t('components.shippingZoneForm.supportedMethods')">
 					<p class="text-xs text-neutral-500 dark:text-neutral-400 my-1">
@@ -78,6 +78,7 @@
 								>
 									<span class="min-w-0 truncate">{{ methodLabel(id) }}</span>
 									<UIcon
+										v-if="!readOnly"
 										:name="ICONS.CROSS"
 										class="w-3.5 h-3.5 shrink-0 text-error-500 dark:text-error-400 hover:text-error-600 dark:hover:text-error-300 cursor-pointer"
 										@click.stop="removeMethod(id)"
@@ -94,7 +95,7 @@
 						{{ t('components.shippingZoneForm.perMethodPricingTitle') }}
 					</h4>
 
-					<div class="flex flex-wrap items-center gap-3">
+					<div v-if="!readOnly" class="flex flex-wrap items-center gap-3">
 						<UInput
 							v-model="applyAllFee"
 							:placeholder="t('components.variantList.pricePlaceholder')"
@@ -247,6 +248,7 @@ function setOrderCutoffTime(mid: string, value: OrderCutoffTimeInput) {
 const props = withDefaults(
 	defineProps<{
 		state: ShippingZoneFormFields;
+		readOnly?: boolean;
 		methodOptions: { label: string; value: string }[];
 		/** When true, zone code is display-only (e.g. edit flow). */
 		codeReadonly?: boolean;

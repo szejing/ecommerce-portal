@@ -69,7 +69,7 @@
 						@update:sale-price="sale_price = $event"
 					/>
 
-					<!-- Section 4: Additional Info (only show for physical items) -->
+					<!-- Section 4: Additional Info -->
 					<UCard id="section-additional-info" class="shadow-md scroll-mt-4">
 						<template #header>
 							<ZInputProductAdditionalInfoSectionHeader />
@@ -139,7 +139,7 @@ const brands = ref<Brand[]>(props.product.brands ?? []);
 // Local form state typed as ProductUpdate
 const formState = ref<ProductUpdate>(transformProductToUpdate(props.product));
 
-const savedKind = computed(() => productTypeStore.prod_types.find((pt) => pt.id === formState.value.type_id)?.value);
+const savedKind = computed(() => props.product.type);
 const savedTypeValues = computed(() => (savedKind.value ? [savedKind.value] : undefined));
 const formSections = computed(() => catalogSectionsForKind(savedKind.value));
 

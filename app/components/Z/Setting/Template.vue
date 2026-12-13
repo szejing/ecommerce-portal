@@ -14,7 +14,7 @@
 					:aria-label="template.set_desc"
 					type="text"
 					:model-value="getTextSettingValue(template)"
-					:disabled="template.is_disabled"
+					:disabled="readOnly || template.is_disabled"
 					:placeholder="getTextSettingPlaceholder(template)"
 					@update:model-value="(value) => updateSettingValue(template, value)"
 				/>
@@ -23,7 +23,7 @@
 					:aria-label="template.set_desc"
 					type="number"
 					:model-value="getTextSettingValue(template)"
-					:disabled="template.is_disabled"
+					:disabled="readOnly || template.is_disabled"
 					:placeholder="template.default_val"
 					@update:model-value="(value) => updateSettingValue(template, value)"
 				/>
@@ -31,14 +31,14 @@
 					v-if="getInputType(template) === InputTypeEnum.BOOLEAN"
 					:aria-label="template.set_desc"
 					:model-value="getBooleanSettingValue(template)"
-					:disabled="template.is_disabled"
+					:disabled="readOnly || template.is_disabled"
 					@update:model-value="(value) => updateSettingValue(template, value)"
 				/>
 				<UTextarea
 					v-if="getInputType(template) === InputTypeEnum.TEXTAREA"
 					:aria-label="template.set_desc"
 					:model-value="getTextSettingValue(template)"
-					:disabled="template.is_disabled"
+					:disabled="readOnly || template.is_disabled"
 					:placeholder="template.default_val"
 					:rows="4"
 					@update:model-value="(value) => updateSettingValue(template, value)"
@@ -48,12 +48,12 @@
 					:aria-label="template.set_desc"
 					type="text"
 					:model-value="getTextSettingValue(template)"
-					:disabled="template.is_disabled"
+					:disabled="readOnly || template.is_disabled"
 					:placeholder="template.default_val"
 					@update:model-value="(value) => updateSettingValue(template, value)"
 				/>
 				<div v-if="getInputType(template) === InputTypeEnum.GETFILENAME" class="space-y-1">
-					<UInput type="file" :aria-label="template.set_desc" :disabled="template.is_disabled" @change="handleFileChange(template, $event)" />
+					<UInput type="file" :aria-label="template.set_desc" :disabled="readOnly || template.is_disabled" @change="handleFileChange(template, $event)" />
 					<p v-if="getTextSettingValue(template)" class="text-xs text-gray-500">Current: {{ getTextSettingValue(template) }}</p>
 				</div>
 				<USelect
@@ -63,7 +63,7 @@
 					:items="getSelectItems(template)"
 					value-key="value"
 					label-key="label"
-					:disabled="template.is_disabled"
+					:disabled="readOnly || template.is_disabled"
 					class="w-full"
 					@update:model-value="(value) => updateSingleSelectSettingValue(template, value)"
 				>
@@ -81,7 +81,7 @@
 					:items="getSelectItems(template)"
 					value-key="value"
 					label-key="label"
-					:disabled="template.is_disabled"
+					:disabled="readOnly || template.is_disabled"
 					class="w-full"
 					:ui="{
 						base: 'h-auto min-h-9',
@@ -97,29 +97,31 @@
 				</USelect>
 				<div v-if="getInputType(template) === InputTypeEnum.OAUTH" class="flex flex-wrap justify-end gap-2 max-lg:[&_a]:min-h-11 max-lg:[&_button]:min-h-11">
 					<UButton
-						v-if="!isOauthConnected(template)"
+						v-if="!readOnly && !isOauthConnected(template)"
 						data-testid="oauth-connect"
 						color="primary"
 						:to="template.is_disabled ? undefined : `/merchant/oauth/${oauthProviderSlug(template)}/start`"
 						:external="!template.is_disabled"
-						:disabled="template.is_disabled"
+						:disabled="readOnly || template.is_disabled"
 					>
 						{{ t('components.settings.connectNow') }}
 					</UButton>
-					<template v-else>
+					<template v-else-if="isOauthConnected(template)">
 						<UButton data-testid="oauth-connected" color="neutral" variant="soft" disabled>
 							{{ t('components.settings.connected') }}
 						</UButton>
 						<UButton
+							v-if="!readOnly"
 							data-testid="oauth-disconnect"
 							color="error"
 							variant="outline"
-							:disabled="template.is_disabled || updating"
+							:disabled="readOnly || template.is_disabled || updating"
 							@click="requestOauthDisconnect(template)"
 						>
 							{{ t('components.settings.disconnect') }}
 						</UButton>
 					</template>
+					<span v-else class="text-sm text-muted">{{ t('components.settings.disconnected') }}</span>
 				</div>
 			</div>
 		</div>
@@ -140,6 +142,7 @@ import { ZModalConfirmation } from '#components';
 import { successNotification } from '~/stores/AppUi/AppUi';
 
 const props = defineProps({
+	readOnly: Boolean,
 	templates: {
 		type: Array as PropType<SettingTempl[]>,
 		required: true,
@@ -242,6 +245,7 @@ const isOauthConnected = (template: SettingTempl): boolean => getTextSettingValu
 const oauthProviderSlug = (template: SettingTempl): string => (template.data_source ?? '').trim().toLowerCase() || 'easyparcel';
 
 const requestOauthDisconnect = (template: SettingTempl) => {
+	if (props.readOnly) return;
 	if (template.is_disabled || updating.value) {
 		return;
 	}
@@ -296,6 +300,7 @@ const persistedSettingValue = (template: SettingTempl): string => {
 };
 
 const updateSettingValue = (template: SettingTempl, value: string | number | boolean | string[]) => {
+	if (props.readOnly) return;
 	const setValue = serializeSettingValue(template, value);
 	if (setValue === persistedSettingValue(template)) {
 		settingsStore.updatedSettings = settingsStore.updatedSettings.filter(

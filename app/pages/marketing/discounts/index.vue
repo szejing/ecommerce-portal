@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="discounts-listing" :title="t('nav.discounts')" back-to="/marketing" inline-mobile-actions>
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<ZCreateButton class="hidden lg:flex" to="/marketing/discounts/create" :label="t('common.addDiscount')" />
 			<UButton
 				to="/marketing/discounts/create"
@@ -118,6 +118,8 @@ const columnOptions = computed(() => columnOptionsFromLabelMap(t, DISCOUNT_COLUM
 const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(discount_columns, columnOptions);
 useHead({ title: () => t('pages.discountsTitle') });
 
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('marketing.discounts.edit'));
 const discountStore = useDiscountStore();
 const { loading, discounts, filter, total_discounts } = storeToRefs(discountStore);
 const initialize = ref(true);

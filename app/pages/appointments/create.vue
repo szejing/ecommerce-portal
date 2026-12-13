@@ -217,6 +217,15 @@
 								</div>
 							</div>
 						</div>
+						<div v-if="staffSelection && selectedSlot" class="border-t border-default p-4">
+							<UFormField
+								:label="t('staffRoles.chooseProvider', { role: staffSelection.label })"
+								:required="staffSelection.required"
+								:error="fieldErrors.staff"
+							>
+								<USelect v-model="staffChoice" :items="staffOptions" :placeholder="t('staffRoles.selectProvider')" class="w-full" />
+							</UFormField>
+						</div>
 					</section>
 				</div>
 			</template>
@@ -407,6 +416,7 @@ import type { Appointment } from '~/utils/types/appointment';
 import type { StaffAppointmentRequest } from '~/repository/modules/appointment/models/request/staff-appointment.req';
 import type {
 	AppointmentSlot,
+	AppointmentStaffSelection,
 	StaffAppointmentPaymentLinkResp,
 	StaffAppointmentPaymentStatusResp,
 	StaffAppointmentQuote,
@@ -467,6 +477,8 @@ const onCalendarPlaceholder = (value: DateValue) => {
 const dateLabel = computed(() => (dateValue.value ? getFormattedDate(dateValue.value, 'dd/MM/yyyy') : t('staffAppointment.date')));
 const fullDateLabel = computed(() => (dateValue.value ? getFormattedDate(dateValue.value, 'EEEE, d MMM yyyy') : dateLabel.value));
 const time = ref('');
+const staffSelection = ref<AppointmentStaffSelection | null>(null);
+const staffChoice = ref<string>();
 const slots = ref<AppointmentSlot[]>([]);
 const loadingSlots = ref(false);
 const slotError = ref(false);
@@ -488,6 +500,7 @@ const fieldErrors = computed(() => ({
 	name: attempted.value && step.value === 2 && !name.value.trim() ? t('staffAppointment.nameRequired') : undefined,
 	mobile: attempted.value && step.value === 2 && (!isCounterSaleMobile(mobile.value) || !mobileDigits(dial.value)) ? t('staffAppointment.mobileRequired') : undefined,
 	email: attempted.value && step.value === 2 && email.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) ? t('staffAppointment.emailInvalid') : undefined,
+	staff: attempted.value && step.value === 1 && staffSelection.value?.required && !staffChoice.value ? t('staffRoles.providerRequired') : undefined,
 	qty: attempted.value && step.value === 1 && (!Number.isInteger(Number(qty.value)) || Number(qty.value) < 1) ? t('staffAppointment.quantityInvalid') : undefined,
 	amount:
 		attempted.value &&
@@ -503,6 +516,19 @@ let choosing = false;
 let submissionId = '';
 
 const selectedSlot = computed(() => slots.value.find((slot) => slot.available && slot.start_time === time.value));
+const staffOptions = computed(() => {
+	if (!staffSelection.value || !selectedSlot.value) return [];
+	const available = new Set(selectedSlot.value.available_staff_ids ?? []);
+	const staff = staffSelection.value.staff
+		.filter(({ id }) => available.has(id))
+		.map(({ id, name }) => ({ label: name, value: id }));
+	return staffSelection.value.required ? staff : [{ label: t('staffRoles.noPreference'), value: 'auto' }, ...staff];
+});
+watch(staffOptions, (options) => {
+	if (!options.some(({ value }) => value === staffChoice.value)) {
+		staffChoice.value = !staffSelection.value?.required && options.length ? 'auto' : undefined;
+	}
+});
 const serviceDuration = computed(() => {
 	const duration = (service.value?.metadata as { duration?: string } | undefined)?.duration;
 	return duration ? String(duration) : '';
@@ -649,7 +675,10 @@ async function loadSlots() {
 	slots.value = [];
 	try {
 		const response = await $api.appointment.available(service.value.code, date.value);
-		if (current === generation) slots.value = response.time_slots;
+		if (current === generation) {
+			staffSelection.value = response.staff_selection ?? null;
+			slots.value = response.time_slots;
+		}
 	} catch (error) {
 		if (current === generation) {
 			slotError.value = true;
@@ -697,6 +726,7 @@ function payload(): StaffAppointmentRequest {
 		prod_variant_code: variant.value?.variant_code,
 		qty: Number(qty.value),
 		start_date_time: `${date.value}T${time.value}:00+08:00`,
+		requested_staff_id: staffChoice.value && staffChoice.value !== 'auto' ? staffChoice.value : undefined,
 		customer: {
 			name: name.value.trim(),
 			dial_code: mobileDigits(dial.value),
@@ -719,6 +749,7 @@ async function next() {
 		if (step.value === 1) {
 			if (!service.value?.code || !Number.isInteger(Number(qty.value)) || Number(qty.value) < 1 || !selectedSlot.value || date.value < today)
 				throw new Error(t('staffAppointment.scheduleInvalid'));
+			if (staffSelection.value?.required && !staffChoice.value) throw new Error(t('staffRoles.providerRequired'));
 			const [outletResponse, methodResponse] = await Promise.all([$api.outlet.getMany({ $top: 100 }), $api.paymentMethod.getMany({ $top: 100 })]);
 			outlets.value = outletResponse.data ?? [];
 			methods.value = methodResponse.data ?? [];

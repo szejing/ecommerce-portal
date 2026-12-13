@@ -21,4 +21,12 @@ export type StaffAppointmentResult = {
 };
 export type StaffAppointmentPaymentLinkResp = { payment_request_id: string; checkout_url?: string; payment_url?: string; amount: number };
 export type StaffAppointmentPaymentStatusResp = { status: string; amount: number; received_amt: number; outstanding_amt: number };
-export type AppointmentSlot = { start_time: string; end_time: string; available: boolean };
+export type AppointmentSlot = { start_time: string; end_time: string; available: boolean; available_staff_ids?: string[] };
+
+
+export type AppointmentStaffSelection = {
+	label: string;
+	required: boolean;
+	staff: Array<{ id: string; name: string }>;
+};
+export type AppointmentAvailability = { time_slots: AppointmentSlot[]; staff_selection?: AppointmentStaffSelection | null };

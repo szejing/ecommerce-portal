@@ -47,6 +47,14 @@ class AffiliateModule extends HttpFactory {
 		});
 	}
 
+	async getCustomerOptions(search: string) {
+		return await this.call<{ customers: { customer_no: string; name: string }[] }>({
+			method: 'GET',
+			url: this.RESOURCE.CustomerOptions(),
+			query: { search },
+		});
+	}
+
 	async getTiers(): Promise<GetAffiliateTiersResponse> {
 		return await this.call<GetAffiliateTiersResponse>({
 			method: 'GET',

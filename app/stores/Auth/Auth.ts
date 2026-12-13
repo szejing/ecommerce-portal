@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { VIEW_OWN_APPOINTMENTS } from '~/repository/modules/staff-role/staff-role';
 import { isMasterLoginId, KEY, MASTER_LOGIN_ID, type ErrorResponse } from 'yeppi-common';
 import { useAppStore } from '~/stores/App';
 import { useAppUiStore } from '~/stores/AppUi/AppUi';
@@ -13,6 +14,12 @@ export const useAuthStore = defineStore('authStore', {
 		user: null as User | null,
 		serverReachabilityError: false as boolean,
 	}),
+	getters: {
+		hasCustomStaffRoles: (state) => Boolean(state.user?.staff_role_ids?.length),
+		canUseStaffPermission: (state) => (permission: string) =>
+			!state.user?.staff_role_ids?.length || (state.user.staff_role_permissions?.includes(permission) ?? false),
+		canViewOwnAppointments: (state) => state.user?.staff_role_permissions?.includes(VIEW_OWN_APPOINTMENTS) ?? false,
+	},
 	actions: {
 		async checkHeartbeat(): Promise<boolean> {
 			const { $api } = useNuxtApp();
@@ -276,6 +283,7 @@ export const useAuthStore = defineStore('authStore', {
 		},
 
 		clearCookies() {
+			this.user = null;
 			const access_token = useCookie(KEY.ACCESS_TOKEN);
 			access_token.value = null;
 			const merchant_id = useCookie(KEY.X_MERCHANT_ID);

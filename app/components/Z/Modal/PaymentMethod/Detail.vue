@@ -1,7 +1,7 @@
 <template>
 	<UModal :title="t('pages.paymentMethodDetail')" :ui="{ content: 'w-full sm:max-w-2xl' }">
 		<template #body>
-			<UForm ref="formRef" :state="state" class="mobile-form-controls space-y-5" @submit="onSubmit">
+			<UForm :disabled="!canEdit" ref="formRef" :state="state" class="mobile-form-controls space-y-5" @submit="onSubmit">
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 					<UFormField :label="t('common.code')" name="code">
 						<UInput v-model="state.code" disabled />
@@ -34,14 +34,16 @@
 
 				<UFormField :label="t('pages.logo')" name="logo">
 					<ZDropzone
+						v-if="canEdit"
 						:key="logoDropzoneKey"
 						class="max-w-full sm:max-w-[200px]"
 						:existing-images="logoExistingImages"
 						:multiple="false"
-						:disabled="updating || logoUploading"
+						:disabled="!canEdit || updating || logoUploading"
 						@files-selected="onLogoFilesSelected"
 						@delete-image="onLogoDelete"
 					/>
+					<ZImage v-else-if="state.logo" :src="state.logo" :alt="t('pages.logo')" class="max-w-48" />
 				</UFormField>
 
 				<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -61,7 +63,7 @@
 		<template #footer>
 			<div class="flex w-full flex-wrap justify-end gap-2 max-lg:[&_button]:min-h-11 lg:gap-3">
 				<UButton color="neutral" variant="soft" @click="emit('cancel')">{{ t('common.cancel') }}</UButton>
-				<UButton color="primary" variant="solid" :loading="updating || logoUploading" @click="submitForm">{{ t('common.save') }}</UButton>
+				<UButton v-if="canEdit" color="primary" variant="solid" :loading="updating || logoUploading" @click="submitForm">{{ t('common.save') }}</UButton>
 			</div>
 		</template>
 	</UModal>
@@ -76,6 +78,8 @@ import type { BuildMetadataResult } from '~/utils/metadata-fields';
 import { failedNotification } from '~/stores/AppUi/AppUi';
 import { getPaymentMethodLogoUploadDir } from '~/utils/payment-method-logo';
 
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.payment.edit'));
 const { t } = useI18n();
 
 const props = defineProps<{
@@ -117,6 +121,7 @@ const paymentMethodTypeItems = Object.values(PaymentMethodType)
 const logoExistingImages = computed(() => (state.logo ? [state.logo] : []));
 
 const onLogoFilesSelected = async (selectedFiles: File[]) => {
+	if (!canEdit.value) return;
 	const file = selectedFiles[0];
 	if (!file) return;
 
@@ -137,10 +142,12 @@ const onLogoFilesSelected = async (selectedFiles: File[]) => {
 };
 
 const onLogoDelete = () => {
+	if (!canEdit.value) return;
 	state.logo = '';
 };
 
 const onSubmit = async (_event: FormSubmitEvent<typeof state>) => {
+	if (!canEdit.value) return;
 	if (logoUploading.value) return;
 
 	const metadataResult = metadataInputRef.value?.validate();

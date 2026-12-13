@@ -4,6 +4,7 @@ export type StaffAppointmentRequest = {
 	prod_variant_code?: string;
 	qty: number;
 	start_date_time: string;
+	requested_staff_id?: string | null;
 	customer: { name: string; dial_code: string; phone_no: string; email_address?: string };
 	outlet_code?: string;
 	collection_mode: 'none' | 'offline' | 'link';

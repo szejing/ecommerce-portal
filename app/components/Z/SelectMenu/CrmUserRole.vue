@@ -3,8 +3,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { UserRoles } from 'yeppi-common';
-import { roleOptions } from '~/utils/options/user-roles';
+import { roleOptions, type UserRoles } from 'yeppi-common';
 
 const props = defineProps<{ role?: UserRoles }>();
 

@@ -85,7 +85,12 @@ const PAYMENT_METHOD_COLUMN_LABELS = {
 } as const;
 
 const { t } = useI18n();
-const payment_method_columns = computed(() => getPaymentMethodColumns(t));
+const authStore = useAuthStore();
+const paymentMethodStore = usePaymentMethodStore();
+const payment_method_columns = computed(() => getPaymentMethodColumns(
+	t,
+	authStore.canUseStaffPermission('settings.payment.edit') ? paymentMethodStore.updateStatus : undefined,
+));
 const columnOptions = computed(() => [
 	{ key: 'code_description', label: `${t('common.code')} / ${t('table.shortDescription')}` },
 	...columnOptionsFromLabelMap(t, PAYMENT_METHOD_COLUMN_LABELS),
@@ -94,7 +99,6 @@ const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(payment_
 useHead({ title: () => t('pages.paymentMethodsTitle') });
 
 const overlay = useOverlay();
-const paymentMethodStore = usePaymentMethodStore();
 const { payment_methods, filter, total_payment_methods, loading, updating } = storeToRefs(paymentMethodStore);
 const initialize = ref(true);
 

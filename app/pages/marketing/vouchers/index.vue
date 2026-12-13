@@ -1,5 +1,7 @@
 <script lang="ts" setup>
-await navigateTo('/marketing/vouchers/shop', { replace: true });
+const authStore = useAuthStore();
+const path = authStore.canUseStaffPermission('marketing.shop_vouchers.view') ? '/marketing/vouchers/shop' : '/marketing/vouchers/product';
+await navigateTo(path, { replace: true });
 </script>
 
 <template>

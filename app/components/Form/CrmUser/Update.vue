@@ -9,6 +9,15 @@
 				<ZSelectMenuCrmUserRole :role="state.role" @update:role="(v) => set('role', v)" />
 			</UFormField>
 
+			<FormCrmUserStaffRoleFields
+				v-if="canEditStaffDepartment && state.role === UserRoles.MERCHANT_STAFF"
+				:role-id="state.staff_role_id"
+				:start-date="state.booking_start_date"
+				@update:role-id="(v) => set('staff_role_id', v)"
+				@update:start-date="(v) => set('booking_start_date', v)"
+			/>
+			<!-- Department selection hidden per requirements -->
+			<!--
 			<UFormField name="staff_department_id" :label="t('components.crmUserForm.staffDepartment')">
 				<ZSelectMenuStaffDepartment
 					:staff-department-id="state.staff_department_id"
@@ -17,6 +26,7 @@
 					@update:staff-department-id="(v) => set('staff_department_id', v)"
 				/>
 			</UFormField>
+			-->
 
 			<UFormField name="email_address" :label="t('components.crmUserForm.email')" class="sm:col-span-2">
 				<UInput
@@ -55,6 +65,7 @@
 <script lang="ts" setup>
 import type { FormSubmitEvent } from '@nuxt/ui';
 import type { z } from 'zod';
+import { UserRoles } from 'yeppi-common';
 import type { CrmUserUpdate } from '~/utils/types/crm-user';
 import { CreateCRMUserValidation } from '~/utils/schema';
 
@@ -106,6 +117,8 @@ const state = reactive<CrmUserUpdate>({
 	role: props.modelValue?.role ?? undefined,
 	is_active: props.modelValue?.is_active ?? true,
 	staff_department_id: props.modelValue?.staff_department_id ?? null,
+	staff_role_id: props.modelValue?.staff_role_id ?? null,
+	booking_start_date: props.modelValue?.booking_start_date,
 });
 
 const canEditStaffDepartment = computed(() => props.canEditStaffDepartment);

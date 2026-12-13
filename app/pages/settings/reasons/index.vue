@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="settings-reasons" :title="t('pages.reasonsListingTitle')" back-to="/settings/system" inline-mobile-actions>
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<ZCreateButton class="hidden lg:flex" to="/settings/reasons/create" :label="t('common.create')" />
 			<UButton
 				to="/settings/reasons/create"
@@ -93,6 +93,8 @@ const REASON_COLUMN_LABELS = {
 } as const;
 
 const { t, locale, messages } = useI18n();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('settings.system.edit'));
 const reasonStore = useReasonStore();
 const { loading, getDisplayReasons, total_reasons, filter } = storeToRefs(reasonStore);
 

@@ -113,7 +113,7 @@
 import { ZModalConfirmation } from '#components';
 import type { TableRow } from '@nuxt/ui';
 import { ICONS } from '~/utils/icons';
-import { roleLabel } from '~/utils/options/user-roles';
+import { roleLabel } from 'yeppi-common';
 import { getCrmUserColumns } from '~/utils/table-columns';
 import type { CRMUser } from '~/utils/types/crm-user';
 import type { StaffDepartment } from '~/utils/types/staff-department';

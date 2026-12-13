@@ -16,6 +16,7 @@
 					:icon="group.icon"
 					:color="group.color"
 					:items="group.items"
+					check-staff-permissions
 					compact-on-mobile
 				/>
 			</div>

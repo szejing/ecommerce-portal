@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel :id="`vouchers-${kind}-listing`" :title="title" back-to="/marketing" inline-mobile-actions>
-		<template #navbar-right>
+		<template #navbar-right v-if="canEdit">
 			<ZCreateButton class="hidden lg:flex" :to="createPath" :label="t('common.create')" />
 			<UButton
 				:to="createPath"
@@ -106,6 +106,8 @@ const VOUCHER_COLUMN_LABELS = {
 
 const props = defineProps<{ kind: VoucherCreateType }>();
 const { t } = useI18n();
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission(`marketing.${props.kind}_vouchers.edit`));
 const title = computed(() => t(props.kind === 'shop' ? 'nav.shopVouchers' : 'nav.productVouchers'));
 const allocation = resolveAllocationFromVoucherCreateType(props.kind);
 const listPath = voucherListingPathForAllocation(allocation);

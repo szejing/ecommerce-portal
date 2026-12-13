@@ -4,15 +4,15 @@
 	"type": "module",
 	"scripts": {
 		"build:dev": "NODE_OPTIONS=--max-old-space-size=8192 nuxt build --dotenv .env.dev",
-		"build:yeppi:dev": "NODE_OPTIONS=--max-old-space-size=8192 nuxt build --dotenv .env-yeppi.dev",
+		"build:yeppi-dev": "NODE_OPTIONS=--max-old-space-size=8192 nuxt build --dotenv .env-yeppi.dev",
 		"build:prod": "NODE_OPTIONS=--max-old-space-size=8192 nuxt build --dotenv .env.prod",
 		"build:prod:docker": "node node_modules/nuxt/bin/nuxt.mjs build --dotenv .env.prod",
 		"clean": "rm -rf node_modules && rm -rf dist && rm -rf .nuxt && rm -rf bun.lock",
 		"rebuild": "bun run clean && bun install && bun update yeppi-common",
 		"start:local": "nuxt dev --dotenv .env.local",
-		"start:yeppi:local": "nuxt dev --dotenv .env-yeppi.local",
+		"start:yeppi-local": "nuxt dev --dotenv .env-yeppi.local",
 		"start:dev": "nuxt dev --dotenv .env.dev",
-		"start:yeppi:dev": "nuxt dev --dotenv .env-yeppi.dev",
+		"start:yeppi-dev": "nuxt dev --dotenv .env-yeppi.dev",
 		"start:prod": "nuxt dev --dotenv .env.prod",
 		"generate": "NODE_OPTIONS=--max-old-space-size=8192 nuxt generate",
 		"preview": "nuxt preview",
@@ -28,6 +28,9 @@
 		"docker:prod": "docker-compose -f docker-compose.prod.yml up --build",
 		"docker:build:dev": "docker buildx build --platform linux/arm64 -t ecommerce-portal:dev .",
 		"docker:build:prod": "docker buildx build --platform linux/amd64 -t ecommerce-portal:prod ."
+	},
+	"overrides": {
+		"vue": "3.5.46"
 	},
 	"dependencies": {
 		"@nuxt/eslint": "^1.16.0",
@@ -53,9 +56,9 @@
 		"quill-mention": "^6.1.1",
 		"sanitize-html": "2.16.0",
 		"vee-validate": "^4.15.1",
-		"vue": "latest",
+		"vue": "3.5.46",
 		"vue-router": "latest",
-		"yeppi-common": "git+https://github.com/szejing/yeppi-common.git#76207df93b6272d5070c5d989153af0ac52a507a",
+		"yeppi-common": "github:szejing/yeppi-common",
 		"zod": "^4.0.17"
 	},
 	"devDependencies": {

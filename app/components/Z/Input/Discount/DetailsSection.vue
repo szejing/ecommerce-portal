@@ -32,7 +32,7 @@
 				<div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
 					<UFormField class="col-span-1 sm:col-span-3" :label="t('components.discountForm.validityStartsAt')" name="starts_at">
 						<UPopover v-model:open="startsAtPopoverOpen" :content="{ align: 'start' }" :modal="true">
-							<UButton icon="i-lucide-calendar" color="neutral" variant="outline" class="w-full min-w-0 justify-between group">
+							<UButton :disabled="readOnly" icon="i-lucide-calendar" color="neutral" variant="outline" class="w-full min-w-0 justify-between group">
 								<span class="truncate">{{ startsAtButtonLabel }}</span>
 								<UIcon name="i-lucide-chevron-down" class="shrink-0 size-5 text-dimmed group-data-[state=open]:rotate-180 transition-transform" />
 							</UButton>
@@ -49,7 +49,7 @@
 
 					<UFormField class="col-span-1 sm:col-span-3" :label="t('components.discountForm.validityEndsAt')" name="ends_at">
 						<UPopover v-model:open="endsAtPopoverOpen" :content="{ align: 'start' }" :modal="true">
-							<UButton icon="i-lucide-calendar" color="neutral" variant="outline" class="w-full min-w-0 justify-between group">
+							<UButton :disabled="readOnly" icon="i-lucide-calendar" color="neutral" variant="outline" class="w-full min-w-0 justify-between group">
 								<span class="truncate">{{ endsAtButtonLabel }}</span>
 								<UIcon name="i-lucide-chevron-down" class="shrink-0 size-5 text-dimmed group-data-[state=open]:rotate-180 transition-transform" />
 							</UButton>
@@ -78,6 +78,7 @@ import { ICONS } from '~/utils/icons';
 const props = withDefaults(
 	defineProps<{
 		state: DiscountCreate;
+		readOnly?: boolean;
 		codeDisabled?: boolean;
 	}>(),
 	{ codeDisabled: false },

@@ -5,9 +5,10 @@
 				<UButton variant="outline" color="neutral" @click="navigateTo('/marketing/affiliates/tiers')">
 					{{ t('affiliate.tiers') }}
 				</UButton>
-				<ZCreateButton :label="t('affiliate.addAffiliate')" @click="createAffiliateOpen = true" />
+				<ZCreateButton v-if="canEdit" :label="t('affiliate.addAffiliate')" @click="createAffiliateOpen = true" />
 			</div>
 			<UButton
+				v-if="canEdit"
 				color="success"
 				:label="t('affiliate.addAffiliate')"
 				class="min-h-11 min-w-11 justify-center lg:hidden"
@@ -85,7 +86,7 @@
 				</div>
 			</template>
 		</div>
-		<AffiliateCreationModal v-model:open="createAffiliateOpen" />
+		<AffiliateCreationModal v-if="canEdit" v-model:open="createAffiliateOpen" />
 	</ZPagePanel>
 </template>
 
@@ -113,6 +114,8 @@ const columnOptions = computed(() => columnOptionsFromLabelMap(t, AFFILIATE_COLU
 const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(affiliate_columns, columnOptions);
 useHead({ title: () => t('pages.affiliatesTitle') });
 
+const authStore = useAuthStore();
+const canEdit = computed(() => authStore.canUseStaffPermission('marketing.affiliates.edit'));
 const affiliateStore = useAffiliateStore();
 const overlay = useOverlay();
 const loadingModal = overlay.create(ZModalLoading, { props: { key: 'loading' } });
