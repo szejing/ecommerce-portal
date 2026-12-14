@@ -1,33 +1,62 @@
 <template>
-	<UCard class="rounded-xl shadow-lg ring-primary/20">
+	<UCard class="rounded-xl shadow-sm ring-default">
 		<template #header>
-			<div class="flex items-start gap-3">
-				<UIcon name="i-lucide-clipboard-check" class="size-8 shrink-0 text-primary" aria-hidden="true" />
+			<div class="flex items-start gap-2">
+				<UIcon name="i-lucide-clipboard-check" class="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
 				<div>
 					<h2 class="text-lg font-semibold text-highlighted">{{ t('eventManagement.reviewTitle') }}</h2>
-					<p class="mt-1 text-sm text-muted">{{ t('eventManagement.reviewHelp') }}</p>
+					<p class="mt-1 text-sm text-toned">{{ t('eventManagement.reviewHelp') }}</p>
 				</div>
 			</div>
 		</template>
-		<div class="space-y-4">
-			<div v-if="imageUrls.length" class="flex flex-wrap gap-2">
-				<img
-					v-for="(url, index) in imageUrls"
-					:key="url"
-					:src="url"
-					:alt="`${t('eventManagement.thumbnails')} ${index + 1}`"
-					class="size-16 rounded-lg border border-default object-cover"
-					@error="onImageError"
-				/>
-			</div>
-			<section v-for="group in groups" :key="group.title" class="rounded-xl bg-elevated/60 p-4">
-				<h3 class="mb-3 text-sm font-semibold text-highlighted">{{ group.title }}</h3>
-				<dl class="space-y-3 text-sm">
-					<div v-for="row in group.rows" :key="row.label" class="space-y-1">
-						<dt class="text-muted">{{ row.label }}</dt>
-						<dd class="font-medium text-default wrap-anywhere">{{ row.value || t('common.notSet') }}</dd>
+		<div class="@container space-y-5 wrap-anywhere">
+			<section v-for="group in groups" :key="group.title">
+				<h3 class="flex items-center gap-2 rounded-lg bg-elevated px-3 py-2 text-sm font-semibold text-highlighted">
+					<UIcon :name="group.icon" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+					{{ group.title }}
+				</h3>
+				<div v-if="group.showImages && imageUrls.length" class="mt-3 flex flex-wrap gap-2">
+					<img
+						v-for="(url, index) in imageUrls"
+						:key="url"
+						:src="url"
+						:alt="`${t('eventManagement.thumbnails')} ${index + 1}`"
+						class="size-14 rounded-lg border border-default object-cover"
+						@error="onImageError"
+					/>
+				</div>
+				<dl class="divide-y divide-default text-sm">
+					<div v-for="row in group.rows" :key="row.label" class="grid gap-0.5 py-2 last:pb-0" :class="{ '@xs:grid-cols-[2fr_3fr] @xs:gap-3': !group.schedule }">
+						<dt class="text-toned">{{ row.label }}</dt>
+						<dd class="font-medium text-highlighted tabular-nums" :class="{ '@xs:text-right': !group.schedule }">
+							<template v-if="row.value">{{ row.value }}</template>
+							<span v-else class="font-normal italic text-toned">{{ t('common.notSet') }}</span>
+						</dd>
 					</div>
 				</dl>
+			</section>
+			<section v-if="ticketTypes" class="space-y-3">
+				<h3 class="flex items-center gap-2 rounded-lg bg-elevated px-3 py-2 text-sm font-semibold text-highlighted">
+					<UIcon name="i-lucide-ticket" class="size-4 shrink-0 text-primary" aria-hidden="true" />
+					{{ t('eventManagement.ticketTypes') }}
+					<span class="ml-auto tabular-nums">{{ ticketTypes.length }}</span>
+				</h3>
+				<p v-if="!ticketTypes.length" class="text-sm text-toned">{{ t('eventManagement.noTicketTypes') }}</p>
+				<article v-for="(ticket, index) in tickets" :key="index" class="rounded-lg border border-default p-3 text-sm">
+					<div class="flex flex-wrap items-center justify-between gap-2 border-b border-default pb-2">
+						<h4 class="font-semibold text-highlighted">{{ ticket.name || t('common.notSet') }}</h4>
+						<UBadge :color="ticket.active ? 'success' : 'neutral'" variant="soft">
+							{{ ticket.active ? t('common.active') : t('eventManagement.inactive') }}
+						</UBadge>
+					</div>
+					<dl class="mt-2 space-y-2">
+						<div v-for="row in ticket.rows" :key="row.label" class="flex flex-wrap justify-between gap-x-2">
+							<dt class="text-toned">{{ row.label }}</dt>
+							<dd class="ml-auto text-right font-semibold text-highlighted tabular-nums">{{ row.value }}</dd>
+						</div>
+					</dl>
+					<p v-if="ticket.description" class="mt-3 whitespace-pre-line text-toned">{{ ticket.description }}</p>
+				</article>
 			</section>
 		</div>
 	</UCard>
@@ -44,7 +73,11 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 // These are event-local input values; do not convert them to the browser's time zone.
-const dateLabel = (value: string) => value.replace('T', ' ');
+function dateRange(start: string, end: string, sales = false) {
+	const from = start.slice(0, 10) || t(sales ? 'eventManagement.salesOpenDefault' : 'common.notSet');
+	const to = end.slice(0, 10) || t(sales ? 'eventManagement.salesCloseDefault' : 'common.notSet');
+	return `${from} – ${to}`;
+}
 const requirements = computed(() => [
 	props.state.require_license_photo && t('eventManagement.requireLicensePhoto'),
 	props.state.require_ic_no && t('eventManagement.requireIcNo'),
@@ -52,6 +85,8 @@ const requirements = computed(() => [
 ].filter(Boolean).join(', '));
 const groups = computed(() => [
 	{
+		icon: 'i-lucide-map-pin',
+		showImages: true,
 		title: t('eventManagement.eventDetails'),
 		rows: [
 			{ label: t('eventManagement.name'), value: props.state.name },
@@ -65,49 +100,42 @@ const groups = computed(() => [
 		],
 	},
 	{
+		icon: 'i-lucide-calendar-days',
+		schedule: true,
 		title: t('eventManagement.schedule'),
 		rows: [
-			{ label: t('eventManagement.starts'), value: dateLabel(props.state.starts_at) },
-			{ label: t('eventManagement.ends'), value: dateLabel(props.state.ends_at) },
-			{ label: t('eventManagement.timezone'), value: props.state.timezone },
-			{ label: t('eventManagement.salesOpen'), value: dateLabel(props.state.sales_start) || t('eventManagement.salesOpenDefault') },
-			{ label: t('eventManagement.salesClose'), value: dateLabel(props.state.sales_end) || t('eventManagement.salesCloseDefault') },
+			{ label: t('eventManagement.reviewEventDate'), value: dateRange(props.state.starts_at, props.state.ends_at) },
+			{ label: t('eventManagement.reviewSalesDate'), value: dateRange(props.state.sales_start, props.state.sales_end, true) },
 			...(props.state.early_bird_start || props.state.early_bird_end
-				? [
-						{ label: t('eventManagement.earlyStart'), value: dateLabel(props.state.early_bird_start) },
-						{ label: t('eventManagement.earlyEnd'), value: dateLabel(props.state.early_bird_end) },
-					]
+				? [{ label: t('eventManagement.reviewEarlyBirdDate'), value: dateRange(props.state.early_bird_start, props.state.early_bird_end) }]
 				: []),
 		],
 	},
 	{
+		icon: 'i-lucide-clipboard-list',
 		title: t('eventManagement.additionalSettings'),
 		rows: [
 			{ label: t('eventManagement.checkoutDetails'), value: props.policies.find((policy) => policy.value === props.state.participant_policy)?.label },
 			...(requirements.value ? [{ label: t('eventManagement.requiredAtCheckout'), value: requirements.value }] : []),
 		],
 	},
-	...(props.ticketTypes
-		? [
-				{
-					title: t('eventManagement.ticketTypes'),
-					rows: props.ticketTypes.length
-						? props.ticketTypes.map((row) => ({
-								label: row.name,
-								value: [
-									formatMoney(row.price, row.currency_code),
-									row.early_bird_price != null ? t('eventManagement.earlyBird', { price: formatMoney(row.early_bird_price, row.currency_code) }) : '',
-									ticketDescriptionPlain(row.description),
-									row.is_active ? '' : t('eventManagement.inactive'),
-								]
-									.filter(Boolean)
-									.join(' · '),
-							}))
-						: [{ label: t('eventManagement.ticketTypes'), value: t('eventManagement.noTicketTypes') }],
-				},
-			]
-		: []),
 ]);
+
+const tickets = computed(() =>
+	props.ticketTypes?.map((ticket) => ({
+		name: ticket.name,
+		active: ticket.is_active,
+		description: ticketDescriptionPlain(ticket.description),
+		rows: [
+			{ label: t('eventManagement.price'), value: formatMoney(ticket.price, ticket.currency_code) },
+			...(ticket.early_bird_price != null
+				? [{ label: t('eventManagement.earlyPrice'), value: formatMoney(ticket.early_bird_price, ticket.currency_code) }]
+				: []),
+			{ label: t('eventManagement.capacity'), value: ticket.capacity ?? t('combo.unlimited') },
+			{ label: t('eventManagement.entryLimit'), value: ticket.entry_limit || t('combo.unlimited') },
+		],
+	})),
+);
 
 function formatMoney(value: number, currency: string) {
 	try {

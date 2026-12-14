@@ -82,6 +82,16 @@ describe('event details form', () => {
 		expect(eventScheduleValue(form, 'early_bird_start')).toBeNull();
 	});
 
+	it('includes the full last day for event, sales and early bird ranges', () => {
+		const form = initialEventDetailsForm(saved);
+		form.starts_at = '2026-11-28T00:00';
+		expect(eventScheduleValue(form, 'starts_at')).toBe('2026-11-27T16:00:00.000Z');
+		for (const field of ['ends_at', 'sales_end', 'early_bird_end'] as const) {
+			form[field] = '2026-11-28T23:59';
+			expect(eventScheduleValue(form, field)).toBe('2026-11-28T15:59:59.999Z');
+		}
+	});
+
 	it('reads and writes schedule inputs without shifting the clock', () => {
 		expect(readEventScheduleInput('')).toBeNull();
 		expect(readEventScheduleInput('2026-11-28T10:30')).toEqual({
@@ -159,6 +169,13 @@ describe('event details form', () => {
 			},
 		});
 		expect(eventCreatePayload(form, [], [])).not.toHaveProperty('addon_configuration');
+	});
+
+	it('preserves unlimited and sold-out capacity and validates whole-number limits', () => {
+		const ticket = { ...blankEventTicketType(), name: 'VIP', capacity: 0, entry_limit: 2 };
+		expect(eventTicketTypeBody(ticket)).toMatchObject({ capacity: 0, entry_limit: 2 });
+		expect(eventTicketTypeBody({ ...ticket, capacity: null, entry_limit: 0 })).toMatchObject({ capacity: null, entry_limit: 0 });
+		expect(eventTicketTypeErrors({ ...ticket, capacity: -1, entry_limit: 1.5 })).toEqual({ capacity: 'limit', entry_limit: 'limit' });
 	});
 
 	it('accepts a priced ticket type and rejects a blank name or an early-bird price above the regular price', () => {

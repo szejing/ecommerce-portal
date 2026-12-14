@@ -31,6 +31,8 @@ export type EventTicketTypeInput = {
 	currency_code: string;
 	price: number;
 	early_bird_price: number | null;
+	capacity?: number | null;
+	entry_limit?: number;
 	is_active: boolean;
 };
 

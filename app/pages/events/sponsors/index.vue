@@ -54,16 +54,11 @@
 						</template>
 						<template #empty>
 							<ZLoading v-if="loading" />
-							<UEmpty
-								v-else
-								icon="i-lucide-handshake"
-								:title="t(query ? 'sponsor.noMatch' : 'sponsor.empty')"
-								:description="t(query ? 'pages.tryAdjustingFilters' : 'sponsor.libraryHelp')"
-							>
-								<template v-if="!query" #actions>
-									<UButton icon="i-lucide-plus" variant="outline" :label="t('sponsor.new')" to="/events/sponsors/create" />
-								</template>
-							</UEmpty>
+							<div v-else class="flex flex-col items-center justify-center gap-3 py-12">
+								<UIcon name="i-lucide-handshake" class="size-12 text-muted" />
+								<p class="text-sm text-muted">{{ t(query ? 'sponsor.noMatch' : 'sponsor.empty') }}</p>
+								<p class="text-xs text-dimmed">{{ t(query ? 'pages.tryAdjustingFilters' : 'sponsor.libraryHelp') }}</p>
+							</div>
 						</template>
 					</UTable>
 				</UCard>

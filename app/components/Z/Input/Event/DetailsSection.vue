@@ -3,9 +3,9 @@
 		<template #header><h2 class="font-semibold text-highlighted">{{ t('eventManagement.eventDetails') }}</h2></template>
 		<div class="grid gap-4 sm:grid-cols-2">
 			<UFormField :label="t('eventManagement.name')" name="name" required>
-				<UInput v-model="state.name" class="w-full" required :disabled="cancelled" maxlength="200" />
+				<UInput v-model="state.name" class="w-full" :disabled="cancelled" maxlength="200" />
 			</UFormField>
-			<UFormField :label="t('eventManagement.venue')" name="venue">
+			<UFormField :label="t('eventManagement.venue')" name="venue" required>
 				<UInput v-model="state.venue" class="w-full" :disabled="cancelled" />
 			</UFormField>
 			<UFormField :label="t('components.zInput.latitude')" name="latitude">

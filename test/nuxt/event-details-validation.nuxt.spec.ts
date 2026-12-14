@@ -1,0 +1,120 @@
+import { expect, it } from 'vitest';
+import { reactive } from 'vue';
+import { flushPromises } from '@vue/test-utils';
+import { mountSuspended } from '@nuxt/test-utils/runtime';
+import { EventAddonQuantityMode, EventAddonRequirement } from 'yeppi-common';
+import DetailsLayout from '~/components/Form/Event/DetailsLayout.vue';
+import ScheduleSection from '~/components/Z/Input/Event/ScheduleSection.vue';
+import DatePicker from '~/components/Z/DatePicker.vue';
+import { eventDetailsPayload, eventInputDate, initialEventDetailsForm } from '~/utils/event-form';
+
+it('shows inline event errors and submits after correction', async () => {
+	const state = reactive(initialEventDetailsForm());
+	expect(state.sales_start).toBe(`${eventInputDate(new Date().toISOString(), state.timezone).slice(0, 10)}T00:00`);
+	state.name = '   ';
+	const wrapper = await mountSuspended(DetailsLayout, {
+		props: {
+			state,
+			policies: [],
+			thumbnailUrls: [],
+			thumbnailDropzoneKey: 0,
+			saveTicketType: async () => '',
+			addonRequirement: EventAddonRequirement.OPTIONAL,
+			addonQuantityMode: EventAddonQuantityMode.ANY_QTY,
+		},
+		global: {
+			stubs: {
+				ZInputProductLongDescriptionEditor: true,
+				ZDropzone: true,
+				ZInputEventTicketTypesSection: true,
+				FormEventReviewSummary: true,
+			},
+		},
+	});
+
+	await wrapper.get('input[name="venue"]').setValue('a'.repeat(1001));
+	await wrapper.get('input[name="latitude"]').setValue('-91');
+	await wrapper.get('input[name="longitude"]').setValue('181');
+	await wrapper.get('input[type="url"]').setValue('ftp://example.com');
+	await wrapper.get('form').trigger('submit');
+	await flushPromises();
+	expect(wrapper.emitted('submit')).toBeUndefined();
+	expect(wrapper.get('#event-section-details').text()).toContain('Enter an event name.');
+	expect(wrapper.get('#event-section-schedule').text()).toContain('Select the event start and end dates.');
+
+	const eventButton = wrapper.get('#event-section-schedule button[aria-required="true"]');
+	expect(eventButton.attributes('aria-invalid')).toBe('true');
+	expect(wrapper.text()).toContain('Use 1,000 characters or fewer for the venue.');
+	expect(wrapper.text()).toContain('Enter a latitude between -90 and 90.');
+	expect(wrapper.text()).toContain('Enter a longitude between -180 and 180.');
+	expect(wrapper.get('#event-section-additional-settings').text()).toContain('Enter a valid HTTP or HTTPS URL');
+
+	await wrapper.get('#event-section-details input').setValue('Festival');
+	await wrapper.get('input[name="venue"]').setValue('   ');
+	await wrapper.get('input[name="latitude"]').setValue('-90');
+	await wrapper.get('input[name="longitude"]').setValue('180');
+	await wrapper.get('input[type="url"]').setValue('https://example.com/live');
+	state.starts_at = '2099-12-21T10:00';
+	state.ends_at = state.starts_at;
+	await flushPromises();
+	expect(wrapper.text()).toContain('Choose an event end time after the start time.');
+	expect(state.sales_end).toBe(state.ends_at);
+	state.ends_at = '2099-12-21T11:00';
+	await flushPromises();
+	expect(eventButton.attributes('aria-invalid')).toBeUndefined();
+	expect(state.sales_end).toBe(state.ends_at);
+	state.sales_end = '2099-12-21T12:00';
+	await flushPromises();
+	expect(wrapper.text()).toContain('Sales must close after they open');
+	state.ends_at = '2099-12-21T13:00';
+	await flushPromises();
+	expect(state.sales_end).toBe('2099-12-21T12:00');
+	expect(wrapper.text()).not.toContain('Sales must close after they open');
+	await wrapper.get('form').trigger('submit');
+	await flushPromises();
+	expect(wrapper.emitted('submit')).toBeUndefined();
+	expect(wrapper.get('#event-section-details').text()).toContain('Enter a venue.');
+	expect(wrapper.text()).not.toContain('Enter a latitude');
+	expect(wrapper.text()).not.toContain('Enter a longitude');
+
+	await wrapper.get('input[name="venue"]').setValue('Main hall');
+	await wrapper.get('input[name="latitude"]').setValue('');
+	await wrapper.get('input[name="longitude"]').setValue('');
+	await wrapper.get('input[type="url"]').setValue('');
+	await wrapper.get('form').trigger('submit');
+	await flushPromises();
+	expect(wrapper.emitted('submit')).toHaveLength(1);
+	expect(wrapper.text()).not.toContain('Enter an event name.');
+	expect(wrapper.text()).not.toContain('Select the event start and end dates.');
+});
+
+it('keeps the early bird cutoff inclusive and ties the start to ticket sales', async () => {
+	const state = reactive(initialEventDetailsForm());
+	state.sales_start = '2026-12-14T00:00';
+	state.sales_end = '2027-01-01T23:59';
+	const wrapper = await mountSuspended(ScheduleSection, { props: { state } });
+	const toggle = wrapper.get('[role="switch"]');
+	expect(wrapper.text()).not.toContain('Early bird ends');
+	await toggle.trigger('click');
+	expect(state.early_bird_start).toBe(state.sales_start);
+	await wrapper.findAll('button').find(button => button.text().includes('Select a date'))!.trigger('click');
+	await flushPromises();
+	const picker = wrapper.getComponent(DatePicker);
+	expect(picker.props('minDate')).toEqual(new Date(2026, 11, 14));
+	expect(picker.props('maxDate')).toEqual(new Date(2026, 11, 31));
+	picker.vm.$emit('update:model-value', new Date(2026, 11, 21));
+	await flushPromises();
+	expect(state.early_bird_end).toBe('2026-12-21T23:59');
+	const dates = wrapper.findAll('dd').map(row => row.text());
+	expect(dates[0]).toMatch(/14.*21/);
+	expect(dates[1]).toMatch(/22.*2027/);
+	const payload = eventDetailsPayload(state, []);
+	expect(payload.early_bird_start).toBe(payload.sales_start);
+	expect(payload.early_bird_end).toBe('2026-12-21T15:59:59.999Z');
+	state.sales_start = '2026-12-22T00:00';
+	await flushPromises();
+	expect(state.early_bird_start).toBe(state.sales_start);
+	expect(wrapper.find('dl').exists()).toBe(false);
+	await toggle.trigger('click');
+	expect(eventDetailsPayload(state, [])).toMatchObject({ early_bird_start: null, early_bird_end: null });
+});

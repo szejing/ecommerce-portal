@@ -1,5 +1,5 @@
 <template>
-	<UCalendar v-model="internalDate" :min-value="minDateValue" :max-value="maxDateValue" />
+	<UCalendar v-model="internalDate" :placeholder="placeholderValue" :min-value="minDateValue" :max-value="maxDateValue" />
 </template>
 
 <script setup lang="ts">
@@ -15,11 +15,11 @@ const props = defineProps({
 		default: null,
 	},
 	minDate: {
-		type: Date,
+		type: Date as PropType<Date | null>,
 		default: null,
 	},
 	maxDate: {
-		type: Date,
+		type: Date as PropType<Date | null>,
 		default: null,
 	},
 });
@@ -40,6 +40,7 @@ const calendarDateToDate = (calendarDate: DateValue | undefined): Date | null =>
 
 const minDateValue = computed(() => dateToCalendarDate(props.minDate));
 const maxDateValue = computed(() => dateToCalendarDate(props.maxDate));
+const placeholderValue = computed(() => dateToCalendarDate(props.modelValue) ?? minDateValue.value ?? maxDateValue.value);
 
 const internalDate = computed({
 	get: () => dateToCalendarDate(props.modelValue),

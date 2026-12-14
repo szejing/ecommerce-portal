@@ -1,8 +1,19 @@
 <template>
-	<div class="container w-full mx-auto flex flex-col gap-4">
-		<UBadge v-if="data" class="self-start" variant="subtle" :color="cancelled ? 'error' : data.status === EventStatus.PUBLISHED ? 'success' : 'neutral'">{{ t(`eventManagement.status.${data.status}`) }}</UBadge>
+	<div class="w-full min-w-0 flex flex-col gap-2">
 		<UAlert v-if="failure && !ticketEditorOpen && !cancelling && !emailOpen && !refundOpen" color="error" :title="failure" role="alert" />
-		<UTabs v-if="data" v-model="activeTab" :items="tabs" :content="false" variant="link" :ui="{ list: 'overflow-x-auto', trigger: 'min-h-11 shrink-0' }" />
+		<UTabs
+			v-if="data"
+			v-model="activeTab"
+			:items="tabs"
+			:content="false"
+			variant="link"
+			:ui="{
+				list: 'w-full min-w-0',
+				trigger: 'min-h-11 lg:min-h-9 max-sm:flex-1 max-sm:justify-center max-sm:px-1 max-sm:text-xs',
+				leadingIcon: 'max-sm:hidden',
+				label: 'whitespace-normal wrap-anywhere',
+			}"
+		/>
 		<FormEventDetailsLayout
 			v-show="activeTab === 'details'"
 			ref="formRef"

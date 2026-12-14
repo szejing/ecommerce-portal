@@ -1,70 +1,86 @@
 <template>
-	<UCard>
+	<UCard class="@container">
 		<template #header>
-			<div class="flex flex-wrap items-start justify-between gap-3">
-				<div class="flex min-w-0 items-start gap-3">
+			<div class="flex flex-col gap-3 @xl:flex-row @xl:items-start">
+				<div class="flex min-w-0 flex-1 items-start gap-3">
 					<span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
 						<UIcon name="i-lucide-ticket" class="size-5" aria-hidden="true" />
 					</span>
 					<div class="min-w-0">
-						<h2 class="font-semibold text-highlighted">{{ t('eventManagement.ticketTypes') }}</h2>
-						<p class="mt-1 text-sm text-muted">
+						<div class="flex items-center gap-2">
+							<h2 class="font-semibold text-highlighted">{{ t('eventManagement.ticketTypes') }}</h2>
+							<UBadge v-if="rows.length" color="neutral" variant="subtle" size="sm" class="rounded-full">{{ rows.length }}</UBadge>
+						</div>
+						<p v-if="!cancelled" class="mt-1 text-sm text-muted">
 							{{ t(persisted ? 'eventManagement.ticketTypesHelp' : 'eventManagement.ticketTypesCreateHelp') }}
 						</p>
 					</div>
 				</div>
-				<UButton v-if="!cancelled" type="button" color="success" icon="i-lucide-plus" class="min-h-11" @click="startCreate">
-					{{ t('eventManagement.newTicketType') }}
+				<UButton v-if="!cancelled" type="button" color="success" icon="i-lucide-plus" class="min-h-11 shrink-0 justify-center" @click="startCreate">
+					{{ t('eventManagement.addTicket') }}
 				</UButton>
 			</div>
 		</template>
 
-		<p v-if="!rows.length" class="rounded-lg border border-dashed border-default px-4 py-6 text-center text-sm text-muted">
-			{{ t('eventManagement.noTicketTypes') }}
-		</p>
+		<UEmpty v-if="!rows.length" icon="i-lucide-ticket-plus" variant="subtle" :description="t('eventManagement.noTicketTypes')" />
 
-		<ul v-else-if="rows.length" class="divide-y divide-default rounded-lg border border-default">
-			<li v-for="row in rows" :key="row.id ?? row.key" class="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-				<div class="min-w-0 flex-1">
-					<div class="flex flex-wrap items-center gap-2">
-						<p class="min-w-0 break-words font-semibold text-highlighted">
-							{{ row.name }}
-						</p>
-						<UBadge v-if="!row.is_active" variant="soft" color="neutral">{{ t('eventManagement.inactive') }}</UBadge>
-					</div>
-					<p class="mt-1 flex flex-wrap items-baseline text-sm tabular-nums">
-						<span class="font-semibold text-highlighted">{{ t('eventManagement.regular') }} : {{ formatMoney(row.price, row.currency_code) }}</span>
-						<template v-if="row.early_bird_price !== null">
-							<span class="px-3 font-normal text-muted" aria-hidden="true">|</span>
-							<span class="font-semibold text-primary">
-								{{ t('eventManagement.earlyBirdLabel') }} : {{ formatMoney(row.early_bird_price, row.currency_code) }}
-							</span>
-						</template>
-					</p>
-					<div v-if="ticketDescriptionPlain(row.description)" class="ql-snow mt-2">
-						<div class="ticket-description ql-editor text-sm text-default" v-html="row.description" />
-					</div>
+		<ul v-else class="divide-y divide-default">
+			<li
+				v-for="row in rows"
+				:key="row.id ?? row.key"
+				class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 py-4 first:pt-0 last:pb-0 @2xl:grid-cols-[minmax(0,1fr)_auto_auto] @2xl:gap-x-6"
+			>
+				<div class="flex min-w-0 flex-wrap items-center gap-2">
+					<h3 class="min-w-0 font-semibold text-highlighted wrap-anywhere">{{ row.name }}</h3>
+					<UBadge v-if="!row.is_active" variant="soft" color="neutral">{{ t('eventManagement.inactive') }}</UBadge>
 				</div>
-				<div v-if="!cancelled" class="flex shrink-0 items-center gap-1">
-					<UButton
-						type="button"
-						variant="ghost"
-						color="primary"
-						icon="i-lucide-pencil"
-						class="min-h-11"
-						:aria-label="t('eventManagement.editNamed', { name: row.name })"
-						@click="startEdit(row)"
-					/>
-					<UButton
-						v-if="!persisted && row.key"
-						type="button"
-						variant="ghost"
-						color="error"
-						icon="i-lucide-trash-2"
-						class="min-h-11 opacity-40 transition-opacity hover:opacity-100 focus-visible:opacity-100"
-						:aria-label="t('eventManagement.removeTicketType', { name: row.name })"
-						@click="removeRow(row.key)"
-					/>
+				<dl class="col-span-full flex flex-wrap gap-2 tabular-nums @2xl:col-span-1 @2xl:justify-end @2xl:text-right">
+					<div class="min-w-32 flex-1 rounded-lg bg-slate-100 px-3 py-2 @2xl:flex-none dark:bg-slate-800">
+						<dt class="text-sm text-toned">{{ t('eventManagement.regular') }}</dt>
+						<dd class="mt-0.5 font-semibold text-highlighted">{{ formatMoney(row.price, row.currency_code) }}</dd>
+					</div>
+					<div
+						v-if="hasEarlyBird"
+						class="min-w-32 flex-1 rounded-lg px-3 py-2 @2xl:flex-none"
+						:class="row.early_bird_price === null ? 'text-muted' : 'bg-amber-50 text-amber-900 dark:bg-amber-400/10 dark:text-amber-200'"
+					>
+						<dt class="flex items-center gap-1 text-sm @2xl:justify-end">
+							<UIcon name="i-lucide-alarm-clock" class="size-4" aria-hidden="true" />
+							{{ t('eventManagement.earlyBirdLabel') }}
+						</dt>
+						<dd class="mt-0.5 font-semibold">
+							{{ row.early_bird_price === null ? '—' : formatMoney(row.early_bird_price, row.currency_code) }}
+						</dd>
+					</div>
+				</dl>
+				<div v-if="!cancelled" class="col-start-2 row-start-1 flex items-center gap-2 @2xl:col-start-3">
+					<UTooltip :text="t('eventManagement.editNamed', { name: row.name })">
+						<UButton
+							type="button"
+							variant="ghost"
+							size="xs"
+							color="neutral"
+							icon="i-lucide-pencil"
+							:label="t('eventManagement.edit')"
+							class="min-h-8"
+							:aria-label="t('eventManagement.editNamed', { name: row.name })"
+							@click="startEdit(row)"
+						/>
+					</UTooltip>
+					<UTooltip v-if="!persisted && row.key" :text="t('eventManagement.removeTicketType', { name: row.name })">
+						<UButton
+							type="button"
+							variant="ghost"
+							color="error"
+							icon="i-lucide-trash-2"
+							class="size-11 justify-center opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+							:aria-label="t('eventManagement.removeTicketType', { name: row.name })"
+							@click="removeRow(row.key)"
+						/>
+					</UTooltip>
+				</div>
+				<div v-if="showDescription(row)" class="ql-snow col-span-full min-w-0 text-muted">
+					<div class="ticket-description ql-editor text-sm" v-html="row.description" />
 				</div>
 			</li>
 		</ul>
@@ -96,6 +112,13 @@ const emit = defineEmits<{
 const editorOpen = defineModel<boolean>('editorOpen', { default: false });
 const overlay = useOverlay();
 const { t } = useI18n();
+
+const hasEarlyBird = computed(() => props.rows.some((row) => row.early_bird_price !== null));
+
+function showDescription(row: TicketTypeRow) {
+	const description = ticketDescriptionPlain(row.description);
+	return description && (description !== row.name.trim() || /<a\b/i.test(row.description ?? ''));
+}
 
 function formatMoney(value: number, currency: string) {
 	try {

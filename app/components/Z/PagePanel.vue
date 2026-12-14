@@ -17,6 +17,12 @@
 					<h1 class="max-w-full truncate text-xl font-semibold leading-tight text-highlighted max-lg:text-sm">{{ title }}</h1>
 					<p class="truncate text-sm font-normal leading-snug text-muted max-lg:sr-only">{{ description }}</p>
 				</template>
+				<template v-else-if="$slots['title-trailing']" #title>
+					<span class="block truncate lg:text-xl" :title="title">{{ title }}</span>
+				</template>
+				<template v-if="$slots['title-trailing']" #trailing>
+					<slot name="title-trailing" />
+				</template>
 				<template v-if="backTo || $slots.leading" #leading>
 					<ZBackButton v-if="backTo" :fallback-to="backTo" class="min-h-11 min-w-11 shrink-0 justify-center lg:hidden" />
 					<slot name="leading" />

@@ -11,33 +11,26 @@
 			<!-- Left Sidebar Navigation (Sticky) -->
 			<div class="hidden lg:block lg:col-span-2">
 				<div class="sticky top-4">
-					<nav class="space-y-2">
-						<div
-							v-for="section in sections"
-							:key="section.id"
-							class="cursor-pointer rounded-lg px-4 py-3 transition-all duration-200"
-							:class="[activeSection === section.id ? 'bg-primary text-inverted shadow-md' : 'hover:bg-elevated text-default hover:text-highlighted']"
-							@click="scrollToSection(section.id)"
-						>
-							<div class="flex items-center gap-3">
-								<div
-									class="flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold"
-									:class="[activeSection === section.id ? 'bg-default text-primary' : 'bg-accented text-toned']"
-								>
-									{{ section.number }}
+					<UStepper
+						:model-value="activeSection"
+						:items="sectionSteps"
+						orientation="vertical"
+						:linear="false"
+						size="sm"
+						class="w-full"
+						:ui="{ root: 'w-full', header: 'w-full', item: 'w-full', wrapper: 'min-w-0 mt-0' }"
+						@update:model-value="onSectionSelect"
+					>
+						<template #wrapper="{ item }">
+							<div class="min-w-0 cursor-pointer" @click="onSectionSelect(item.value)">
+								<div class="flex items-center gap-1">
+									<span class="truncate text-sm font-medium">{{ item.title }}</span>
+									<span v-if="item.required" class="text-xs text-error">*</span>
 								</div>
-								<div class="flex-1 min-w-0">
-									<div class="flex items-center gap-2">
-										<span class="text-sm font-medium truncate">{{ section.name }}</span>
-										<span v-if="section.required" class="text-red-500 text-xs">*</span>
-									</div>
-									<p class="text-xs opacity-80 truncate" :class="[activeSection === section.id ? 'text-inverted/80' : 'text-default']">
-										{{ section.description }}
-									</p>
-								</div>
+								<p class="truncate text-xs text-muted">{{ item.description }}</p>
 							</div>
-						</div>
-					</nav>
+						</template>
+					</UStepper>
 				</div>
 			</div>
 
@@ -103,6 +96,7 @@
 </template>
 
 <script lang="ts" setup>
+import type { StepperItem } from '@nuxt/ui';
 import type { CategoryInput, Category } from '~/utils/types/category';
 import type { PriceInput } from '~/utils/types/price';
 import type { ProductVariantInput } from '~/utils/types/product';
@@ -188,27 +182,32 @@ watch(adding, (newVal) => {
 const sections = computed(() => [
 	{
 		id: 'section-basic-info',
-		number: 1,
 		name: t('pages.basicInfo'),
 		description: t('pages.basicInfoDesc'),
 		required: true,
 	},
 	{
 		id: 'section-classification',
-		number: 2,
 		name: t('pages.classification'),
 		description: t('pages.classificationDesc'),
 		required: false,
 	},
 	{
 		id: 'section-pricing',
-		number: 3,
 		name: t('pages.pricing'),
 		description: t('pages.pricingDesc'),
 		required: true,
 	},
-	{ id: 'section-additional-info', number: 4, name: t('pages.additionalInfo'), description: t('pages.additionalInfoDesc'), required: false },
+	{ id: 'section-additional-info', name: t('pages.additionalInfo'), description: t('pages.additionalInfoDesc'), required: false },
 ]);
+const sectionSteps = computed<(StepperItem & { value: string; required: boolean })[]>(() =>
+	sections.value.map((section) => ({
+		value: section.id,
+		title: section.name,
+		description: section.description,
+		required: section.required,
+	})),
+);
 
 // Scroll to section
 const scrollToSection = (sectionId: string) => {
@@ -218,6 +217,11 @@ const scrollToSection = (sectionId: string) => {
 		activeSection.value = sectionId;
 	}
 };
+
+function onSectionSelect(value: string | number | undefined) {
+	if (typeof value !== 'string') return;
+	scrollToSection(value);
+}
 
 // Scroll spy - track which section is visible
 const handleScroll = () => {

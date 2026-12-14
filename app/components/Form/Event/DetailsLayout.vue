@@ -18,41 +18,31 @@
 				</UButton>
 			</div>
 			<div class="sticky top-4 hidden lg:block">
-				<nav :aria-label="t('eventManagement.formSections')" class="space-y-2">
-					<button
-						v-for="section in sections"
-						:key="section.id"
-						type="button"
-						:aria-current="activeSection === section.id ? 'location' : undefined"
-						:aria-controls="section.id"
-						class="w-full cursor-pointer rounded-lg px-4 py-3 text-left transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-						:class="[activeSection === section.id ? 'bg-primary text-inverted shadow-md' : 'hover:bg-elevated text-default hover:text-highlighted']"
-						@click="scrollToSection(section.id)"
-					>
-						<div class="flex items-center gap-3">
-							<div
-								class="flex items-center justify-center w-6 h-6 rounded-full text-xs font-semibold"
-								:class="[activeSection === section.id ? 'bg-default text-primary' : 'bg-accented text-toned']"
-							>
-								{{ section.number }}
+				<UStepper
+					:model-value="activeSection"
+					:items="sectionSteps"
+					orientation="vertical"
+					:linear="false"
+					size="sm"
+					class="w-full"
+					:ui="{ root: 'w-full', header: 'w-full', item: 'w-full', wrapper: 'min-w-0 mt-0' }"
+					@update:model-value="onSectionSelect"
+				>
+					<template #wrapper="{ item }">
+						<div class="min-w-0 cursor-pointer" @click="onSectionSelect(item.value)">
+							<div class="flex items-center gap-1">
+								<span class="truncate text-sm font-medium">{{ item.title }}</span>
+								<span v-if="item.required" class="text-xs text-error">*</span>
 							</div>
-							<div class="flex-1 min-w-0">
-								<div class="flex items-center gap-2">
-									<span class="text-sm font-medium truncate">{{ section.name }}</span>
-									<span v-if="section.required" class="text-red-500 text-xs">*</span>
-								</div>
-								<p class="text-xs opacity-80 truncate" :class="[activeSection === section.id ? 'text-inverted/80' : 'text-default']">
-									{{ section.description }}
-								</p>
-							</div>
+							<p class="truncate text-xs text-muted">{{ item.description }}</p>
 						</div>
-					</button>
-				</nav>
+					</template>
+				</UStepper>
 			</div>
 		</aside>
 
 		<div class="min-w-0 space-y-6 lg:col-span-7">
-			<UForm id="event-details-form" ref="formRef" :state="state" class="space-y-6" @submit="emit('submit')">
+			<UForm id="event-details-form" ref="formRef" :state="state" :validate="validateDetails" class="space-y-6" @error="onError" @submit="emit('submit')">
 				<UAlert v-if="failure" color="error" :title="failure" role="alert" />
 				<section
 					id="event-section-details"
@@ -100,7 +90,7 @@
 					class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
 					:aria-label="t('eventManagement.addons.title')"
 				>
-					<FormEventAddonsSection
+					<ZInputEventAddonsSection
 						v-model:requirement="addonRequirement"
 						v-model:quantity-mode="addonQuantityMode"
 						:addons="addonRows"
@@ -149,6 +139,8 @@
 </template>
 
 <script lang="ts" setup>
+import type { FormErrorEvent } from '#ui/types';
+import type { StepperItem } from '@nuxt/ui';
 import type { EventAddonQuantityMode, EventAddonRequirement } from 'yeppi-common';
 import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.vue';
 import type { EventAddonRow, EventPolicyOption, EventTicketTypeInput } from '~/utils/event-form';
@@ -203,7 +195,55 @@ const slots = useSlots();
 const state = toRef(props, 'state');
 const rootRef = ref<HTMLElement | null>(null);
 const addonSectionRef = ref<HTMLElement | null>(null);
-const formRef = ref<{ submit: () => Promise<void> } | null>(null);
+const formRef = ref<{ submit: () => Promise<void>; validate: (opts: { name: string[]; silent: true }) => Promise<unknown> } | null>(null);
+
+function validateDetails(form: EventDetailsForm) {
+	const errors = [];
+	if (!form.name.trim()) errors.push({ name: 'name', message: t('eventManagement.eventNameRequired') });
+	if (!form.venue.trim()) errors.push({ name: 'venue', message: t('eventManagement.venueRequired') });
+	else if (form.venue.length > 1000) errors.push({ name: 'venue', message: t('eventManagement.venueTooLong') });
+	if (form.latitude != null && Math.abs(form.latitude) > 90) errors.push({ name: 'latitude', message: t('eventManagement.latitudeInvalid') });
+	if (form.longitude != null && Math.abs(form.longitude) > 180) errors.push({ name: 'longitude', message: t('eventManagement.longitudeInvalid') });
+	if (!form.starts_at || !form.ends_at) errors.push({ name: 'starts_at', message: t('eventManagement.eventRangeRequired') });
+	else if (form.ends_at <= form.starts_at) errors.push({ name: 'starts_at', message: t('eventManagement.eventRangeInvalid') });
+	if (form.sales_end && (form.sales_end <= form.sales_start || (form.ends_at && form.sales_end > form.ends_at))) {
+		errors.push({ name: 'sales_start', message: t('eventManagement.salesRangeInvalid') });
+	}
+	const salesEnd = form.sales_end || form.ends_at;
+	if (
+		(form.early_bird_start || form.early_bird_end) &&
+		(!form.sales_start || form.early_bird_end <= form.sales_start || form.early_bird_end.slice(0, 10) >= salesEnd.slice(0, 10))
+	) {
+		errors.push({ name: 'early_bird_start', message: t('eventManagement.earlyRangeInvalid') });
+	}
+	const url = form.livestream_url.trim();
+	if (url && (url.length > 2000 || !/^https?:\/\/[^/?#\s]\S*$/i.test(url) || !URL.canParse(url))) {
+		errors.push({ name: 'livestream_url', message: t('eventManagement.livestreamUrlInvalid') });
+	}
+	return errors;
+}
+
+function onError(event: FormErrorEvent) {
+	const field = event.errors[0]?.name;
+	if (field === 'livestream_url') scrollToSection('event-section-additional-settings');
+	else if (field === 'starts_at' || field === 'sales_start' || field === 'early_bird_start') scrollToSection('event-section-schedule');
+	else scrollToSection('event-section-details');
+}
+
+watch(() => state.value.ends_at, (end, previousEnd) => {
+	const form = state.value;
+	if (form.sales_start && form.sales_end === previousEnd) form.sales_end = end;
+});
+
+// Range pickers update two models without emitting a form input event.
+watch(
+	() => {
+		const form = state.value;
+		return [form.starts_at, form.ends_at, form.sales_start, form.sales_end, form.early_bird_start, form.early_bird_end];
+	},
+	() => formRef.value?.validate({ name: ['starts_at', 'sales_start', 'early_bird_start'], silent: true }),
+);
+
 const sections = computed(() => {
 	const items = [
 		{ id: 'event-section-details', name: t('eventManagement.eventDetails'), description: t('eventManagement.eventDetailsDesc'), required: true },
@@ -220,8 +260,16 @@ const sections = computed(() => {
 		},
 		...(slots.policy ? [{ id: 'event-section-policy', name: t('eventManagement.policy'), description: t('eventManagement.policyDesc'), required: false }] : []),
 	];
-	return items.map((section, index) => ({ ...section, number: index + 1 }));
+	return items;
 });
+const sectionSteps = computed<(StepperItem & { value: string; required: boolean })[]>(() =>
+	sections.value.map((section) => ({
+		value: section.id,
+		title: section.name,
+		description: section.description,
+		required: section.required,
+	})),
+);
 const activeSection = ref('event-section-details');
 const pendingImageUrls = ref<string[]>([]);
 const reviewImageUrls = computed(() => [...props.thumbnailUrls, ...pendingImageUrls.value]);
@@ -239,6 +287,11 @@ watch(
 		pendingImageUrls.value = [];
 	},
 );
+
+function onSectionSelect(value: string | number | undefined) {
+	if (typeof value !== 'string') return;
+	scrollToSection(value);
+}
 
 function scrollToSection(id: string) {
 	const element = document.getElementById(id);

@@ -89,7 +89,6 @@
 
 <script lang="ts" setup>
 import { ICONS } from '~/utils/icons';
-import { failedNotification } from '~/stores/AppUi/AppUi';
 
 const { t } = useI18n();
 
@@ -114,19 +113,19 @@ const effectiveSalePrice = computed(() => {
 	return p != null && Number(p) > 0 ? Number(p) : undefined;
 });
 
-const onSalePriceInput = (event: number | string | null | undefined) => {
-	const num = event != null && event !== '' ? Number(event) : undefined;
-	const cost = props.costPrice != null ? Number(props.costPrice) : null;
-	const orig = props.origSellPrice != null ? Number(props.origSellPrice) : null;
-	if (num != null && num > 0 && cost != null && num < cost) {
-		failedNotification(t('components.productUpdate.salePriceLowerThanCost'));
-		emit('update:salePrice', cost);
-		return;
-	}
-	if (num != null && num > 0 && orig != null && num > orig) {
-		emit('update:salePrice', orig);
-		return;
-	}
-	emit('update:salePrice', num === 0 ? undefined : num);
-};
+// const onSalePriceInput = (event: number | string | null | undefined) => {
+// 	const num = event != null && event !== '' ? Number(event) : undefined;
+// 	const cost = props.costPrice != null ? Number(props.costPrice) : null;
+// 	const orig = props.origSellPrice != null ? Number(props.origSellPrice) : null;
+// 	if (num != null && num > 0 && cost != null && num < cost) {
+// 		failedNotification(t('components.productUpdate.salePriceLowerThanCost'));
+// 		emit('update:salePrice', cost);
+// 		return;
+// 	}
+// 	if (num != null && num > 0 && orig != null && num > orig) {
+// 		emit('update:salePrice', orig);
+// 		return;
+// 	}
+// 	emit('update:salePrice', num === 0 ? undefined : num);
+// };
 </script>

@@ -4,12 +4,13 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
 import { useNuxtApp, useOverlay } from '#imports';
 import { defineComponent } from 'vue';
 import { EventAddonQuantityMode, EventAddonRequirement, EventStatus, GROUP_CODE, MERCHANT, Package, ProductStatus, ProductType } from 'yeppi-common';
-import AddonsSection from '~/components/Form/Event/AddonsSection.vue';
+import AddonsSection from '~/components/Z/Input/Event/AddonsSection.vue';
 import Creation from '~/components/Form/Event/Creation.vue';
 import DetailsLayout from '~/components/Form/Event/DetailsLayout.vue';
 import Update from '~/components/Form/Event/Update.vue';
 import AddOnListing from '~/components/Z/Modal/Event/AddOnListing.vue';
 import { useMerchantInfoStore } from '~/stores/MerchantInfo/MerchantInfo';
+import type { Product } from '~/utils/types/product';
 import { MerchantInfo } from '~/utils/types/merchant-info';
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -31,7 +32,7 @@ const Select = defineComponent({
 	template: '<select :disabled="disabled" :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value)"><option v-for="item in items" :key="item.value" :value="item.value">{{ item.label }}</option></select>',
 });
 
-describe('FormEventAddonsSection', () => {
+describe('ZInputEventAddonsSection', () => {
 	it('renders requirement and quantity controls, ordered add-ons, and emits move/remove/save actions', async () => {
 		const wrapper = await mountSuspended(AddonsSection, {
 			props: {
@@ -111,11 +112,13 @@ describe('FormEventAddonsSection', () => {
 		});
 
 		expect(wrapper.findAll('button').some(button => button.text() === 'Save merchandise')).toBe(false);
-		expect(wrapper.findAll('button').find(button => button.text() === 'Add item')?.attributes('type')).toBe('button');
+		expect(wrapper.text()).not.toContain('Merchandise requirement');
+		expect(wrapper.text()).not.toContain('Merchandise quantity');
+		expect(wrapper.findAll('button').find(button => button.text() === 'Add items')?.attributes('type')).toBe('button');
 		wrapper.unmount();
 	});
 
-	it('can reopen the catalog picker to add another item', async () => {
+	it('can cancel, reopen the picker and add all selected products in order', async () => {
 		const overlay = useOverlay();
 		const wrapper = await mountSuspended(AddonsSection, {
 			props: {
@@ -126,7 +129,7 @@ describe('FormEventAddonsSection', () => {
 				busy: false,
 			},
 		});
-		const addButton = wrapper.findAll('button').find(button => button.text() === 'Add item')!;
+		const addButton = wrapper.findAll('button').find(button => button.text() === 'Add items')!;
 		await addButton.trigger('click');
 		const first = overlay.overlays.find(entry => entry.isOpen)!;
 		overlay.close(first.id);
@@ -137,27 +140,35 @@ describe('FormEventAddonsSection', () => {
 		const second = overlay.overlays.find(entry => entry.isOpen);
 		expect(second?.id).toBeDefined();
 		expect(second?.id).not.toBe(first.id);
-		if (second) {
-			overlay.close(second.id);
-			overlay.unmount(second.id);
-		}
+		expect(wrapper.emitted('add')).toBeUndefined();
+		const products = [{ code: 'PACK' }, { code: 'TEE' }];
+		overlay.close(second!.id, products);
+		overlay.unmount(second!.id);
+		await flushPromises();
+		expect(wrapper.emitted('add')).toEqual(products.map(product => [product]));
 		wrapper.unmount();
 	});
 });
 
 describe('Event add-on picker', () => {
+	const catalogResponse = (products: Product[]) => ({
+		data: products,
+		value: products,
+		count: products.length,
+	});
+	const stubs = { UModal: { template: '<section><slot name="body" /><slot name="footer" /></section>' } };
+
 	afterEach(() => vi.restoreAllMocks());
 
-	it('loads eligible catalog products, excludes attached codes, and returns the selected combo', async () => {
+	it('excludes attached codes and adds multiple items by row or checkbox', async () => {
 		const item = { code: 'TEE', name: 'Event Tee', updated_at: new Date(), type: ProductType.ITEM, status: ProductStatus.PUBLISHED, is_active: true };
 		const comboName = `Merch Pack ${'LongUnbrokenProductName'.repeat(8)}`;
 		const combo = { ...item, code: 'PACK', name: comboName, composition: 'fixed_combo' as const };
-		const getMany = vi.spyOn(useNuxtApp().$api.product, 'getMany').mockResolvedValue({ 'value': [item, combo], '@odata.count': 2 });
+		const cap = { ...item, code: 'CAP', name: 'Event Cap' };
+		const getMany = vi.spyOn(useNuxtApp().$api.product, 'getMany').mockResolvedValue(catalogResponse([item, combo, cap]));
 		const wrapper = await mountSuspended(AddOnListing, {
 			props: { excludeProductCodes: ['tee'] },
-			global: {
-				stubs: { UModal: { template: '<section><slot name="body" /><slot name="footer" /></section>' } },
-			},
+			global: { stubs },
 		});
 		await flushPromises();
 
@@ -168,20 +179,55 @@ describe('Event add-on picker', () => {
 		expect(wrapper.text()).not.toContain('Event Tee');
 		const count = wrapper.get('[role="status"][aria-atomic="true"]');
 		expect(count.text()).toBe('0 selected');
-		const comboButton = wrapper.findAll('button[aria-pressed]').find(button => button.text().includes('Merch Pack'));
-		expect(comboButton).toBeDefined();
-		await comboButton!.trigger('click');
-		expect(comboButton!.attributes('aria-pressed')).toBe('true');
+		const add = wrapper.findAll('button').find(button => button.text() === 'Add items')!;
+		expect(add.attributes('disabled')).toBeDefined();
+		const [comboRow, capRow] = wrapper.findAll('tbody tr');
+		expect(comboRow!.text()).toContain(comboName);
+		expect(comboRow!.text()).toContain('Combo');
+		const selectPage = wrapper.get('thead [role="checkbox"]');
+		await comboRow!.trigger('click');
+		expect(comboRow!.get('[role="checkbox"]').attributes('aria-checked')).toBe('true');
+		expect(selectPage.attributes('aria-checked')).toBe('mixed');
 		expect(count.text()).toBe('1 selected');
-		const checkmark = comboButton!.get('[class*="lucide:check"]');
-		const name = comboButton!.findAll('span').find(span => span.text() === comboName);
-		expect(name?.element).toBeDefined();
-		expect(checkmark.element.compareDocumentPosition(name!.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		await comboButton!.trigger('click');
+		await comboRow!.get('[role="checkbox"]').trigger('click');
 		expect(count.text()).toBe('0 selected');
-		await comboButton!.trigger('click');
-		await wrapper.findAll('button').find(button => button.text() === 'Add item')!.trigger('click');
-		expect(wrapper.emitted('close')).toEqual([[combo]]);
+		await capRow!.get('[role="checkbox"]').trigger('click');
+		await comboRow!.trigger('click');
+		expect(selectPage.attributes('aria-checked')).toBe('true');
+		expect(count.text()).toBe('2 selected');
+		await add.trigger('click');
+		expect(wrapper.emitted('close')).toEqual([[[cap, combo]]]);
+		wrapper.unmount();
+	});
+
+	it('selects only the current page and keeps earlier picks across pages and searches', async () => {
+		const products = Array.from({ length: 26 }, (_, i) => ({
+			code: `SKU-${i}`, updated_at: new Date(), type: ProductType.ITEM, status: ProductStatus.PUBLISHED, is_active: true,
+		}));
+		vi.spyOn(useNuxtApp().$api.product, 'getMany')
+			.mockResolvedValueOnce(catalogResponse(products))
+			.mockResolvedValueOnce(catalogResponse([products[0]!]));
+		const wrapper = await mountSuspended(AddOnListing, {
+			global: { stubs },
+		});
+		await flushPromises();
+
+		const count = wrapper.get('[role="status"][aria-atomic="true"]');
+		await wrapper.get('thead [role="checkbox"]').trigger('click');
+		expect(count.text()).toBe('25 selected');
+		wrapper.getComponent({ name: 'ZPagination' }).vm.$emit('update:page', 2);
+		await flushPromises();
+		expect(wrapper.get('tbody').text()).toContain('SKU-25');
+		expect(wrapper.get('thead [role="checkbox"]').attributes('aria-checked')).toBe('false');
+		await wrapper.get('thead [role="checkbox"]').trigger('click');
+		expect(count.text()).toBe('26 selected');
+		await wrapper.get('thead [role="checkbox"]').trigger('click');
+		expect(count.text()).toBe('25 selected');
+		await wrapper.get('input[type="search"]').setValue('SKU-0');
+		await vi.waitFor(() => expect(wrapper.get('tbody').text()).toContain('SKU-0'));
+		expect(wrapper.get('tbody [role="checkbox"]').attributes('aria-checked')).toBe('true');
+		await wrapper.findAll('button').find(button => button.text() === 'Add items')!.trigger('click');
+		expect(wrapper.emitted('close')).toEqual([[products.slice(0, 25)]]);
 		wrapper.unmount();
 	});
 });
@@ -202,7 +248,7 @@ describe('Add-ons in the event details form', () => {
 		vi.stubGlobal('$fetch', fetch);
 		const wrapper = await mountSuspended(Creation, { global: { stubs: formStubs } });
 		Object.assign(wrapper.getComponent(DetailsLayout).props('state'), {
-			name: 'Community day', starts_at: '2026-12-21T10:00', ends_at: '2026-12-21T16:00',
+			name: 'Community day', venue: 'Main hall', sales_start: '2026-12-01T00:00', starts_at: '2026-12-21T10:00', ends_at: '2026-12-21T16:00',
 		});
 		const addons = wrapper.get('#event-section-addons').getComponent(AddonsSection);
 		addons.vm.$emit('add', { code: 'PACK', name: 'Merch Pack', composition: 'fixed_combo', status: ProductStatus.PUBLISHED, type: ProductType.ITEM });
@@ -237,7 +283,15 @@ describe('Add-ons in the event details form', () => {
 			global: { stubs: formStubs },
 		});
 		const addons = wrapper.get('#event-section-addons').getComponent(AddonsSection);
-		addons.vm.$emit('add', { code: 'TEE', name: 'Event Tee', status: ProductStatus.PUBLISHED, type: ProductType.ITEM });
+		const overlay = useOverlay();
+		await addons.findAll('button').find(button => button.text() === 'Add items')!.trigger('click');
+		const picker = overlay.overlays.find(entry => entry.isOpen)!;
+		overlay.close(picker.id, [
+			{ code: 'TEE', name: 'Event Tee', status: ProductStatus.PUBLISHED, type: ProductType.ITEM },
+			{ code: 'PACK', name: 'Merch Pack', composition: 'fixed_combo', status: ProductStatus.PUBLISHED, type: ProductType.ITEM },
+		]);
+		overlay.unmount(picker.id);
+		await flushPromises();
 		await addons.findAll('button').find(button => button.text() === 'Save merchandise')!.trigger('click');
 		await flushPromises();
 
@@ -246,7 +300,7 @@ describe('Add-ons in the event details form', () => {
 			body: {
 				addon_requirement: EventAddonRequirement.OPTIONAL,
 				addon_quantity_mode: EventAddonQuantityMode.ANY_QTY,
-				addons: [{ product_code: 'TEE' }],
+				addons: [{ product_code: 'TEE' }, { product_code: 'PACK' }],
 			},
 		});
 		expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Details', 'Sponsors', 'Participants']);

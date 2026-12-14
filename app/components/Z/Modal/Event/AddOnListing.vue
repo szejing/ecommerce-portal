@@ -21,37 +21,50 @@
 						<UButton type="button" variant="soft" class="min-h-11" @click="loadCatalog">{{ t('eventManagement.retry') }}</UButton>
 					</template>
 				</UAlert>
-				<div v-else class="max-h-[min(42dvh,22rem)] overflow-y-auto overscroll-contain rounded-lg border border-default" :aria-busy="loading">
-					<ZLoading v-if="loading" />
-					<p v-else-if="!choices.length" class="px-3 py-6 text-center text-sm text-muted">{{ t('eventManagement.addons.noEligibleProducts') }}</p>
-					<ul v-else class="divide-y divide-default">
-						<li v-for="product in choices" :key="product.code">
-							<button
-								type="button"
-								class="grid min-h-14 w-full cursor-pointer grid-cols-[1.25rem_2.25rem_minmax(0,1fr)] items-center gap-3 px-3 py-2 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-								:aria-pressed="selected?.code === product.code"
-								:class="selected?.code === product.code ? 'bg-success/10' : 'hover:bg-elevated'"
-								@click="toggleProduct(product)"
-							>
-								<span
-									class="flex size-5 items-center justify-center rounded-full border"
-									:class="selected?.code === product.code ? 'border-success text-success' : 'border-accented'"
-									aria-hidden="true"
-								>
-									<UIcon v-if="selected?.code === product.code" name="i-lucide-check" class="size-4" />
-								</span>
-								<ZImage :src="product.thumbnail?.url || ''" :width="36" :height="36" />
-								<span class="min-w-0 whitespace-normal wrap-anywhere">
-									<span class="block text-sm font-semibold text-highlighted">{{ product.name || product.code }}</span>
-									<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-										<span v-if="product.name" class="min-w-0 text-xs text-muted">{{ product.code }}</span>
-										<UBadge v-if="product.composition === 'fixed_combo'" size="xs" variant="soft" color="info">{{ t('eventManagement.addons.comboBadge') }}</UBadge>
-									</span>
-								</span>
-							</button>
-						</li>
-					</ul>
-				</div>
+				<UTable
+					v-else
+					v-model:row-selection="rowSelection"
+					:data="loading ? [] : choices"
+					:columns="columns"
+					:get-row-id="rowId"
+					:loading="loading"
+					:empty="t('eventManagement.addons.noEligibleProducts')"
+					sticky
+					class="max-h-[min(42dvh,22rem)] overflow-auto overscroll-contain rounded-lg border border-default"
+					:ui="{ th: 'px-3 py-2 first:w-11', td: 'px-3 py-2 whitespace-normal', tr: 'data-[selected=true]:bg-primary/10' }"
+					@select="(_event, row) => row.toggleSelected()"
+				>
+					<template #select-header="{ table }">
+						<UCheckbox
+							:model-value="table.getIsSomePageRowsSelected() ? 'indeterminate' : table.getIsAllPageRowsSelected()"
+							:aria-label="t('eventManagement.addons.selectPage')"
+							:disabled="loading || !choices.length"
+							@update:model-value="table.toggleAllPageRowsSelected(!!$event)"
+						/>
+					</template>
+					<template #select-cell="{ row }">
+						<UCheckbox
+							:model-value="row.getIsSelected()"
+							:aria-label="row.original.name || row.original.code"
+							@update:model-value="row.toggleSelected(!!$event)"
+						/>
+					</template>
+					<template #item-cell="{ row: { original: product } }">
+						<div class="flex min-h-10 items-center gap-3">
+							<ZImage :src="product.thumbnail?.url || ''" :width="36" :height="36" />
+							<div class="min-w-0 wrap-anywhere">
+								<p class="text-sm font-semibold text-highlighted">{{ product.name || product.code }}</p>
+								<div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+									<span v-if="product.name" class="min-w-0 text-xs text-muted">{{ product.code }}</span>
+									<UBadge v-if="product.composition === 'fixed_combo'" size="xs" variant="soft" color="info">{{ t('eventManagement.addons.comboBadge') }}</UBadge>
+								</div>
+							</div>
+						</div>
+					</template>
+					<template #loading>
+						<ZLoading />
+					</template>
+				</UTable>
 				<div v-if="total > 0" class="flex justify-end">
 					<ZPagination v-model:page="page" :items-per-page="PAGE_SIZE" :total="total" />
 				</div>
@@ -60,14 +73,14 @@
 		<template #footer>
 			<div class="flex w-full flex-wrap items-center justify-between gap-3">
 				<span role="status" aria-atomic="true" class="text-sm font-medium text-muted tabular-nums">
-					{{ t('eventManagement.addons.selectedCount', { count: selected ? 1 : 0 }) }}
+					{{ t('eventManagement.addons.selectedCount', { count: selected.length }) }}
 				</span>
 				<UButton
 					type="button"
 					class="min-h-11"
 					:label="t('eventManagement.addons.addItem')"
 					icon="i-lucide-plus"
-					:disabled="loading || !selected"
+					:disabled="loading || !selected.length"
 					@click="confirmAdd"
 				/>
 			</div>
@@ -76,7 +89,8 @@
 </template>
 
 <script setup lang="ts">
-import { pageEligibleEventAddons } from '~/utils/event-form';
+import type { TableColumn } from '@nuxt/ui';
+import { isEligibleEventAddonProduct, pageEligibleEventAddons } from '~/utils/event-form';
 import type { Product } from '~/utils/types/product';
 
 const PAGE_SIZE = 25;
@@ -88,7 +102,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-	close: [product: Product | undefined];
+	close: [products: Product[] | undefined];
 }>();
 
 const { t } = useI18n();
@@ -99,7 +113,7 @@ const category = ref('all');
 const page = ref(1);
 const catalog = ref<Product[]>([]);
 const seen = reactive(new Map<string, Product>());
-const selected = ref<Product>();
+const rowSelection = ref<Record<string, boolean>>({});
 const loading = ref(false);
 const error = ref('');
 let generation = 0;
@@ -107,6 +121,17 @@ let settled = false;
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 const excludedSet = computed(() => new Set(props.excludeProductCodes?.map(code => code.toUpperCase())));
+
+const columns = computed<TableColumn<Product>[]>(() => [
+	{ id: 'select' },
+	{ id: 'item', header: t('combo.item') },
+]);
+
+const rowId = (product: Product) => `product:${product.code?.toUpperCase()}`;
+const selected = computed(() => Object.keys(rowSelection.value).flatMap((id) => {
+	const product = seen.get(id);
+	return rowSelection.value[id] && product && isEligibleEventAddonProduct(product, excludedSet.value) ? [product] : [];
+}));
 
 const categoryItems = computed(() => [
 	{ label: t('combo.allCategories'), value: 'all' },
@@ -126,18 +151,14 @@ const paged = computed(() =>
 const choices = computed(() => paged.value.items);
 const total = computed(() => paged.value.total);
 
-function settle(product: Product | undefined) {
+function settle(products: Product[] | undefined) {
 	if (settled) return;
 	settled = true;
-	emit('close', product);
+	emit('close', products);
 }
 
 function onOpenChange(value: boolean) {
 	if (!value) settle(undefined);
-}
-
-function toggleProduct(product: Product) {
-	selected.value = selected.value?.code === product.code ? undefined : product;
 }
 
 async function loadCatalog() {
@@ -169,7 +190,7 @@ async function loadCatalog() {
 			const batch = response.data ?? response.value ?? [];
 			upstreamTotal = response['@odata.count'] ?? response.count ?? 0;
 			for (const product of batch) {
-				if (product.code) seen.set(product.code, product);
+				if (product.code) seen.set(rowId(product), product);
 				all.push(product);
 			}
 			skip += batch.length;
@@ -193,25 +214,17 @@ async function loadCatalog() {
 }
 
 function confirmAdd() {
-	if (loading.value || !selected.value?.code) return;
+	if (loading.value || !selected.value.length) return;
 	settle(selected.value);
 }
 
 watch([search, category], () => {
 	page.value = 1;
-	selected.value = undefined;
 	loading.value = true;
 	error.value = '';
 	generation += 1;
 	clearTimeout(searchTimer);
 	searchTimer = setTimeout(() => void loadCatalog(), 250);
-});
-
-watch(excludedSet, () => {
-	if (!selected.value?.code) return;
-	if (excludedSet.value.has(selected.value.code.toUpperCase())) {
-		selected.value = undefined;
-	}
 });
 
 watch(total, (value) => {

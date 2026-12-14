@@ -1,7 +1,7 @@
 import { ParticipantInformationPolicy } from 'yeppi-common';
 import { dir } from '~/utils/constants/dir';
 import { appendEventThumbnails, eventThumbnailUrls, uniqueImageFile, withoutEventThumbnail } from '~/utils/event-thumbnails';
-import { initialEventDetailsForm, type EventDetailsSource, type MerchantEvent } from '~/utils/event-form';
+import { defaultEventSalesStart, initialEventDetailsForm, type EventDetailsSource, type MerchantEvent } from '~/utils/event-form';
 
 export function useEventBusy() {
 	const { t } = useI18n();
@@ -28,6 +28,11 @@ export function useEventBusy() {
 export function useEventDetailsForm(event?: EventDetailsSource | null) {
 	const { t } = useI18n();
 	const form = reactive(initialEventDetailsForm(event));
+	if (!event) {
+		watch(() => form.timezone, (zone, previousZone) => {
+			if (form.sales_start === defaultEventSalesStart(previousZone)) form.sales_start = defaultEventSalesStart(zone);
+		});
+	}
 	const thumbnailUrls = ref<string[]>(eventThumbnailUrls(event));
 	const pendingThumbnails = ref<File[]>([]);
 	const thumbnailDropzoneKey = ref(0);

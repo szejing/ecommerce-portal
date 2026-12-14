@@ -19,12 +19,14 @@ export type EventTicketType = {
 	currency_code: string;
 	price: number;
 	early_bird_price: number | null;
+	capacity?: number | null;
+	entry_limit?: number;
 	is_active: boolean;
 };
 
 export type EventTicketTypeDraft = EventTicketTypeInput & { key: string };
 
-export type EventTicketTypeField = 'name' | 'description' | 'currency_code' | 'price' | 'early_bird_price';
+export type EventTicketTypeField = 'name' | 'description' | 'currency_code' | 'price' | 'early_bird_price' | 'capacity' | 'entry_limit';
 
 export function ticketDescriptionPlain(value: string | null | undefined): string {
 	return (value ?? '')
@@ -38,8 +40,8 @@ export function blankEventTicketType(): EventTicketTypeInput {
 	return { name: '', description: '', currency_code: 'MYR', price: 0, early_bird_price: null, is_active: true };
 }
 
-export function eventTicketTypeErrors(input: EventTicketTypeInput): Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird'>> {
-	const errors: Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird'>> = {};
+export function eventTicketTypeErrors(input: EventTicketTypeInput): Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird' | 'limit'>> {
+	const errors: Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird' | 'limit'>> = {};
 	const name = input.name.trim();
 	if (!name || name.length > 200) errors.name = 'name';
 	if (input.description.trim().length > 6000) errors.description = 'description';
@@ -51,6 +53,10 @@ export function eventTicketTypeErrors(input: EventTicketTypeInput): Partial<Reco
 	) {
 		errors.early_bird_price = 'earlyBird';
 	}
+	for (const field of ['capacity', 'entry_limit'] as const) {
+		const value = input[field];
+		if (value != null && (!Number.isInteger(value) || value < 0 || value > 2147483647)) errors[field] = 'limit';
+	}
 	return errors;
 }
 
@@ -61,6 +67,8 @@ export function eventTicketTypeBody(input: EventTicketTypeInput): EventTicketTyp
 		currency_code: input.currency_code.trim().toUpperCase(),
 		price: input.price,
 		early_bird_price: input.early_bird_price,
+		...(input.capacity !== undefined && { capacity: input.capacity }),
+		...(input.entry_limit !== undefined && { entry_limit: input.entry_limit }),
 		is_active: input.is_active,
 	};
 }
@@ -175,6 +183,10 @@ export function parseOptionalCoord(value: string | number | null | undefined): n
 	return Number.isFinite(parsed) ? parsed : null;
 }
 
+export function defaultEventSalesStart(timezone: string) {
+	return `${eventInputDate(new Date().toISOString(), timezone).slice(0, 10)}T00:00`;
+}
+
 export function initialEventDetailsForm(event?: EventDetailsSource | null): EventDetailsForm {
 	const timezone = event?.timezone ?? 'Asia/Kuala_Lumpur';
 	return {
@@ -191,9 +203,9 @@ export function initialEventDetailsForm(event?: EventDetailsSource | null): Even
 		timezone,
 		starts_at: eventInputDate(event?.starts_at, timezone),
 		ends_at: eventInputDate(event?.ends_at, timezone),
-		sales_start: eventInputDate(event?.sales_start, timezone),
+		sales_start: event ? eventInputDate(event.sales_start, timezone) : defaultEventSalesStart(timezone),
 		sales_end: eventInputDate(event?.sales_end, timezone),
-		early_bird_start: eventInputDate(event?.early_bird_start, timezone),
+		early_bird_start: event?.early_bird_end ? eventInputDate(event.sales_start, timezone) : '',
 		early_bird_end: eventInputDate(event?.early_bird_end, timezone),
 		participant_policy: event?.participant_policy ?? 'inherit',
 	};
@@ -204,19 +216,23 @@ export function eventScheduleValue(form: EventDetailsForm, field: EventScheduleF
 	if (current && form.timezone === current.timezone && value === eventInputDate(current[field], current.timezone ?? form.timezone)) {
 		return current[field] ?? null;
 	}
-	return value ? parseDateTime(value).toDate(form.timezone, 'reject').toISOString() : null;
+	if (!value) return null;
+	const isEnd = field === 'ends_at' || field === 'sales_end' || field === 'early_bird_end';
+	const local = isEnd && value.endsWith('T23:59') ? `${value}:59.999` : value;
+	return parseDateTime(local).toDate(form.timezone, 'reject').toISOString();
 }
 
 export function eventDetailsPayload(form: EventDetailsForm, thumbnailUrls: string[], current?: EventDetailsSource | null): EventUpdate {
+	const salesStart = eventScheduleValue(form, 'sales_start', current);
 	return {
 		...form,
 		livestream_url: form.livestream_url.trim() || null,
 		thumbnail_urls: thumbnailUrls,
 		starts_at: eventScheduleValue(form, 'starts_at', current),
 		ends_at: eventScheduleValue(form, 'ends_at', current),
-		sales_start: eventScheduleValue(form, 'sales_start', current),
+		sales_start: salesStart,
 		sales_end: eventScheduleValue(form, 'sales_end', current),
-		early_bird_start: eventScheduleValue(form, 'early_bird_start', current),
+		early_bird_start: form.early_bird_end ? salesStart : null,
 		early_bird_end: eventScheduleValue(form, 'early_bird_end', current),
 		participant_policy: form.participant_policy === 'inherit' ? null : form.participant_policy,
 	};
