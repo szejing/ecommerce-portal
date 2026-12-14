@@ -21,31 +21,29 @@
 			</div>
 		</template>
 
-		<div class="space-y-6">
-			<div class="grid gap-4 sm:grid-cols-2">
-				<UFormField
-					:label="t('eventManagement.addons.requirementLabel')"
-					:help="t('eventManagement.addons.requirementHelp')"
-				>
-					<USelect
-						v-model="requirement"
-						:items="requirementOptions"
-						:disabled="cancelled || busy"
-						class="min-h-11 w-full"
-					/>
-				</UFormField>
-				<UFormField
-					:label="t('eventManagement.addons.quantityModeLabel')"
-					:help="t('eventManagement.addons.quantityModeHelp')"
-				>
-					<USelect
-						v-model="quantityMode"
-						:items="quantityModeOptions"
-						:disabled="cancelled || busy"
-						class="min-h-11 w-full"
-					/>
-				</UFormField>
-			</div>
+		<div class="@container space-y-6">
+			<URadioGroup
+				v-model="requirement"
+				name="merchandise_requirement"
+				:legend="t('eventManagement.addons.requirementLabel')"
+				:items="requirementOptions"
+				:disabled="cancelled || busy"
+				variant="card"
+				:ui="radioUi"
+			/>
+			<URadioGroup
+				v-if="required"
+				v-model="quantityMode"
+				name="merchandise_quantity"
+				:legend="t('eventManagement.addons.quantityModeLabel')"
+				:items="quantityModeOptions"
+				:disabled="cancelled || busy"
+				variant="card"
+				:ui="radioUi"
+			/>
+			<p v-if="required && addons.length" class="text-sm text-muted">
+				{{ t('eventManagement.addons.assignmentHelp') }}
+			</p>
 
 			<p v-if="!addons.length" class="rounded-lg border border-dashed border-default px-4 py-6 text-center text-sm text-muted">
 				{{ t('eventManagement.addons.empty') }}
@@ -72,6 +70,19 @@
 							<p class="wrap-anywhere font-mono text-xs text-muted">{{ item.product_code }}</p>
 						</div>
 					</div>
+					<UFormField v-if="required" :label="t('eventManagement.addons.applicable')" class="order-last w-full @min-[39rem]:order-none @min-[39rem]:w-56">
+						<USelectMenu
+							:model-value="item.ticket_type_ids ?? []"
+							:items="ticketOptions"
+							value-key="value"
+							multiple
+							:placeholder="t('eventManagement.addons.allTickets')"
+							:disabled="cancelled || busy || !ticketOptions.length"
+							:aria-label="t('eventManagement.addons.applicable') + ' · ' + item.name"
+							class="w-full"
+							@update:model-value="emit('assign', index, $event)"
+						/>
+					</UFormField>
 					<div v-if="!cancelled" class="flex items-center gap-1">
 						<UButton
 							type="button"
@@ -133,6 +144,7 @@ import type { Product } from '~/utils/types/product';
 
 const props = withDefaults(defineProps<{
 	addons: EventAddonRow[];
+	ticketTypes?: { id?: string; key?: string; name: string }[];
 	cancelled: boolean;
 	busy: boolean;
 	showSave?: boolean;
@@ -143,6 +155,7 @@ const quantityMode = defineModel<EventAddonQuantityMode>('quantityMode', { requi
 
 const emit = defineEmits<{
 	add: [product: Product];
+	assign: [index: number, ids: string[]];
 	move: [index: number, direction: -1 | 1];
 	remove: [productCode: string];
 	save: [];
@@ -152,14 +165,27 @@ const { t } = useI18n();
 const overlay = useOverlay();
 const pickerOpen = ref(false);
 
+const required = computed(() => requirement.value === EventAddonRequirement.COMPULSORY);
+const radioUi = {
+	fieldset: 'grid gap-3 @min-[39rem]:grid-cols-2',
+	legend: 'mb-2 text-sm font-medium text-highlighted',
+	label: 'font-semibold text-highlighted',
+	description: 'text-sm text-muted',
+};
+
+const ticketOptions = computed(() => (props.ticketTypes ?? []).flatMap(ticket => {
+	const value = ticket.id ?? ticket.key;
+	return value ? [{ label: ticket.name, value }] : [];
+}));
+
 const requirementOptions = computed(() => [
-	{ label: t('eventManagement.addons.requirementOptional'), value: EventAddonRequirement.OPTIONAL },
-	{ label: t('eventManagement.addons.requirementCompulsory'), value: EventAddonRequirement.COMPULSORY },
+	{ label: t('eventManagement.addons.requirementOptional'), description: t('eventManagement.addons.requirementOptionalHelp'), value: EventAddonRequirement.OPTIONAL },
+	{ label: t('eventManagement.addons.requirementCompulsory'), description: t('eventManagement.addons.requirementCompulsoryHelp'), value: EventAddonRequirement.COMPULSORY },
 ]);
 
 const quantityModeOptions = computed(() => [
-	{ label: t('eventManagement.addons.quantityAny'), value: EventAddonQuantityMode.ANY_QTY },
-	{ label: t('eventManagement.addons.quantityFollowTicket'), value: EventAddonQuantityMode.FOLLOW_TICKET_QTY },
+	{ label: t('eventManagement.addons.quantityAny'), description: t('eventManagement.addons.quantityAnyHelp'), value: EventAddonQuantityMode.ANY_QTY },
+	{ label: t('eventManagement.addons.quantityFollowTicket'), description: t('eventManagement.addons.quantityFollowTicketHelp'), value: EventAddonQuantityMode.FOLLOW_TICKET_QTY },
 ]);
 
 async function openPicker() {

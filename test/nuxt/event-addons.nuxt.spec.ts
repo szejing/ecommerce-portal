@@ -62,7 +62,8 @@ describe('FormEventAddonsSection', () => {
 			},
 			global: {
 				stubs: {
-					USelect: Select,
+					URadioGroup: Select,
+					USelectMenu: true,
 				},
 			},
 		});
@@ -72,8 +73,13 @@ describe('FormEventAddonsSection', () => {
 		expect(wrapper.text()).toContain('Combo');
 		expect(wrapper.text()).toContain('Unavailable');
 
+		expect(wrapper.findAll('select')).toHaveLength(1);
+		expect(wrapper.text()).not.toContain('Applicable ticket types');
+		await wrapper.get('select').setValue(EventAddonRequirement.COMPULSORY);
+		await wrapper.setProps({ requirement: EventAddonRequirement.COMPULSORY, ticketTypes: [{ id: 'vip', name: 'VIP' }] });
+		expect(wrapper.text()).toContain('Applicable ticket types');
+		expect(wrapper.findAll('u-select-menu-stub')).toHaveLength(2);
 		const selects = wrapper.findAll('select');
-		await selects[0]!.setValue(EventAddonRequirement.COMPULSORY);
 		await selects[1]!.setValue(EventAddonQuantityMode.FOLLOW_TICKET_QTY);
 		expect(wrapper.emitted('update:requirement')?.[0]).toEqual([EventAddonRequirement.COMPULSORY]);
 		expect(wrapper.emitted('update:quantityMode')?.[0]).toEqual([EventAddonQuantityMode.FOLLOW_TICKET_QTY]);
@@ -84,7 +90,7 @@ describe('FormEventAddonsSection', () => {
 		await wrapper.get('button[aria-label="Remove VIP Merch Pack"]').trigger('click');
 		expect(wrapper.emitted('remove')?.[0]).toEqual(['PACK-01']);
 
-		const saveButton = wrapper.findAll('button').find(btn => btn.text().includes('Save add-ons'));
+		const saveButton = wrapper.findAll('button').find(btn => btn.text().includes('Save merchandise'));
 		expect(saveButton).toBeDefined();
 		await saveButton!.trigger('click');
 		expect(wrapper.emitted('save')).toHaveLength(1);
@@ -104,7 +110,7 @@ describe('FormEventAddonsSection', () => {
 			},
 		});
 
-		expect(wrapper.findAll('button').some(button => button.text() === 'Save add-ons')).toBe(false);
+		expect(wrapper.findAll('button').some(button => button.text() === 'Save merchandise')).toBe(false);
 		expect(wrapper.findAll('button').find(button => button.text() === 'Add item')?.attributes('type')).toBe('button');
 		wrapper.unmount();
 	});
@@ -188,7 +194,7 @@ describe('Add-ons in the event details form', () => {
 		requestFetch.mockReset();
 	});
 
-	it('saves selected catalog items with the main event form', async () => {
+	it('saves optional merchandise with unlimited quantity even after a previous match selection', async () => {
 		useMerchantInfoStore().merchant = [
 			new MerchantInfo({ group_code: GROUP_CODE.INFO, set_code: MERCHANT.PACKAGE, set_value: Package.FULL }),
 		];
@@ -209,7 +215,7 @@ describe('Add-ons in the event details form', () => {
 			body: expect.objectContaining({
 				addon_configuration: {
 					addon_requirement: EventAddonRequirement.OPTIONAL,
-					addon_quantity_mode: EventAddonQuantityMode.FOLLOW_TICKET_QTY,
+					addon_quantity_mode: EventAddonQuantityMode.ANY_QTY,
 					addons: [{ product_code: 'PACK' }],
 				},
 			}),
@@ -232,7 +238,7 @@ describe('Add-ons in the event details form', () => {
 		});
 		const addons = wrapper.get('#event-section-addons').getComponent(AddonsSection);
 		addons.vm.$emit('add', { code: 'TEE', name: 'Event Tee', status: ProductStatus.PUBLISHED, type: ProductType.ITEM });
-		await addons.findAll('button').find(button => button.text() === 'Save add-ons')!.trigger('click');
+		await addons.findAll('button').find(button => button.text() === 'Save merchandise')!.trigger('click');
 		await flushPromises();
 
 		expect(fetch).toHaveBeenCalledExactlyOnceWith('/merchant/events/event-edit/addons', {

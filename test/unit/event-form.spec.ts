@@ -129,6 +129,20 @@ describe('event details form', () => {
 		}]);
 	});
 
+	it('links selected merchandise to draft tickets and clears restrictions when optional', () => {
+		const ticket = { ...blankEventTicketType(), key: 'vip', name: 'VIP' };
+		const rows = [{ product_code: 'TEE', ticket_type_ids: ['vip'] }];
+		const mode = EventAddonQuantityMode.FOLLOW_TICKET_QTY;
+		const required = eventAddonsSavePayload(EventAddonRequirement.COMPULSORY, mode, rows);
+		const payload = eventCreatePayload(initialEventDetailsForm(saved), [], [ticket], required);
+		expect(payload.ticket_types[0]).toMatchObject({ draft_key: 'vip' });
+		expect(payload.addon_configuration?.addons).toEqual(rows);
+		expect(eventAddonsSavePayload(EventAddonRequirement.OPTIONAL, mode, rows)).toMatchObject({
+			addon_quantity_mode: EventAddonQuantityMode.ANY_QTY,
+			addons: [{ product_code: 'TEE' }],
+		});
+	});
+
 	it('submits the ordered product and combo codes with the event add-on rules', () => {
 		const configuration = eventAddonsSavePayload(
 			EventAddonRequirement.COMPULSORY,

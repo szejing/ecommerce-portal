@@ -19,12 +19,12 @@ export function useEventAddons(event?: SavedAddons | null) {
 	);
 	const addonRequirement = ref(event?.addon_requirement ?? EventAddonRequirement.OPTIONAL);
 	const addonQuantityMode = ref(event?.addon_quantity_mode ?? EventAddonQuantityMode.ANY_QTY);
-	const addonRows = ref<EventAddonRow[]>([...(event?.addons ?? [])]);
+	const addonRows = ref<EventAddonRow[]>((event?.addons ?? []).map(row => ({ ...row })));
 
 	function applyAddons(saved: SavedAddons) {
 		addonRequirement.value = saved.addon_requirement ?? EventAddonRequirement.OPTIONAL;
 		addonQuantityMode.value = saved.addon_quantity_mode ?? EventAddonQuantityMode.ANY_QTY;
-		addonRows.value = [...(saved.addons ?? [])];
+		addonRows.value = (saved.addons ?? []).map(row => ({ ...row }));
 	}
 
 	function addAddon(product: Product) {

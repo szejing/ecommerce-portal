@@ -25,6 +25,9 @@ export function useEventCreate() {
 	}
 
 	function removeTicketTypeDraft(key: string) {
+		for (const row of addons.addonRows.value) {
+			row.ticket_type_ids = row.ticket_type_ids?.filter(id => id !== key);
+		}
 		ticketTypes.value = ticketTypes.value.filter(row => row.key !== key);
 	}
 

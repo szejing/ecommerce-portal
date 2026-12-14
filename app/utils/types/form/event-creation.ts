@@ -41,12 +41,12 @@ export type EventUpdate = Omit<EventDetailsForm, EventScheduleField | 'participa
 };
 
 export type EventCreate = EventUpdate & {
-	ticket_types: EventTicketTypeInput[];
+	ticket_types: Array<EventTicketTypeInput & { draft_key?: string }>;
 	addon_configuration?: EventAddonConfiguration;
 };
 
 export type EventAddonConfiguration = {
 	addon_requirement: EventAddonRequirement;
 	addon_quantity_mode: EventAddonQuantityMode;
-	addons: Array<{ product_code: string }>;
+	addons: Array<{ product_code: string; ticket_type_ids?: string[] }>;
 };

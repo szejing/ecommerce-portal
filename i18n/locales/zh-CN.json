@@ -203,8 +203,8 @@
 			"sendFailed": "无法确认邮件送达。请使用同一预览重试。"
 		},
 		"addons": {
-			"tab": "活动加购",
-			"title": "活动加购商品",
+			"tab": "周边商品",
+			"title": "周边商品",
 			"description": "在此活动门票旁提供商品或固定套餐。预购商品和服务不可作为活动加购。",
 			"addItem": "添加商品",
 			"pickerDescription": "选择已发布且启用中的商品或固定套餐随门票一同销售。",
@@ -215,19 +215,24 @@
 			"comboBadge": "套餐",
 			"unavailableBadge": "暂不可售",
 			"requirementLabel": "购买要求",
-			"requirementHelp": "必选要求在有库存时至少选择一件加购商品；若所有加购商品均售罄，将自动转为可选。",
 			"requirementOptional": "可选",
 			"requirementCompulsory": "必选",
-			"quantityModeLabel": "数量规则",
-			"quantityModeHelp": "跟随门票数量要求所选加购商品总件数等于门票总张数。",
-			"quantityAny": "任意数量",
+			"quantityModeLabel": "周边商品数量",
+			"quantityAny": "不限",
 			"quantityFollowTicket": "跟随门票数量",
-			"empty": "此活动尚未关联任何加购商品。",
+			"empty": "尚未添加周边商品。",
 			"moveUp": "上移 {name}",
 			"moveDown": "下移 {name}",
 			"removeNamed": "移除 {name}",
-			"save": "保存加购设置",
-			"saved": "活动加购设置已保存"
+			"save": "保存周边商品",
+			"saved": "周边商品已保存",
+			"requirementOptionalHelp": "所有票种均可不买或自由选购任意数量。",
+			"requirementCompulsoryHelp": "有库存时，买家必须选择周边商品。",
+			"quantityAnyHelp": "至少购买一件，数量受库存限制。",
+			"quantityFollowTicketHelp": "每张票选择一件商品。",
+			"applicable": "适用票种",
+			"allTickets": "所有票种",
+			"assignmentHelp": "留空表示该商品适用于所有票种。"
 		}
 	},
 	"analyticsMobile": {

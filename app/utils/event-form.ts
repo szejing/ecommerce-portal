@@ -66,6 +66,7 @@ export function eventTicketTypeBody(input: EventTicketTypeInput): EventTicketTyp
 }
 
 export type EventAddonRow = {
+	ticket_type_ids?: string[];
 	product_code: string;
 	position: number;
 	composition: 'single' | 'fixed_combo';
@@ -224,12 +225,15 @@ export function eventDetailsPayload(form: EventDetailsForm, thumbnailUrls: strin
 export function eventCreatePayload(
 	form: EventDetailsForm,
 	thumbnailUrls: string[],
-	ticketTypes: EventTicketTypeInput[],
+	ticketTypes: Array<EventTicketTypeInput & { key?: string }>,
 	addonConfiguration?: EventAddonConfiguration,
 ): EventCreate {
 	return {
 		...eventDetailsPayload(form, thumbnailUrls),
-		ticket_types: ticketTypes.map(eventTicketTypeBody),
+		ticket_types: ticketTypes.map(ticket => ({
+			...eventTicketTypeBody(ticket),
+			...(ticket.key && addonConfiguration?.addons.some(row => row.ticket_type_ids?.includes(ticket.key!)) && { draft_key: ticket.key }),
+		})),
 		...(addonConfiguration && { addon_configuration: addonConfiguration }),
 	};
 }
@@ -303,11 +307,14 @@ export function moveEventAddon<T>(items: T[], index: number, direction: -1 | 1):
 export function eventAddonsSavePayload(
 	requirement: EventAddonRequirement = EventAddonRequirement.OPTIONAL,
 	quantityMode: EventAddonQuantityMode = EventAddonQuantityMode.ANY_QTY,
-	addons: ReadonlyArray<{ product_code: string }> = [],
+	addons: ReadonlyArray<{ product_code: string; ticket_type_ids?: string[] }> = [],
 ): EventAddonConfiguration {
 	return {
 		addon_requirement: requirement,
-		addon_quantity_mode: quantityMode,
-		addons: addons.map((row) => ({ product_code: row.product_code })),
+		addon_quantity_mode: requirement === EventAddonRequirement.OPTIONAL ? EventAddonQuantityMode.ANY_QTY : quantityMode,
+		addons: addons.map(row => ({
+			product_code: row.product_code,
+			...(requirement === EventAddonRequirement.COMPULSORY && row.ticket_type_ids?.length && { ticket_type_ids: row.ticket_type_ids }),
+		})),
 	};
 }
