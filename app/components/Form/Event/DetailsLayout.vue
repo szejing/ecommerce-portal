@@ -108,7 +108,7 @@
 						:cancelled="cancelled"
 						:busy="busy"
 						:show-save="Boolean(saveAddons)"
-						@assign="(index, ids) => addonRows![index]!.ticket_type_ids = ids"
+						@assign="(code, ids) => emit('addon-assign', code, ids)"
 						@add="emit('addon-add', $event)"
 						@move="(index, direction) => emit('addon-move', index, direction)"
 						@remove="emit('addon-remove', $event)"
@@ -191,6 +191,7 @@ const emit = defineEmits<{
 	'delete-image': [removed: unknown];
 	'ticket-type-remove': [key: string];
 	'addon-add': [product: Product];
+	'addon-assign': [code: string, ids: string[]];
 	'addon-move': [index: number, direction: -1 | 1];
 	'addon-remove': [productCode: string];
 }>();

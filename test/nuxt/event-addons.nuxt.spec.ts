@@ -149,7 +149,7 @@ describe('Event add-on picker', () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	it('loads eligible catalog products, excludes attached codes, and returns the selected combo', async () => {
-		const item = { code: 'TEE', name: 'Event Tee', type: ProductType.ITEM, status: ProductStatus.PUBLISHED, is_active: true };
+		const item = { code: 'TEE', name: 'Event Tee', updated_at: new Date(), type: ProductType.ITEM, status: ProductStatus.PUBLISHED, is_active: true };
 		const comboName = `Merch Pack ${'LongUnbrokenProductName'.repeat(8)}`;
 		const combo = { ...item, code: 'PACK', name: comboName, composition: 'fixed_combo' as const };
 		const getMany = vi.spyOn(useNuxtApp().$api.product, 'getMany').mockResolvedValue({ 'value': [item, combo], '@odata.count': 2 });

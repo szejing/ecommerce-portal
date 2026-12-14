@@ -17,6 +17,7 @@
 		@delete-image="removeThumbnail"
 		@ticket-type-remove="removeTicketTypeDraft"
 		@addon-add="addAddon"
+		@addon-assign="assignAddon"
 		@addon-move="reorderAddon"
 		@addon-remove="removeAddon"
 	/>
@@ -29,7 +30,7 @@ const formRef = ref<{ submit: () => Promise<void> } | null>(null);
 const {
 	form, policies, failure, busy, thumbnailUrls, thumbnailDropzoneKey, save, setPendingThumbnails, removeThumbnail,
 	ticketTypes, saveTicketTypeDraft, removeTicketTypeDraft,
-	isFullPackage, addonRequirement, addonQuantityMode, addonRows, addAddon, reorderAddon, removeAddon,
+	isFullPackage, addonRequirement, addonQuantityMode, addonRows, addAddon, assignAddon, reorderAddon, removeAddon,
 } = useEventCreate();
 
 function saveTicketType(payload: EventTicketTypeSave) {

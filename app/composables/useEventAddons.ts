@@ -42,6 +42,11 @@ export function useEventAddons(event?: SavedAddons | null) {
 		});
 	}
 
+	function assignAddon(code: string, ids: string[]) {
+		const row = addonRows.value.find(item => item.product_code === code);
+		if (row) row.ticket_type_ids = ids;
+	}
+
 	function reorderAddon(index: number, direction: -1 | 1) {
 		addonRows.value = moveEventAddon(addonRows.value, index, direction).map((row, position) => ({ ...row, position }));
 	}
@@ -56,5 +61,5 @@ export function useEventAddons(event?: SavedAddons | null) {
 		return eventAddonsSavePayload(addonRequirement.value, addonQuantityMode.value, addonRows.value);
 	}
 
-	return { isFullPackage, addonRequirement, addonQuantityMode, addonRows, applyAddons, addAddon, reorderAddon, removeAddon, addonsPayload };
+	return { isFullPackage, addonRequirement, addonQuantityMode, addonRows, applyAddons, addAddon, assignAddon, reorderAddon, removeAddon, addonsPayload };
 }

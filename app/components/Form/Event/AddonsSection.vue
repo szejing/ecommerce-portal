@@ -80,7 +80,7 @@
 							:disabled="cancelled || busy || !ticketOptions.length"
 							:aria-label="t('eventManagement.addons.applicable') + ' · ' + item.name"
 							class="w-full"
-							@update:model-value="emit('assign', index, $event)"
+							@update:model-value="emit('assign', item.product_code, $event)"
 						/>
 					</UFormField>
 					<div v-if="!cancelled" class="flex items-center gap-1">
@@ -155,7 +155,7 @@ const quantityMode = defineModel<EventAddonQuantityMode>('quantityMode', { requi
 
 const emit = defineEmits<{
 	add: [product: Product];
-	assign: [index: number, ids: string[]];
+	assign: [code: string, ids: string[]];
 	move: [index: number, direction: -1 | 1];
 	remove: [productCode: string];
 	save: [];

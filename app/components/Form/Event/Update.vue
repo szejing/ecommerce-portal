@@ -24,6 +24,7 @@
 			@files-selected="setPendingThumbnails"
 			@delete-image="removeThumbnail"
 			@addon-add="addAddon"
+			@addon-assign="assignAddon"
 			@addon-move="reorderAddon"
 			@addon-remove="removeAddon"
 		>
@@ -136,7 +137,7 @@ const {
 	ticketPage, data, ticketList, ticketStatus, ticketError, loadTickets,
 	form, policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,
 	openRefund, recordRefund, uploadPolicy, thumbnailUrls, thumbnailDropzoneKey, setPendingThumbnails, removeThumbnail,
-	addonRequirement, addonQuantityMode, addonRows, addAddon, reorderAddon, removeAddon, saveAddons,
+	addonRequirement, addonQuantityMode, addonRows, addAddon, assignAddon, reorderAddon, removeAddon, saveAddons,
 } = editor;
 const { open: emailOpen, draft, preview, result, busy: emailBusy, failure: emailFailure, previewEmail, sendEmail } = email;
 const { open: historyOpen, page: historyPage, data: history, status: historyStatus, error: historyError, reload: reloadHistory } = admission;
