@@ -6,14 +6,7 @@ import { resolveSessionMerchantId } from '~/utils/auth/merchant-id';
 const publicPaths = ['/login', '/forgot-password', '/reset-password'];
 
 export default defineNuxtRouteMiddleware(async (to, _from) => {
-	const accessToken = useCookie(KEY.ACCESS_TOKEN);
 	const merchantId = useCookie(KEY.X_MERCHANT_ID);
-
-	// Client-only: visiting login while a cookie exists clears stale session cookies (existing behavior).
-	if (import.meta.client && to.path === '/login' && accessToken.value) {
-		const authStore = useAuthStore();
-		authStore.clearCookies();
-	}
 
 	if (publicPaths.includes(to.path)) {
 		return;
@@ -21,18 +14,19 @@ export default defineNuxtRouteMiddleware(async (to, _from) => {
 
 	// Must run on server too; otherwise SSR renders the protected layout while the client redirects to /login,
 	// causing hydration mismatches (e.g. UDashboardGroup shell vs auth layout).
-	if (!accessToken.value || !resolveSessionMerchantId(merchantId.value)) {
+	if (!resolveSessionMerchantId(merchantId.value)) {
 		return navigateTo('/login');
 	}
 
-	// Match client init-app session checks during SSR so the rendered layout matches hydration.
+	// Reuse the server-verified Pinia user during hydration.
 	const authStore = useAuthStore();
-	if (import.meta.server) {
-		const verified = await authStore.verify();
-		if (!verified) {
-			authStore.clearCookies();
-			return navigateTo('/login');
+	if (!authStore.user) {
+		const result = await authStore.verify();
+		if (result === 'login') return navigateTo('/login');
+		if (result === 'unavailable') {
+			throw createError({ statusCode: 503, statusMessage: 'Session verification unavailable', fatal: true });
 		}
+		if (import.meta.client) await useAppStore().init();
 	}
 
 	if (authStore.hasCustomStaffRoles) {

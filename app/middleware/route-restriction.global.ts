@@ -1,5 +1,3 @@
-import { KEY } from '~/composables/useWemotooCommon';
-
 const publicPaths = ['/login', '/forgot-password', '/reset-password'];
 const alwaysAllowedPaths = ['/notifications'];
 
@@ -33,8 +31,7 @@ const isPathExcluded = (path: string, excludedRoutes: string[]): boolean => {
 export default defineNuxtRouteMiddleware((to) => {
 	if (import.meta.server) return;
 
-	const accessToken = useCookie(KEY.ACCESS_TOKEN);
-	if (!accessToken.value || publicPaths.includes(to.path) || useAuthStore().hasCustomStaffRoles) return;
+	if (!useAuthStore().user || publicPaths.includes(to.path) || useAuthStore().hasCustomStaffRoles) return;
 
 	const appUiStore = useAppUiStore();
 	if (isPathExcluded(to.path, appUiStore.excludeRoutes)) {

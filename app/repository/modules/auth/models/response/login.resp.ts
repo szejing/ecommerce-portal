@@ -1,8 +1,3 @@
-import type { User } from '~/utils/types/user';
+import type { VerifyResp } from './verify.resp';
 
-export type LoginResp = {
-	user: User;
-	token: string;
-	refresh_token: string;
-	exclude_routes: string[];
-};
+export type LoginResp = VerifyResp;

@@ -176,8 +176,10 @@ const items = computed<DropdownMenuItem[][]>(() => {
 				label: t('nav.logOut'),
 				icon: 'i-lucide-log-out',
 				onSelect: async () => {
-					await authStore.logout();
-					navigateTo('/login');
+					if (await authStore.logout()) {
+						return navigateTo('/login');
+					}
+					useAppUiStore().showToast({ color: 'error', icon: ICONS.ERROR_OUTLINE, title: 'Unable to sign out. Please try again.' });
 				},
 			},
 		],

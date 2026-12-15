@@ -32,6 +32,7 @@ export const Routes = {
 	Auth: {
 		Login: () => `${API_PATH.AUTH}/login`,
 		Verify: () => `${API_PATH.AUTH}/verify`,
+		Refresh: () => `${API_PATH.AUTH}/refresh`,
 		Logout: () => `${API_PATH.AUTH}/logout`,
 		PasswordReset: () => `${API_PATH.AUTH}/password-reset`,
 		PasswordResetValidate: () => `${API_PATH.AUTH}/password-reset/validate`,

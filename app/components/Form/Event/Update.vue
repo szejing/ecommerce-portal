@@ -1,5 +1,5 @@
 <template>
-	<div class="w-full min-w-0 flex flex-col gap-2">
+	<div class="w-full min-w-0 flex flex-col gap-4">
 		<UAlert v-if="failure && !ticketEditorOpen && !cancelling && !emailOpen && !refundOpen" color="error" :title="failure" role="alert" />
 		<UTabs
 			v-if="data"
@@ -9,7 +9,7 @@
 			variant="link"
 			:ui="{
 				list: 'w-full min-w-0',
-				trigger: 'min-h-11 lg:min-h-9 max-sm:flex-1 max-sm:justify-center max-sm:px-1 max-sm:text-xs',
+				trigger: 'min-h-11 max-sm:flex-1 max-sm:justify-center max-sm:px-1 max-sm:text-xs',
 				leadingIcon: 'max-sm:hidden',
 				label: 'whitespace-normal wrap-anywhere',
 			}"

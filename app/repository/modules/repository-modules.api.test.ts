@@ -22,7 +22,6 @@ import {
 import { fetchLog, lastFetch, resetFetchMock } from '../../../test/repository-test-setup';
 import type { BaseODataReq } from '~/repository/base/base.req';
 import type { CrmUserReq } from './crm-user/request/crm-user.req';
-import { IMAGE_FORMAT_ERROR_MESSAGE } from './image/image';
 
 import AffiliateModule from './affiliate/affiliate';
 import ActivityLogModule from './activity-log/activity-log';
@@ -32,7 +31,7 @@ import CountryModule from './country/country';
 import CrmUserModule from './crm-user/crm-user';
 import CurrencyModule from './currency/currency';
 import CustomerModule, { CUSTOMER_IMPORT_FORMAT_ERROR_MESSAGE } from './customer/customer';
-import ImageModule from './image/image';
+import ImageModule, { IMAGE_FORMAT_ERROR_MESSAGE } from './image/image';
 import MerchantInfoModule from './merchant-info/merchant-info';
 import NotificationModule from './notification/notification';
 import OrderModule from './order/order';
@@ -133,16 +132,10 @@ describe('AuthModule', () => {
 	});
 
 	it('verify', async () => {
-		await auth.verify({ merchant_id: 'M00001', authorization: 'Bearer token' });
+		await auth.verify();
 		expect(lastFetch().url).toBe(MerchantRoutes.Auth.Verify());
 		expect(lastFetch().opts.method).toBe('POST');
-		expect(lastFetch().opts.body).toEqual({ merchant_id: 'M00001' });
-		expect(lastFetch().opts.headers?.Authorization).toBe('Bearer token');
-	});
-
-	it('refreshToken', async () => {
-		await auth.refreshToken();
-		expect(lastFetch().url).toBe(MerchantRoutes.Auth.Refresh());
+		expect(lastFetch().opts.headers).not.toHaveProperty('Authorization');
 	});
 
 	it('logout', async () => {

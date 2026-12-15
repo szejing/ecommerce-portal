@@ -10,13 +10,14 @@ import { $fetch, fetch, setup } from '@nuxt/test-utils/e2e';
  */
 function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<void> }> {
 	return new Promise((resolve, reject) => {
+		let renewals = 0;
 		const server = createServer((req, res) => {
 			const url = new URL(req.url ?? '/', 'http://127.0.0.1');
 			const path = url.pathname.replace(/\/+$/, '') || '/';
 
 			if (req.method === 'GET' && (path === '/api/settings' || path === '/api/settings/')) {
 				res.writeHead(200, { 'Content-Type': 'application/json' });
-				res.end(JSON.stringify({ value: [], '@odata.count': 0 }));
+				res.end(JSON.stringify({ 'value': [], '@odata.count': 0 }));
 				return;
 			}
 
@@ -26,9 +27,34 @@ function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<voi
 				return;
 			}
 
-			if (req.method === 'POST' && (path === '/api/auth/login' || path === '/api/auth/login/')) {
+			if (path === '/api/auth/refresh') {
+				let body = '';
+				req.on('data', (chunk) => {
+					body += chunk;
+				});
+				req.on('end', () => {
+					const offline = JSON.parse(body).refresh_token === 'offline';
+					const count = ++renewals;
+					setTimeout(() => {
+						res.writeHead(offline ? 503 : 200, { 'Content-Type': 'application/json' });
+						res.end(JSON.stringify(offline ? {} : { token: `new-${count}`, refresh_token: 'rotated' }));
+					}, 100);
+				});
+				return;
+			}
+
+			if (path === '/api/auth/login' || path === '/api/auth/verify' || path === '/api/platform/auth/verify') {
 				res.writeHead(200, { 'Content-Type': 'application/json' });
-				res.end(JSON.stringify({ access_token: 'mock-token', token_type: 'Bearer' }));
+				res.end(JSON.stringify({
+					user: { id: 'staff', name: req.headers.authorization ? 'Verified' : 'Login' },
+					exclude_routes: [], token: 'mock-token', refresh_token: 'mock-refresh',
+				}));
+				return;
+			}
+
+			if (path === '/api/auth/logout') {
+				res.writeHead(200, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ response_code: 200 }));
 				return;
 			}
 
@@ -108,7 +134,7 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 
 	test('GET /merchant/settings/many returns upstream JSON', async () => {
 		const data = await $fetch('/merchant/settings/many');
-		expect(data).toEqual({ value: [], '@odata.count': 0 });
+		expect(data).toEqual({ 'value': [], '@odata.count': 0 });
 	});
 
 	test('GET /merchant/heartbeat returns upstream JSON', async () => {
@@ -116,12 +142,80 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 		expect(data).toMatchObject({ status: 'ok', service: 'ecommerce-backend' });
 	});
 
-	test('POST /merchant/auth/login returns upstream JSON', async () => {
-		const data = await $fetch('/merchant/auth/login', {
+	test('login keeps both credentials in HttpOnly cookies', async () => {
+		const res = await fetch('/merchant/auth/login', {
 			method: 'POST',
-			body: { email: 'a@b.com', password: 'x' },
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ merchant_id: 'M00001', email_address: 'a@b.com', password: 'x' }),
 		});
-		expect(data).toMatchObject({ access_token: 'mock-token', token_type: 'Bearer' });
+		expect(await res.json()).toEqual({ user: { id: 'staff', name: 'Login' }, exclude_routes: [] });
+		const cookies = res.headers.getSetCookie();
+		for (const name of ['access-token', 'refresh-token']) {
+			const cookie = cookies.find((entry) => entry.startsWith(name + '='));
+			expect(cookie).toMatch(/HttpOnly/i);
+			expect(cookie).toMatch(/SameSite=Lax/i);
+		}
+	});
+
+	test('two tabs share a renewal and both verify with the new access token', async () => {
+		const verify = () => fetch('/merchant/auth/verify', {
+			method: 'POST', headers: { cookie: 'refresh-token=old; x-merchant-id=M00001' },
+		});
+		const responses = await Promise.all([verify(), verify()]);
+		for (const res of responses) {
+			expect(await res.json()).toEqual({ user: { id: 'staff', name: 'Verified' }, exclude_routes: [] });
+			expect(res.headers.get('set-cookie')).toContain('refresh-token=rotated');
+		}
+		expect(responses[0]!.headers.getSetCookie()).toEqual(responses[1]!.headers.getSetCookie());
+	});
+
+	test('unavailable refresh service leaves cookies untouched', async () => {
+		const res = await fetch('/merchant/auth/verify', {
+			method: 'POST', headers: { cookie: 'refresh-token=offline; x-merchant-id=M00001' },
+		});
+		expect(res.status).toBe(503);
+		expect(res.headers.get('set-cookie')).toBeNull();
+	});
+
+	test('a duplicated page forwards renewed cookies without putting tokens in HTML', async () => {
+		const res = await fetch('/', {
+			redirect: 'manual',
+			headers: { cookie: 'refresh-token=page; x-merchant-id=M00001' },
+		});
+		expect(res.status).toBe(200);
+		expect(res.headers.get('set-cookie')).toContain('refresh-token=rotated');
+		const html = await res.text();
+		expect(html).not.toContain('mock-refresh');
+		expect(html).not.toContain('mock-token');
+	}, 60000);
+
+	test('a page with no credentials redirects to login', async () => {
+		const res = await fetch('/', { redirect: 'manual', headers: { cookie: 'x-merchant-id=M00001' } });
+		expect(res.status).toBe(302);
+		expect(res.headers.get('location')).toMatch(/\/login$/);
+	});
+
+	test('a page with a temporary renewal failure retains its session', async () => {
+		const res = await fetch('/', {
+			redirect: 'manual',
+			headers: { cookie: 'refresh-token=offline; x-merchant-id=M00001' },
+		});
+		expect(res.status).toBe(503);
+		expect(res.headers.get('set-cookie') ?? '').not.toMatch(/(refresh|access)-token=/);
+	});
+
+	test('platform verify strips upstream tokens', async () => {
+		const res = await fetch('/platform/auth/verify', {
+			method: 'POST', headers: { cookie: 'access-token=mock-token; x-merchant-id=MASTER' },
+		});
+		expect(await res.json()).toEqual({ user: { id: 'staff', name: 'Verified' }, exclude_routes: [] });
+	});
+
+	test('logout expires both credentials', async () => {
+		const res = await fetch('/merchant/auth/logout', {
+			method: 'POST', headers: { cookie: 'access-token=mock-token; x-merchant-id=M00001' },
+		});
+		expect(res.headers.getSetCookie().filter((item) => /^(access|refresh)-token=;.*Max-Age=0/i.test(item))).toHaveLength(2);
 	});
 
 	test('GET /merchant/oauth/easyparcel/start redirects guests to login', async () => {

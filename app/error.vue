@@ -99,6 +99,7 @@ const goHome = () => {
 };
 
 const tryAgain = () => {
+	if (statusCode.value === 503) return window.location.reload();
 	clearError();
 };
 </script>

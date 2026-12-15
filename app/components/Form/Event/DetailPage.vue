@@ -1,5 +1,11 @@
 <template>
-	<ZPagePanel id="event-detail" :title="data?.name || t('eventManagement.title')" back-to="/events" grow class="[&>[data-slot=body]]:p-2 lg:[&>[data-slot=body]]:p-3">
+	<ZPagePanel
+		id="event-detail"
+		:title="data?.name || t('eventManagement.title')"
+		back-to="/events"
+		grow
+		class="*:data-[slot=body]:p-2 lg:*:data-[slot=body]:p-3"
+	>
 		<template v-if="data" #title-trailing>
 			<UBadge
 				variant="solid"

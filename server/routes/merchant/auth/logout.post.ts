@@ -1,16 +1,3 @@
-import { signedFetch } from '#root/server/base_api';
-import { Routes } from '#root/server/routes.server';
+import { portalAuth } from '#root/server/utils/portal-session';
 
-export default defineEventHandler(async (event) => {
-	try {
-		const data = await readBody(event);
-
-		const result = await signedFetch(event, `${Routes.Auth.Logout()}`, {
-			method: 'POST',
-			body: data,
-			});
-		return result;
-	} catch (err) {
-		return err;
-	}
-});
+export default defineEventHandler((event) => portalAuth(event, false, 'Logout'));

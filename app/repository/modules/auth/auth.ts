@@ -9,7 +9,7 @@ class AuthModule extends HttpFactory {
 	private readonly RESOURCE = MerchantRoutes.Auth;
 
 	async heartbeat(): Promise<void> {
-		await this.call<void>({
+		await this.call({
 			method: 'GET',
 			url: this.RESOURCE.Heartbeat(),
 		});
@@ -30,7 +30,7 @@ class AuthModule extends HttpFactory {
 	}
 
 	async passwordReset(data: PasswordResetReq): Promise<void> {
-		return await this.call<void>({
+		await this.call({
 			method: 'POST',
 			url: this.RESOURCE.PasswordReset(),
 			body: data,
@@ -46,7 +46,7 @@ class AuthModule extends HttpFactory {
 	}
 
 	async confirmResetPassword(data: PasswordResetConfirmReq): Promise<void> {
-		return await this.call<void>({
+		await this.call({
 			method: 'POST',
 			url: this.RESOURCE.PasswordResetConfirm(),
 			body: data,
@@ -54,7 +54,7 @@ class AuthModule extends HttpFactory {
 	}
 
 	// async resetPassword(data: ResetPasswordReq): Promise<void> {
-	// 	await this.call<void>({
+	// 	await this.call({
 	// 		method: 'POST',
 	// 		url: this.RESOURCE.ResetPassword(),
 	// 		body: data,
@@ -62,31 +62,13 @@ class AuthModule extends HttpFactory {
 	// }
 
 	/**
-	 * refresh session
+	 * Verify the session using the Portal server cookies.
 	 * @returns
 	 */
-	async verify(options?: { merchant_id?: string; authorization?: string }): Promise<VerifyResp> {
-		const headers: Record<string, string> = {};
-		if (options?.authorization) {
-			headers.Authorization = options.authorization;
-		}
-
+	async verify(): Promise<VerifyResp> {
 		return await this.call<VerifyResp>({
 			method: 'POST',
-			url: `${this.RESOURCE.Verify()}`,
-			body: options?.merchant_id ? { merchant_id: options.merchant_id } : undefined,
-			headers,
-		});
-	}
-
-	/**
-	 * refresh session
-	 * @returns
-	 */
-	async refreshToken(): Promise<string> {
-		return await this.call<string>({
-			method: 'POST',
-			url: `${this.RESOURCE.Refresh()}`,
+			url: this.RESOURCE.Verify(),
 		});
 	}
 
@@ -94,8 +76,8 @@ class AuthModule extends HttpFactory {
 	 * logout
 	 * @returns
 	 */
-	async logout(): Promise<number> {
-		return await this.call<number>({
+	async logout(): Promise<{ response_code: number }> {
+		return await this.call<{ response_code: number }>({
 			method: 'POST',
 			url: `${this.RESOURCE.Logout()}`,
 		});

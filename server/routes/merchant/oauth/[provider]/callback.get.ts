@@ -1,4 +1,4 @@
-import { KEY } from 'yeppi-common';
+import { portalAccessToken } from '#root/server/utils/portal-session';
 import { signedFetch } from '#root/server/base_api';
 import { Routes } from '#root/server/routes.server';
 import {
@@ -7,7 +7,7 @@ import {
 } from '#root/server/utils/oauth';
 
 export default defineEventHandler(async (event) => {
-	const accessToken = getCookie(event, KEY.ACCESS_TOKEN);
+	const accessToken = portalAccessToken(event);
 	if (!accessToken) {
 		return sendRedirect(event, '/login', 302);
 	}

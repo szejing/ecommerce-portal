@@ -1,8 +1,8 @@
+import { portalAccessToken } from '#root/server/utils/portal-session';
 /**
  * Proxies forward geocoding to OpenStreetMap Nominatim (no API key).
  * See https://operations.osmfoundation.org/policies/nominatim/ — server-side only, identifiable User-Agent, light use.
  */
-import { KEY } from 'yeppi-common';
 
 import { parseNominatimSearchFirstHit } from '#root/app/utils/address-geocode';
 
@@ -11,7 +11,7 @@ const NOMINATIM_BASE = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'Ecommerce-Portal/1.0';
 
 export default defineEventHandler(async (event) => {
-	const token = getCookie(event, KEY.ACCESS_TOKEN);
+	const token = portalAccessToken(event);
 	if (!token) {
 		throw createError({ statusCode: 401, statusMessage: 'Unauthorized' });
 	}
@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
 			},
 			headers: {
 				'User-Agent': NOMINATIM_USER_AGENT,
-				Accept: 'application/json',
+				'Accept': 'application/json',
 			},
 			timeout: 15_000,
 		});

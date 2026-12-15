@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { VIEW_OWN_APPOINTMENTS } from '~/repository/modules/staff-role/staff-role';
-import { isMasterLoginId, KEY, MASTER_LOGIN_ID, type ErrorResponse } from 'yeppi-common';
+import { getErrorResponse, isMasterLoginId, KEY, MASTER_LOGIN_ID, type ErrorResponse } from 'yeppi-common';
 import { useAppStore } from '~/stores/App';
 import { useAppUiStore } from '~/stores/AppUi/AppUi';
 import { ensureMerchantIdCookie, normalizeMerchantId, resolveSessionMerchantId, writeWmidToStorage } from '~/utils/auth/merchant-id';
@@ -57,10 +57,6 @@ export const useAuthStore = defineStore('authStore', {
 				const masterLogin = isMasterLoginId(normalizedId);
 				const sessionId = masterLogin ? MASTER_LOGIN_ID : normalizedId;
 
-				const mid = useCookie(KEY.X_MERCHANT_ID, { maxAge: 60 * 60 * 24 * 7 });
-				mid.value = sessionId;
-				writeWmidToStorage(sessionId);
-
 				const data: LoginResp = masterLogin
 					? await $api.platformAnnouncement.login({
 							merchant_id: MASTER_LOGIN_ID,
@@ -69,14 +65,10 @@ export const useAuthStore = defineStore('authStore', {
 						})
 					: await $api.auth.login({ merchant_id: sessionId, email_address, password });
 
+				if (!data?.user) throw new Error('Failed to login');
+				const mid = useCookie(KEY.X_MERCHANT_ID, { maxAge: 60 * 60 * 24 * 7 });
 				mid.value = sessionId;
 				writeWmidToStorage(sessionId);
-
-				const access_token = useCookie(KEY.ACCESS_TOKEN, { maxAge: 60 * 60 * 24 * 7 });
-				access_token.value = data.token;
-
-				const refresh_token = useCookie(KEY.REFRESH_TOKEN, { maxAge: 60 * 60 * 24 * 7 });
-				refresh_token.value = data.refresh_token;
 
 				this.user = data.user;
 
@@ -93,7 +85,6 @@ export const useAuthStore = defineStore('authStore', {
 
 				return true;
 			} catch (err: unknown | ErrorResponse) {
-				this.clearCookies();
 				const message = (err as ErrorResponse).message ?? 'Failed to login';
 
 				appUiStore.showToast({
@@ -108,22 +99,6 @@ export const useAuthStore = defineStore('authStore', {
 			}
 		},
 
-		// refresh session
-		// async refreshToken() {
-		// 	const { $api } = useNuxtApp();
-
-		// 	try {
-		// 		const token: string = await $api.auth.refreshToken();
-
-		// 		const access_token = useCookie(KEY.ACCESS_TOKEN, { maxAge: 60 * 60 * 24 * 7 });
-		// 		access_token.value = token;
-		// 	} catch (err: any) {
-		// 		this.clearCookies();
-		// 		console.error(err);
-		// 	}
-		// },
-		// logout
-
 		async logout(): Promise<boolean> {
 			const { $api } = useNuxtApp();
 			this.loading = true;
@@ -132,60 +107,68 @@ export const useAuthStore = defineStore('authStore', {
 				const merchant_id = resolveSessionMerchantId(useCookie(KEY.X_MERCHANT_ID).value);
 				const result = isMasterLoginId(merchant_id)
 					? await $api.platformAnnouncement.logout()
-					: { response_code: await $api.auth.logout() };
+					: await $api.auth.logout();
 
 				if (result.response_code === 200) {
-					this.clearCookies();
+					this.user = null;
 				}
 
 				return result.response_code === 200;
-			} catch (err: unknown | ErrorResponse) {
-				return true;
+			} catch {
+				return false;
 			} finally {
 				this.loading = false;
 			}
 		},
 
-		async verify(): Promise<boolean> {
+		async verify(): Promise<'verified' | 'login' | 'unavailable'> {
 			const { $api } = useNuxtApp();
 			this.loading = true;
 			const appUiStore = useAppUiStore();
 
 			try {
-				const merchantCookie = useCookie(KEY.X_MERCHANT_ID);
-				const accessTokenCookie = useCookie(KEY.ACCESS_TOKEN);
-				const merchant_id = resolveSessionMerchantId(merchantCookie.value);
+				const merchant_id = resolveSessionMerchantId(useCookie(KEY.X_MERCHANT_ID).value);
+				if (!merchant_id) return 'login';
 				ensureMerchantIdCookie(merchant_id);
 
-				const accessToken = accessTokenCookie.value?.trim();
-				if (!accessToken) {
-					return false;
+				const platform = isMasterLoginId(merchant_id);
+				let data: VerifyResp;
+				if (import.meta.server) {
+					// Forward a rotated cookie pair from Nitro to the page response.
+					const event = useRequestEvent()!;
+					const response = await $fetch.raw<VerifyResp>(platform ? '/platform/auth/verify' : '/merchant/auth/verify', {
+						method: 'POST',
+						headers: { ...useRequestHeaders(['cookie']), accept: 'application/json' },
+						ignoreResponseError: true,
+					});
+					for (const cookie of response.headers.getSetCookie()) event.node.res.appendHeader('set-cookie', cookie);
+					if (!response.ok) throw getErrorResponse(response._data) ?? response._data;
+					data = response._data!;
+				} else {
+					data = platform ? await $api.platformAnnouncement.verify() : await $api.auth.verify();
 				}
 
-				const data: VerifyResp = isMasterLoginId(merchant_id)
-					? await $api.platformAnnouncement.verify()
-					: await $api.auth.verify({
-							merchant_id,
-							authorization: accessToken ? `Bearer ${accessToken}` : undefined,
-						});
-
-				if (!data.user) {
-					this.clearCookies();
-				}
-
-				this.user = data.user;
+				if (!data?.user?.id || !Array.isArray(data.exclude_routes)) return 'unavailable';
 				appUiStore.setExcludeRoutes(data.exclude_routes);
-
-				return true;
-			} catch (err: unknown | ErrorResponse) {
-				const message = (err as ErrorResponse).message ?? 'Failed to verify session';
-				appUiStore.showToast({
-					color: 'error',
-					icon: ICONS.ERROR_OUTLINE,
-					title: message,
-				});
-
-				return false;
+				this.user = data.user;
+				return 'verified';
+			} catch (err) {
+				const error = err as ErrorResponse;
+				if (error?.statusCode !== 401) return 'unavailable';
+				// The guard also wraps infrastructure failures in 401 responses.
+				switch (error.message) {
+					case 'jwt expired':
+					case 'Token expired':
+					case 'Invalid refresh token':
+					case 'Invalid or expired refresh token':
+					case 'Invalid token':
+					case 'User is not active':
+					case 'Platform mismatch':
+					case 'Platform role required':
+						return 'login';
+					default:
+						return 'unavailable';
+				}
 			} finally {
 				this.loading = false;
 			}
@@ -280,14 +263,6 @@ export const useAuthStore = defineStore('authStore', {
 			} finally {
 				this.loading = false;
 			}
-		},
-
-		clearCookies() {
-			this.user = null;
-			const access_token = useCookie(KEY.ACCESS_TOKEN);
-			access_token.value = null;
-			const merchant_id = useCookie(KEY.X_MERCHANT_ID);
-			merchant_id.value = null;
 		},
 	},
 });
