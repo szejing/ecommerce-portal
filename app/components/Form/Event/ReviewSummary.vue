@@ -3,6 +3,7 @@
 		v-model:open="open"
 		:title="t('eventManagement.storefrontPreview')"
 		:ui="{
+			overlay: 'bg-black/70',
 			content: 'w-[90vw] max-w-none lg:w-[80vw]',
 			body: '@container bg-white p-0 sm:p-0',
 			header: 'gap-2',
