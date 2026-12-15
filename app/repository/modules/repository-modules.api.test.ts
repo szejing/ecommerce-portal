@@ -275,6 +275,18 @@ describe('OrderModule', () => {
 		expect(lastFetch().opts.body).toEqual({ action: OrderResendEmailAction.SHIPPED });
 	});
 
+	it('keeps the ticket delivery request identity and downloads a binary PDF without retries', async () => {
+		const body = { request_id: crypto.randomUUID(), email: 'corrected@example.org' };
+		await mod.getTicketDelivery('ORD/1');
+		expect(lastFetch().url).toBe('/merchant/orders/ORD%2F1/ticket-delivery');
+		await mod.resendTickets('ORD/1', body);
+		expect(lastFetch().url).toBe('/merchant/orders/ORD%2F1/ticket-delivery/resend');
+		expect(lastFetch().opts).toMatchObject({ method: 'POST', body });
+		await mod.downloadTickets('ORD/1');
+		expect(lastFetch().url).toBe('/merchant/orders/ORD%2F1/tickets/pdf');
+		expect(lastFetch().opts).toMatchObject({ method: 'GET', responseType: 'blob', retry: 0 });
+	});
+
 	it('posts a counter sale and its quote', async () => {
 		const body = {
 			biz_date: '2026-11-24',

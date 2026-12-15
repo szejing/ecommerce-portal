@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { OrderResendEmailAction, OrderStatus, OrderType } from 'yeppi-common';
+import { LineType, OrderResendEmailAction, OrderStatus, OrderType } from 'yeppi-common';
 import { ORDER_HISTORY_FILTER_DEBOUNCE_MS, useOrderStore } from '../../app/stores/Order/Order';
 import { ORDERS_SELECTED_STATUSES_STORAGE_KEY } from '../../app/utils/orders-selected-statuses-storage';
 import type { OrderHistory } from '../../app/utils/types/order-history';
@@ -22,6 +22,9 @@ const updateStatus = vi.fn();
 const updatePayments = vi.fn();
 const updateCustomer = vi.fn();
 const updateItems = vi.fn();
+const getTicketDelivery = vi.fn();
+const resendTickets = vi.fn();
+const downloadTickets = vi.fn();
 const resendOrderEmail = vi.fn();
 const getBillDetailsByOrderNo = vi.fn();
 const updateSaleStatus = vi.fn();
@@ -67,6 +70,9 @@ describe('useOrderStore', () => {
 		updatePayments.mockReset();
 		updateCustomer.mockReset();
 		updateItems.mockReset();
+		getTicketDelivery.mockReset();
+		resendTickets.mockReset();
+		downloadTickets.mockReset();
 		resendOrderEmail.mockReset();
 		getBillDetailsByOrderNo.mockReset();
 		updateSaleStatus.mockReset();
@@ -87,6 +93,9 @@ describe('useOrderStore', () => {
 					updatePayments,
 					updateCustomer,
 					updateItems,
+					getTicketDelivery,
+					resendTickets,
+					downloadTickets,
 					resendCurrentStatusEmail: resendOrderEmail,
 				},
 				sale: {
@@ -101,6 +110,65 @@ describe('useOrderStore', () => {
 		(globalThis as unknown as { document: unknown }).document = {
 			createElement: () => ({ href: '', download: '', click }),
 		};
+	});
+
+	it('isolates ticket permission failures and skips ordinary orders', async () => {
+		const store = useOrderStore();
+		getOrderByOrderNo.mockResolvedValueOnce({ order: order('A') }).mockResolvedValueOnce({ order: { ...order('B'), items: [{ line_type: LineType.TICKET }] } });
+		await store.open('A', 'order');
+		expect(getTicketDelivery).not.toHaveBeenCalled();
+		getTicketDelivery.mockRejectedValueOnce(new Error('Forbidden'));
+		await store.open('B', 'order');
+		expect(getTicketDelivery).toHaveBeenCalledWith('B');
+		expect(store.current?.order_no).toBe('B');
+		expect(store.ticketDelivery).toBeUndefined();
+		await store.downloadTickets();
+		expect(downloadTickets).not.toHaveBeenCalled();
+	});
+
+	it('blocks automatic retries and duplicate sends, preserving the buyer and cumulative attempts', async () => {
+		const store = useOrderStore();
+		getOrderByOrderNo.mockResolvedValue({ order: { ...order('T'), metadata: { ticket_event_id: 'event' } } });
+		const failed = { status: 'failed', attempt_count: 4, can_resend: true, email: 'buyer@example.org' };
+		getTicketDelivery.mockResolvedValueOnce({ ...failed, attempt_count: 3, next_retry_at: '2026-12-16T00:00:00Z' }).mockResolvedValueOnce(failed);
+		await store.open('T', 'order');
+		await store.resendTickets('blocked');
+		expect(resendTickets).not.toHaveBeenCalled();
+		await store.loadTicketDelivery();
+		resendTickets.mockResolvedValueOnce({ ...failed, status: 'sent', attempt_count: 5 });
+		await Promise.all([store.resendTickets('request', 'new@example.org'), store.resendTickets('duplicate')]);
+		expect(resendTickets).toHaveBeenCalledTimes(1);
+		expect(resendTickets).toHaveBeenCalledWith('T', { request_id: 'request', email: 'new@example.org' });
+		expect(store.ticketDelivery).toMatchObject({ status: 'sent', attempt_count: 5, email: failed.email });
+		store.closeSession();
+		expect(store.ticketDelivery).toBeUndefined();
+	});
+
+	it('discards ticket responses when staff leave the order', async () => {
+		const store = useOrderStore();
+		getOrderByOrderNo.mockResolvedValue({ order: { ...order('T'), metadata: { ticket_event_id: 'event' } } });
+		getTicketDelivery.mockResolvedValue({ status: 'sent', can_download: true });
+		await store.open('T', 'order');
+		const pending = deferred<Blob>();
+		downloadTickets.mockReturnValueOnce(pending.promise);
+		const download = store.downloadTickets();
+		store.closeSession();
+		pending.resolve(new Blob(['%PDF'], { type: 'application/pdf' }));
+		await download;
+		expect(click).not.toHaveBeenCalled();
+		expect(store.ticketDelivery).toBeUndefined();
+	});
+
+	it('downloads an eligible historical ticket PDF and releases its URL', async () => {
+		const store = useOrderStore();
+		getBillDetailsByOrderNo.mockResolvedValue({ bill: { ...order('S'), items: [{ line_type: LineType.TICKET }] } });
+		getTicketDelivery.mockResolvedValue({ status: 'ready', attempt_count: 0, can_download: true });
+		await store.open('S', 'sale');
+		downloadTickets.mockResolvedValueOnce(new Blob(['%PDF'], { type: 'application/pdf' }));
+		await store.downloadTickets();
+		expect(downloadTickets).toHaveBeenCalledWith('S');
+		expect(click).toHaveBeenCalledOnce();
+		expect(revokeObjectURL).toHaveBeenCalledWith('blob:orders');
 	});
 
 	it('debounces search intent for 500 ms and refreshes page one once', async () => {

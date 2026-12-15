@@ -1,3 +1,4 @@
+import type { TicketDeliveryResp } from './models/response/ticket-delivery.resp';
 import type { ItemModel } from '~/utils/models/item.model';
 import HttpFactory from '../../factory';
 import MerchantRoutes from '../../routes.client';
@@ -121,6 +122,22 @@ class OrderModule extends HttpFactory {
 			method: 'PATCH',
 			url: `${this.RESOURCE.UpdateOrderItems(encodeURIComponent(order_no))}`,
 			body: { customer_no, items },
+		});
+	}
+
+	async getTicketDelivery(order_no: string): Promise<TicketDeliveryResp> {
+		return this.call<TicketDeliveryResp>({ method: 'GET', url: this.RESOURCE.TicketDelivery(encodeURIComponent(order_no)) });
+	}
+
+	async resendTickets(order_no: string, body: { request_id: string; email?: string }): Promise<TicketDeliveryResp> {
+		return this.call<TicketDeliveryResp>({ method: 'POST', url: this.RESOURCE.ResendTickets(encodeURIComponent(order_no)), body });
+	}
+
+	async downloadTickets(order_no: string): Promise<Blob> {
+		return this.call<Blob>({
+			method: 'GET',
+			url: this.RESOURCE.TicketsPdf(encodeURIComponent(order_no)),
+			fetchOptions: { responseType: 'blob', retry: 0 },
 		});
 	}
 

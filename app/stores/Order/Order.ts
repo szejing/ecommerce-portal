@@ -1,6 +1,8 @@
+import type { TicketDeliveryResp } from '~/repository/modules/order/models/response/ticket-delivery.resp';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import {
+	LineType,
 	defaultOrderRelations,
 	getFormattedDate,
 	removeDuplicateExpands,
@@ -158,6 +160,8 @@ export const useOrderStore = defineStore('orderStore', () => {
 	const urgentCustomerRequestsLoadingState = ref(false);
 	const urgentFailureState = ref<RequestFailure>();
 
+	const ticketDelivery = ref<TicketDeliveryResp>();
+	const ticketAction = ref<'resend' | 'download'>();
 	const currentState = ref<OrderHistory>();
 	const notFoundState = ref(false);
 	const ownerState = ref<OrderHistoryOwner>('order');
@@ -458,6 +462,10 @@ export const useOrderStore = defineStore('orderStore', () => {
 				return { status: 'completed' };
 			}
 			currentState.value = record;
+			ticketDelivery.value = undefined;
+			if (record.metadata?.ticket_event_id || record.items?.some(item => item.line_type === LineType.TICKET)) {
+				await loadTicketDelivery();
+			}
 			return { status: 'completed' };
 		} catch (error) {
 			if (!silent) {
@@ -577,7 +585,64 @@ export const useOrderStore = defineStore('orderStore', () => {
 		}
 	}
 
+	async function loadTicketDelivery(): Promise<OrderHistorySessionOutcome> {
+		const record = currentState.value;
+		if (!record) return { status: 'rejected', failure: { kind: 'missing_session' } };
+		try {
+			const delivery = await useNuxtApp().$api.order.getTicketDelivery(record.order_no);
+			if (record === currentState.value) ticketDelivery.value = delivery;
+			return { status: 'completed' };
+		} catch (error) {
+			// A restricted ticket endpoint must not prevent viewing the rest of the order.
+			if (record === currentState.value) ticketDelivery.value = undefined;
+			return { status: 'failed', failure: requestFailure(error) };
+		}
+	}
+
+	async function resendTickets(request_id: string, email?: string): Promise<OrderHistorySessionOutcome> {
+		const record = currentState.value;
+		const delivery = ticketDelivery.value;
+		if (!record || !delivery?.can_resend || delivery.next_retry_at || ['pending', 'sending'].includes(delivery.status) || ticketAction.value) {
+			return { status: 'rejected', failure: { kind: 'cooldown' } };
+		}
+		ticketAction.value = 'resend';
+		try {
+			const result = await useNuxtApp().$api.order.resendTickets(record.order_no, { request_id, email });
+			if (record !== currentState.value) return { status: 'rejected', failure: { kind: 'missing_session' } };
+			ticketDelivery.value = result;
+			return { status: 'completed' };
+		} catch (error) {
+			return { status: 'failed', failure: requestFailure(error) };
+		} finally {
+			ticketAction.value = undefined;
+		}
+	}
+
+	async function downloadTickets(): Promise<OrderHistorySessionOutcome> {
+		const record = currentState.value;
+		if (!record || !ticketDelivery.value?.can_download || ticketAction.value) return { status: 'rejected', failure: { kind: 'cooldown' } };
+		ticketAction.value = 'download';
+		let objectUrl: string | undefined;
+		try {
+			const pdf = await useNuxtApp().$api.order.downloadTickets(record.order_no);
+			if (record !== currentState.value) return { status: 'rejected', failure: { kind: 'missing_session' } };
+			if (!pdf?.size || pdf.type !== 'application/pdf') throw new Error('Ticket PDF unavailable');
+			objectUrl = URL.createObjectURL(pdf);
+			const anchor = document.createElement('a');
+			anchor.href = objectUrl;
+			anchor.download = `Tickets-${record.order_no}.pdf`;
+			anchor.click();
+			return { status: 'completed' };
+		} catch (error) {
+			return { status: 'failed', failure: requestFailure(error) };
+		} finally {
+			if (objectUrl) URL.revokeObjectURL(objectUrl);
+			ticketAction.value = undefined;
+		}
+	}
+
 	function closeSession(): void {
+		ticketDelivery.value = undefined;
 		currentState.value = undefined;
 		notFoundState.value = false;
 		sessionFailureState.value = undefined;
@@ -665,6 +730,11 @@ export const useOrderStore = defineStore('orderStore', () => {
 		updatePayments,
 		updateCustomer,
 		updateItems,
+		ticketDelivery,
+		ticketAction,
+		loadTicketDelivery,
+		resendTickets,
+		downloadTickets,
 		resendCurrentStatusEmail,
 		closeSession,
 		dispose,

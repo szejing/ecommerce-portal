@@ -113,6 +113,16 @@
 							@submit="handleUpdateOrderStatus"
 						/> -->
 
+						<ZSectionOrderDetailEventTickets
+							v-if="ticketDelivery"
+							:key="record.order_no"
+							:delivery="ticketDelivery"
+							:action="ticketAction"
+							@resend="handleTicketResend"
+							@download="handleTicketDownload"
+							@refresh="refreshTicketDelivery"
+						/>
+
 						<ZSectionOrderDetailCustomerEmail
 							v-if="resend_email_action"
 							:description="resend_email_description"
@@ -164,6 +174,16 @@
 									@submit="handleUpdateOrderStatus"
 								/> -->
 
+								<ZSectionOrderDetailEventTickets
+									v-if="ticketDelivery"
+									:key="record.order_no"
+									:delivery="ticketDelivery"
+									:action="ticketAction"
+									@resend="handleTicketResend"
+									@download="handleTicketDownload"
+									@refresh="refreshTicketDelivery"
+								/>
+
 								<ZSectionOrderDetailCustomerEmail
 									v-if="resend_email_action"
 									:description="resend_email_description"
@@ -198,7 +218,7 @@ import { useMediaQuery } from '@vueuse/core';
 
 const orderStore = useOrderStore();
 const fulfillmentStore = useFulfillmentStore();
-const { current: order, notFound: order_not_found, sessionLoading, updating, resendingEmail, refreshing, refreshCooldown } = storeToRefs(orderStore);
+const { current: order, notFound: order_not_found, sessionLoading, updating, resendingEmail, ticketDelivery, ticketAction, refreshing, refreshCooldown } = storeToRefs(orderStore);
 const { updating: fulfillmentUpdating } = storeToRefs(fulfillmentStore);
 const workbenchUpdating = computed(() => updating.value || fulfillmentUpdating.value);
 
@@ -426,6 +446,26 @@ const handleUpdateOrderStatus = async () => {
 	}
 
 	await executeOrderStatusUpdate(new_order_status.value);
+};
+
+const refreshTicketDelivery = async () => {
+	const outcome = await orderStore.loadTicketDelivery();
+	if (outcome.status === 'failed') failedNotification('Unable to refresh ticket delivery.');
+};
+
+const handleTicketResend = async (requestId: string, email?: string) => {
+	const outcome = await orderStore.resendTickets(requestId, email);
+	if (outcome.status === 'failed') failedNotification('Unable to confirm delivery. Refresh the ticket status before trying again.');
+	if (outcome.status !== 'completed') return;
+	if (ticketDelivery.value?.status === 'sent') successNotification('Tickets sent.');
+	else if (ticketDelivery.value?.status === 'failed') failedNotification(ticketDelivery.value.failure_reason || 'Ticket email failed.');
+	await getOrderDetails();
+};
+
+const handleTicketDownload = async () => {
+	const outcome = await orderStore.downloadTickets();
+	if (outcome.status === 'failed') failedNotification('Unable to download tickets.');
+	if (outcome.status === 'completed') await getOrderDetails();
 };
 
 const handleResendCurrentStatusEmail = async () => {
