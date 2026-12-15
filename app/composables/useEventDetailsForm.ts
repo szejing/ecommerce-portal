@@ -1,6 +1,6 @@
 import { ParticipantInformationPolicy } from 'yeppi-common';
 import { dir } from '~/utils/constants/dir';
-import { appendEventThumbnails, eventThumbnailUrls, uniqueImageFile, withoutEventThumbnail } from '~/utils/event-thumbnails';
+import { eventThumbnailUrls, uniqueImageFile } from '~/utils/event-thumbnails';
 import { defaultEventSalesStart, initialEventDetailsForm, type EventDetailsSource, type MerchantEvent } from '~/utils/event-form';
 
 export function useEventBusy() {
@@ -34,7 +34,7 @@ export function useEventDetailsForm(event?: EventDetailsSource | null) {
 		});
 	}
 	const thumbnailUrls = ref<string[]>(eventThumbnailUrls(event));
-	const pendingThumbnails = ref<File[]>([]);
+	const pendingThumbnails = ref<(string | File)[]>(thumbnailUrls.value);
 	const thumbnailDropzoneKey = ref(0);
 	const settingsStore = useSettingStore();
 	const policies = computed(() => {
@@ -55,7 +55,7 @@ export function useEventDetailsForm(event?: EventDetailsSource | null) {
 
 	function applyThumbnails(next?: EventDetailsSource | null) {
 		thumbnailUrls.value = eventThumbnailUrls(next);
-		pendingThumbnails.value = [];
+		pendingThumbnails.value = thumbnailUrls.value;
 		thumbnailDropzoneKey.value += 1;
 	}
 
@@ -64,26 +64,26 @@ export function useEventDetailsForm(event?: EventDetailsSource | null) {
 		applyThumbnails(next);
 	}
 
-	function setPendingThumbnails(files: File[]) {
+	function setPendingThumbnails(files: (string | File)[]) {
 		pendingThumbnails.value = files;
 	}
 
-	function removeThumbnail(removed: unknown) {
-		thumbnailUrls.value = withoutEventThumbnail(thumbnailUrls.value, removed);
-	}
-
 	async function resolveThumbnailUrls() {
-		const uploaded: string[] = [];
+		const urls: string[] = [];
 		for (const file of pendingThumbnails.value) {
+			if (typeof file === 'string') {
+				urls.push(file);
+				continue;
+			}
 			const { image } = await useNuxtApp().$api.image.upload(uniqueImageFile(file), `${dir.events}/thumbnails`);
 			if (!image?.url) throw new Error(t('eventManagement.imageUploadFailed'));
-			uploaded.push(image.url);
+			urls.push(image.url);
 		}
-		return appendEventThumbnails(thumbnailUrls.value, uploaded);
+		return urls;
 	}
 
 	return {
-		form, policies, thumbnailUrls, thumbnailDropzoneKey, setPendingThumbnails, removeThumbnail,
+		form, policies, thumbnailUrls, thumbnailDropzoneKey, setPendingThumbnails,
 		resolveThumbnailUrls, applyThumbnails, applyEvent,
 	};
 }

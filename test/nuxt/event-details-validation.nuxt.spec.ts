@@ -3,6 +3,8 @@ import { reactive } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { EventAddonQuantityMode, EventAddonRequirement } from 'yeppi-common';
+import DetailsSection from '~/components/Z/Input/Event/DetailsSection.vue';
+import ZDropzone from '~/components/Z/Dropzone/index.vue';
 import DetailsLayout from '~/components/Form/Event/DetailsLayout.vue';
 import ScheduleSection from '~/components/Z/Input/Event/ScheduleSection.vue';
 import DatePicker from '~/components/Z/DatePicker.vue';
@@ -49,7 +51,7 @@ it('shows inline event errors and submits after correction', async () => {
 	expect(wrapper.text()).toContain('Enter a longitude between -180 and 180.');
 	expect(wrapper.get('#event-section-additional-settings').text()).toContain('Enter a valid HTTP or HTTPS URL');
 
-	await wrapper.get('#event-section-details input').setValue('Festival');
+	await wrapper.get('#event-section-details input[name="name"]').setValue('Festival');
 	await wrapper.get('input[name="venue"]').setValue('   ');
 	await wrapper.get('input[name="latitude"]').setValue('-90');
 	await wrapper.get('input[name="longitude"]').setValue('180');
@@ -117,4 +119,57 @@ it('keeps the early bird cutoff inclusive and ties the start to ticket sales', a
 	expect(wrapper.find('dl').exists()).toBe(false);
 	await toggle.trigger('click');
 	expect(eventDetailsPayload(state, [])).toMatchObject({ early_bird_start: null, early_bird_end: null });
+});
+
+it('opens the mobile review in a dialog with the current draft and no nested expand button', async () => {
+	const wrapper = await mountSuspended(DetailsLayout, {
+		props: {
+			state: reactive(initialEventDetailsForm()),
+			policies: [],
+			thumbnailUrls: [],
+			thumbnailDropzoneKey: 0,
+			saveTicketType: async () => '',
+			addonRequirement: EventAddonRequirement.OPTIONAL,
+			addonQuantityMode: EventAddonQuantityMode.ANY_QTY,
+		},
+		global: { stubs: { ZInputProductLongDescriptionEditor: true, ZDropzone: true, ZInputEventTicketTypesSection: true } },
+	});
+
+	await wrapper.get('#event-section-details input[name="name"]').setValue('City Festival');
+	await wrapper.get('aside button[aria-haspopup="dialog"]').trigger('click');
+	await flushPromises();
+	const dialog = document.querySelector('[role="dialog"]');
+	expect(dialog?.textContent).toContain('City Festival');
+	expect(dialog?.querySelector('details')).toBeTruthy();
+	expect(dialog?.querySelector('[aria-label="Expand preview"]')).toBeNull();
+	expect(wrapper.emitted('submit')).toBeUndefined();
+	wrapper.unmount();
+});
+
+it('keeps the replacement cover first when adding and deleting gallery images', async () => {
+	const wrapper = await mountSuspended(DetailsSection, {
+		props: {
+			state: initialEventDetailsForm(),
+			thumbnailUrls: ['/cover.jpg', '/saved.jpg'],
+			thumbnailDropzoneKey: 0,
+		},
+		global: { stubs: { ZInputProductLongDescriptionEditor: true } },
+	});
+	const zones = wrapper.findAllComponents(ZDropzone);
+	expect(zones).toHaveLength(2);
+	const cover = zones[0]!;
+	const gallery = zones[1]!;
+	expect(cover.props('multiple')).toBe(false);
+	expect(gallery.props('multiple')).toBe(true);
+	const first = new File(['cover'], 'new.jpg');
+	const second = new File(['gallery'], 'other.jpg');
+	gallery.vm.$emit('files-selected', [second], ['blob:other']);
+	cover.vm.$emit('files-selected', [first], ['blob:new']);
+	expect(wrapper.emitted('files-selected')?.at(-1)).toEqual([
+		[first, '/saved.jpg', second], ['blob:new', '/saved.jpg', 'blob:other'],
+	]);
+	gallery.vm.$emit('delete-image', '/saved.jpg');
+	expect(wrapper.emitted('files-selected')?.at(-1)).toEqual([[first, second], ['blob:new', 'blob:other']]);
+	cover.vm.$emit('files-selected', [], []);
+	expect(wrapper.emitted('files-selected')?.at(-1)).toEqual([[second], ['blob:other']]);
 });

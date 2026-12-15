@@ -18,10 +18,8 @@ export function eventThumbnailUrls(event: EventThumbnailSource): string[] {
 	if (listed.length) return listed.slice(0, EVENT_THUMBNAIL_MAX);
 
 	const fromImages = trimUrls((event?.images ?? []).map((image) => image?.url));
-	if (fromImages.length) return fromImages.slice(0, EVENT_THUMBNAIL_MAX);
-
 	const cover = event?.thumbnail_url?.trim() || event?.thumbnail?.url?.trim();
-	return cover ? [cover] : [];
+	return appendEventThumbnails(cover ? [cover] : [], fromImages.filter((url) => url !== cover));
 }
 
 export function appendEventThumbnails(existing: string[], uploaded: string[]): string[] {

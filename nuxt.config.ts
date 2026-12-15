@@ -2,8 +2,11 @@ import { fileURLToPath } from 'node:url';
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 const isProductionBuild = process.env.NODE_ENV === 'production';
+const isVitest = process.env.VITEST === 'true';
 
 export default defineNuxtConfig({
+	// The test runner also starts Nuxt. Keep its generated files out of the running Portal.
+	...(isVitest && { buildDir: '.cache/nuxt-test' }),
 	modules: [
 		...(isProductionBuild ? [] : ['@nuxt/test-utils/module']),
 		'@pinia/nuxt',
@@ -110,6 +113,8 @@ export default defineNuxtConfig({
 	},
 
 	vite: {
+		cacheDir: isVitest ? 'node_modules/.cache/vite-test' : 'node_modules/.cache/vite-portal',
+		...(isVitest && { server: { hmr: false } }),
 		resolve: {
 			// Prefer "browser" entry for client build so yeppi-common uses browser-safe bundle (no Node crypto).
 			conditions: ['browser', 'import', 'module', 'default'],

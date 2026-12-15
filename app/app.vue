@@ -1,7 +1,18 @@
 <template>
 	<UApp :toaster="toastToaster">
 		<NuxtRouteAnnouncer />
-		<NuxtLayout>
+		<main v-if="authStore.verificationUnavailable" class="flex min-h-dvh items-center justify-center bg-elevated/30 p-5">
+			<UCard class="w-full max-w-sm text-center" :ui="{ body: 'space-y-4' }">
+				<UIcon name="i-lucide-cloud-off" class="size-10 text-muted" />
+				<div role="alert">
+					<h1 class="text-xl font-semibold">{{ t('auth.serverUnreachableTitle') }}</h1>
+					<p class="mt-2 text-sm text-muted">{{ t('auth.serverUnreachableDescription') }}</p>
+				</div>
+				<UButton block icon="i-lucide-refresh-cw" @click="retryVerification">{{ t('error.tryAgain') }}</UButton>
+				<NuxtLink to="/login" class="text-sm text-muted hover:underline">{{ t('auth.backToLogin') }}</NuxtLink>
+			</UCard>
+		</main>
+		<NuxtLayout v-else>
 			<NuxtLoadingIndicator color="repeating-linear-gradient(to right,#C2C9FF 0%,#402E7A 100%)" />
 			<NuxtPage />
 		</NuxtLayout>
@@ -14,6 +25,15 @@ import { ICONS } from '~/utils/icons';
 import { getToastProgress, toastToaster } from '~/utils/toast-appearance';
 
 const toast = useToast();
+const { t } = useI18n();
+const authStore = useAuthStore();
+
+function retryVerification() {
+	if (authStore.verificationUnavailable) window.location.reload();
+}
+
+onMounted(() => window.addEventListener('online', retryVerification));
+onUnmounted(() => window.removeEventListener('online', retryVerification));
 
 const appUiStore = useAppUiStore();
 const { toastNotification, modal } = storeToRefs(appUiStore);

@@ -26,6 +26,10 @@ describe('event thumbnails', () => {
 			],
 		})).toEqual(['https://cdn.example/cover.webp', 'https://cdn.example/gallery.webp']);
 		expect(eventThumbnailUrls({
+			thumbnail: { url: 'https://cdn.example/cover.webp' },
+			images: [{ url: 'https://cdn.example/gallery.webp' }, { url: 'https://cdn.example/cover.webp' }],
+		})).toEqual(['https://cdn.example/cover.webp', 'https://cdn.example/gallery.webp']);
+		expect(eventThumbnailUrls({
 			thumbnail: { url: 'https://cdn.example/only-cover.webp' },
 		})).toEqual(['https://cdn.example/only-cover.webp']);
 	});

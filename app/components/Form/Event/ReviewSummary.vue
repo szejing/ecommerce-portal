@@ -1,30 +1,31 @@
 <template>
-	<UCard class="rounded-xl shadow-sm ring-default">
-		<template #header>
-			<div class="flex items-start gap-2">
-				<UIcon name="i-lucide-clipboard-check" class="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
-				<div>
-					<h2 class="text-lg font-semibold text-highlighted">{{ t('eventManagement.reviewTitle') }}</h2>
-					<p class="mt-1 text-sm text-toned">{{ t('eventManagement.reviewHelp') }}</p>
-				</div>
+	<UCard class="overflow-hidden rounded-xl shadow-sm" :ui="{ body: 'p-0 sm:p-0', header: 'p-3 sm:p-3' }">
+		<template v-if="!embedded" #header>
+			<div class="flex items-center justify-between gap-2">
+				<h2 class="font-semibold text-highlighted">{{ t('eventManagement.storefrontPreview') }}</h2>
+				<UButton
+					icon="i-lucide-expand"
+					color="neutral"
+					variant="ghost"
+					:aria-label="t('eventManagement.expandPreview')"
+					:title="t('eventManagement.expandPreview')"
+					@click="expanded = true"
+				/>
 			</div>
 		</template>
-		<div class="@container space-y-5 wrap-anywhere">
+		<StorefrontPreview v-bind="preview" />
+		<UModal v-if="!embedded" v-model:open="expanded" :title="t('eventManagement.storefrontPreview')" :ui="{ content: 'sm:max-w-5xl', body: 'p-0 sm:p-0' }">
+			<template #body>
+				<StorefrontPreview v-bind="preview" />
+			</template>
+		</UModal>
+		<details class="@container space-y-5 border-t border-default p-4 wrap-anywhere">
+			<summary class="cursor-pointer font-semibold text-highlighted">{{ t('eventManagement.reviewTitle') }}</summary>
 			<section v-for="group in groups" :key="group.title">
 				<h3 class="flex items-center gap-2 rounded-lg bg-elevated px-3 py-2 text-sm font-semibold text-highlighted">
 					<UIcon :name="group.icon" class="size-4 shrink-0 text-primary" aria-hidden="true" />
 					{{ group.title }}
 				</h3>
-				<div v-if="group.showImages && imageUrls.length" class="mt-3 flex flex-wrap gap-2">
-					<img
-						v-for="(url, index) in imageUrls"
-						:key="url"
-						:src="url"
-						:alt="`${t('eventManagement.thumbnails')} ${index + 1}`"
-						class="size-14 rounded-lg border border-default object-cover"
-						@error="onImageError"
-					/>
-				</div>
 				<dl class="divide-y divide-default text-sm">
 					<div v-for="row in group.rows" :key="row.label" class="grid gap-0.5 py-2 last:pb-0" :class="{ '@xs:grid-cols-[2fr_3fr] @xs:gap-3': !group.schedule }">
 						<dt class="text-toned">{{ row.label }}</dt>
@@ -58,20 +59,39 @@
 					<p v-if="ticket.description" class="mt-3 whitespace-pre-line text-toned">{{ ticket.description }}</p>
 				</article>
 			</section>
-		</div>
+		</details>
 	</UCard>
 </template>
 
 <script setup lang="ts">
+import StorefrontPreview from './StorefrontPreview.vue';
 import { ticketDescriptionPlain, type EventDetailsForm, type EventPolicyOption, type EventTicketTypeInput } from '~/utils/event-form';
 
 const props = defineProps<{
+	embedded?: boolean;
 	state: EventDetailsForm;
 	policies: EventPolicyOption[];
 	imageUrls: string[];
 	ticketTypes?: EventTicketTypeInput[];
 }>();
 const { t } = useI18n();
+const expanded = ref(false);
+const preview = computed(() => {
+	const active = props.ticketTypes?.filter((ticket) => ticket.is_active) ?? [];
+	const cheapest = active.slice().sort((a, b) => a.price - b.price)[0];
+	return {
+		state: props.state,
+		imageUrls: props.imageUrls,
+		date: dateRange(props.state.starts_at, props.state.ends_at),
+		fromPrice: cheapest ? formatMoney(cheapest.price, cheapest.currency_code) : '',
+		tickets: active.map((ticket) => ({
+			name: ticket.name,
+			description: ticket.description,
+			price: formatMoney(ticket.price, ticket.currency_code),
+		})),
+	};
+});
+
 // These are event-local input values; do not convert them to the browser's time zone.
 function dateRange(start: string, end: string, sales = false) {
 	const from = start.slice(0, 10) || t(sales ? 'eventManagement.salesOpenDefault' : 'common.notSet');
@@ -86,7 +106,6 @@ const requirements = computed(() => [
 const groups = computed(() => [
 	{
 		icon: 'i-lucide-map-pin',
-		showImages: true,
 		title: t('eventManagement.eventDetails'),
 		rows: [
 			{ label: t('eventManagement.name'), value: props.state.name },
@@ -139,15 +158,9 @@ const tickets = computed(() =>
 
 function formatMoney(value: number, currency: string) {
 	try {
-		return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value);
+		return new Intl.NumberFormat(currency === 'MYR' ? 'en-MY' : undefined, { style: 'currency', currency }).format(value);
 	} catch {
 		return `${currency} ${value}`;
 	}
-}
-
-function onImageError(event: Event) {
-	const image = event.target as HTMLImageElement;
-	image.onerror = null;
-	image.src = '/svg/product-holder.svg';
 }
 </script>

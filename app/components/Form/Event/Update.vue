@@ -33,7 +33,6 @@
 			:save-ticket-type="onSaveType"
 			@submit="save"
 			@files-selected="setPendingThumbnails"
-			@delete-image="removeThumbnail"
 			@addon-add="addAddon"
 			@addon-assign="assignAddon"
 			@addon-move="reorderAddon"
@@ -147,7 +146,7 @@ const {
 	refundOpen, refundTickets, refundReference, refundQuote, cashChargeRefund, refundTotal, orderFilter,
 	ticketPage, data, ticketList, ticketStatus, ticketError, loadTickets,
 	form, policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,
-	openRefund, recordRefund, uploadPolicy, thumbnailUrls, thumbnailDropzoneKey, setPendingThumbnails, removeThumbnail,
+	openRefund, recordRefund, uploadPolicy, thumbnailUrls, thumbnailDropzoneKey, setPendingThumbnails,
 	addonRequirement, addonQuantityMode, addonRows, addAddon, assignAddon, reorderAddon, removeAddon, saveAddons,
 } = editor;
 const { open: emailOpen, draft, preview, result, busy: emailBusy, failure: emailFailure, previewEmail, sendEmail } = email;

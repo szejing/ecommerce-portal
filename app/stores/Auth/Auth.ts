@@ -13,6 +13,7 @@ export const useAuthStore = defineStore('authStore', {
 		loading: false as boolean,
 		user: null as User | null,
 		serverReachabilityError: false as boolean,
+		verificationUnavailable: false,
 	}),
 	getters: {
 		hasCustomStaffRoles: (state) => Boolean(state.user?.staff_role_ids?.length),
@@ -163,6 +164,7 @@ export const useAuthStore = defineStore('authStore', {
 					case 'Invalid or expired refresh token':
 					case 'Invalid token':
 					case 'User is not active':
+					case 'Merchant ID not found for platform':
 					case 'Platform mismatch':
 					case 'Platform role required':
 						return 'login';

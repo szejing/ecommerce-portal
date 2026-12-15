@@ -179,7 +179,7 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 		ticketPage, data, fetchError, refresh, ticketList, ticketStatus, ticketError, loadTickets,
 		form: details.form, policies: details.policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,
 		openRefund, recordRefund, uploadPolicy, thumbnailUrls: details.thumbnailUrls, thumbnailDropzoneKey: details.thumbnailDropzoneKey,
-		setPendingThumbnails: details.setPendingThumbnails, removeThumbnail: details.removeThumbnail,
+		setPendingThumbnails: details.setPendingThumbnails,
 		...addons, saveAddons,
 	};
 }

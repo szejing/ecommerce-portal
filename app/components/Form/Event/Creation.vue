@@ -14,7 +14,6 @@
 		:save-ticket-type="saveTicketType"
 		@submit="save"
 		@files-selected="setPendingThumbnails"
-		@delete-image="removeThumbnail"
 		@ticket-type-remove="removeTicketTypeDraft"
 		@addon-add="addAddon"
 		@addon-assign="assignAddon"
@@ -28,7 +27,7 @@ import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.
 
 const formRef = ref<{ submit: () => Promise<void> } | null>(null);
 const {
-	form, policies, failure, busy, thumbnailUrls, thumbnailDropzoneKey, save, setPendingThumbnails, removeThumbnail,
+	form, policies, failure, busy, thumbnailUrls, thumbnailDropzoneKey, save, setPendingThumbnails,
 	ticketTypes, saveTicketTypeDraft, removeTicketTypeDraft,
 	isFullPackage, addonRequirement, addonQuantityMode, addonRows, addAddon, assignAddon, reorderAddon, removeAddon,
 } = useEventCreate();

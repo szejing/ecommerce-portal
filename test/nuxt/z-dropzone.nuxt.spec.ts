@@ -54,5 +54,8 @@ describe('ZDropzone', () => {
 		await flushPromises();
 
 		expect(wrapper.findAll('.preview-item')).toHaveLength(2);
+		await wrapper.findAll('button.delete-button')[1]!.trigger('click');
+		expect(wrapper.findAll('.preview-item')).toHaveLength(1);
+		expect(wrapper.get('img').attributes('src')).toBe('blob:added');
 	});
 });

@@ -13,9 +13,14 @@
 						@update:model-value="scrollToSection($event)"
 					/>
 				</UFormField>
-				<UButton color="neutral" variant="outline" icon="i-lucide-clipboard-check" class="min-h-11 shrink-0" @click="scrollToSection('event-section-review')">
-					{{ t('eventManagement.reviewAction') }}
-				</UButton>
+				<UModal fullscreen :title="t('eventManagement.storefrontPreview')" :ui="{ body: 'p-0 sm:p-0' }">
+					<UButton color="neutral" variant="outline" icon="i-lucide-clipboard-check" class="min-h-11 shrink-0">
+						{{ t('eventManagement.reviewAction') }}
+					</UButton>
+					<template #body>
+						<FormEventReviewSummary embedded :state="state" :policies="policies" :image-urls="reviewImageUrls" :ticket-types="ticketTypes" />
+					</template>
+				</UModal>
 			</div>
 			<div class="sticky top-4 hidden lg:block">
 				<UStepper
@@ -56,7 +61,6 @@
 						:thumbnail-urls="thumbnailUrls"
 						:thumbnail-dropzone-key="thumbnailDropzoneKey"
 						@files-selected="onFilesSelected"
-						@delete-image="emit('delete-image', $event)"
 					/>
 				</section>
 				<section
@@ -125,12 +129,7 @@
 			</section>
 		</div>
 
-		<aside
-			id="event-section-review"
-			tabindex="-1"
-			:aria-label="t('eventManagement.reviewTitle')"
-			class="min-w-0 scroll-mt-4 rounded-xl focus-visible:outline-2 focus-visible:outline-primary lg:col-span-3"
-		>
+		<aside :aria-label="t('eventManagement.reviewTitle')" class="hidden min-w-0 lg:col-span-3 lg:block">
 			<div class="lg:sticky lg:top-4">
 				<FormEventReviewSummary :state="state" :policies="policies" :image-urls="reviewImageUrls" :ticket-types="ticketTypes" />
 			</div>
@@ -179,8 +178,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
 	'submit': [];
-	'files-selected': [files: File[]];
-	'delete-image': [removed: unknown];
+	'files-selected': [images: (string | File)[]];
 	'ticket-type-remove': [key: string];
 	'addon-add': [product: Product];
 	'addon-assign': [code: string, ids: string[]];
@@ -271,22 +269,16 @@ const sectionSteps = computed<(StepperItem & { value: string; required: boolean 
 	})),
 );
 const activeSection = ref('event-section-details');
-const pendingImageUrls = ref<string[]>([]);
-const reviewImageUrls = computed(() => [...props.thumbnailUrls, ...pendingImageUrls.value]);
+const reviewImageUrls = ref(props.thumbnailUrls);
 
-function onFilesSelected(files: File[]) {
-	pendingImageUrls.value.forEach((url) => URL.revokeObjectURL(url));
-	pendingImageUrls.value = files.map((file) => URL.createObjectURL(file));
-	emit('files-selected', files);
+function onFilesSelected(images: (string | File)[], previews: string[]) {
+	reviewImageUrls.value = previews;
+	emit('files-selected', images);
 }
 
-watch(
-	() => props.thumbnailDropzoneKey,
-	() => {
-		pendingImageUrls.value.forEach((url) => URL.revokeObjectURL(url));
-		pendingImageUrls.value = [];
-	},
-);
+watch(() => props.thumbnailDropzoneKey, () => {
+	reviewImageUrls.value = props.thumbnailUrls;
+});
 
 function onSectionSelect(value: string | number | undefined) {
 	if (typeof value !== 'string') return;
@@ -345,7 +337,6 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
 	observer?.disconnect();
-	pendingImageUrls.value.forEach((url) => URL.revokeObjectURL(url));
 });
 
 function submit() {

@@ -304,28 +304,8 @@ const removeExistingImage = (index) => {
 		const removed = currentImages.value[index];
 		currentImages.value.splice(index, 1);
 
-		// Also handle removing preview images by index if they exist (for consistency)
-		if (previews.value && previews.value.length > index) {
-			// Revoke the object URL to prevent memory leaks (blob URLs only)
-			const urlToRevoke = previews.value[index];
-			if (urlToRevoke && typeof urlToRevoke === 'string' && urlToRevoke.startsWith('blob:')) {
-				URL.revokeObjectURL(urlToRevoke);
-			}
-			previews.value.splice(index, 1);
-
-			// Update files array
-			if (props.multiple) {
-				const updatedFiles = [...(files.value || [])];
-				if (index < updatedFiles.length) {
-					updatedFiles.splice(index, 1);
-					files.value = updatedFiles;
-				}
-			} else {
-				files.value = null;
-			}
-		} else if (!props.multiple) {
-			files.value = null;
-		}
+		// Saved URLs and pending files are independent lists.
+		if (!props.multiple) files.value = null;
 
 		emit('delete-image', removed);
 	} finally {

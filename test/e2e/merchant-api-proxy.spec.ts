@@ -202,6 +202,12 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 		});
 		expect(res.status).toBe(503);
 		expect(res.headers.get('set-cookie') ?? '').not.toMatch(/(refresh|access)-token=/);
+		const html = await res.text();
+		expect(html).toContain('Try again');
+		expect(html).toContain('Back to login');
+		expect(html).not.toContain('Session verification unavailable');
+		expect(html).not.toContain('Stack Trace');
+		expect(html).not.toContain('id="home"');
 	});
 
 	test('platform verify strips upstream tokens', async () => {

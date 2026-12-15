@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import ReviewSummary from '~/components/Form/Event/ReviewSummary.vue';
+import StorefrontPreview from '~/components/Form/Event/StorefrontPreview.vue';
 import { blankEventTicketType, initialEventDetailsForm } from '~/utils/event-form';
 
 it('distinguishes sold-out capacity from unlimited entry and keeps free early-bird prices visible', async () => {
@@ -33,4 +34,36 @@ it('shows each schedule window as one local date range', async () => {
 		['Sales date', '2026-12-01 – 2026-12-19'],
 		['Early bird date', '2026-12-01 – 2026-12-05'],
 	]));
+});
+
+it('previews the first cover, local times, active tickets and safe rich text', async () => {
+	const state = {
+		...initialEventDetailsForm(),
+		name: 'Night run',
+		venue: 'City park',
+		starts_at: '2026-12-20T19:00',
+		ends_at: '2026-12-20T22:30',
+		description: '<p><strong>Bring water</strong></p><img src="https://example.com/map.jpg" onerror="alert(1)">',
+	};
+	const wrapper = await mountSuspended(ReviewSummary, {
+		props: {
+			state, policies: [], imageUrls: ['/cover.jpg', '/extra.jpg'],
+			ticketTypes: [
+				{ ...blankEventTicketType(), name: 'Runner', price: 25 },
+				{ ...blankEventTicketType(), name: 'Staff', is_active: false },
+			],
+		},
+	});
+	const preview = wrapper.getComponent(StorefrontPreview);
+	expect(preview.get('img').attributes('src')).toBe('/cover.jpg');
+	await preview.get('button[aria-pressed="false"]').trigger('click');
+	expect(preview.get('img').attributes('src')).toBe('/extra.jpg');
+	expect(preview.text()).toContain('19:00 – 22:30');
+	expect(preview.text()).toContain('City park');
+	expect(preview.text()).toContain('Runner');
+	expect(preview.text()).not.toContain('Staff');
+	expect(preview.text()).toMatch(/From .*25/);
+	expect(preview.get('strong').text()).toBe('Bring water');
+	expect(preview.get('img[src="https://example.com/map.jpg"]').attributes('onerror')).toBeUndefined();
+	expect(wrapper.get('details').text()).toContain('Staff');
 });
