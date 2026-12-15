@@ -1,6 +1,7 @@
 <template>
 	<FormEventDetailsLayout
 		ref="formRef"
+		v-model:preview-open="previewOpen"
 		v-model:addon-requirement="addonRequirement"
 		v-model:addon-quantity-mode="addonQuantityMode"
 		:state="form"
@@ -25,6 +26,7 @@
 <script setup lang="ts">
 import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.vue';
 
+const previewOpen = defineModel<boolean>('previewOpen', { default: false });
 const formRef = ref<{ submit: () => Promise<void> } | null>(null);
 const {
 	form, policies, failure, busy, thumbnailUrls, thumbnailDropzoneKey, save, setPendingThumbnails,

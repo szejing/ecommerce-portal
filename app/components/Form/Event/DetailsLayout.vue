@@ -13,14 +13,6 @@
 						@update:model-value="scrollToSection($event)"
 					/>
 				</UFormField>
-				<UModal fullscreen :title="t('eventManagement.storefrontPreview')" :ui="{ body: 'p-0 sm:p-0' }">
-					<UButton color="neutral" variant="outline" icon="i-lucide-clipboard-check" class="min-h-11 shrink-0">
-						{{ t('eventManagement.reviewAction') }}
-					</UButton>
-					<template #body>
-						<FormEventReviewSummary embedded :state="state" :policies="policies" :image-urls="reviewImageUrls" :ticket-types="ticketTypes" />
-					</template>
-				</UModal>
 			</div>
 			<div class="sticky top-4 hidden lg:block">
 				<UStepper
@@ -46,7 +38,7 @@
 			</div>
 		</aside>
 
-		<div class="min-w-0 space-y-6 lg:col-span-7">
+		<div class="min-w-0 space-y-6 lg:col-span-10">
 			<UForm id="event-details-form" ref="formRef" :state="state" :validate="validateDetails" class="space-y-6" @error="onError" @submit="emit('submit')">
 				<UAlert v-if="failure" color="error" :title="failure" role="alert" />
 				<section
@@ -129,11 +121,7 @@
 			</section>
 		</div>
 
-		<aside :aria-label="t('eventManagement.reviewTitle')" class="hidden min-w-0 lg:col-span-3 lg:block">
-			<div class="lg:sticky lg:top-4">
-				<FormEventReviewSummary :state="state" :policies="policies" :image-urls="reviewImageUrls" :ticket-types="ticketTypes" />
-			</div>
-		</aside>
+		<FormEventReviewSummary v-model:open="previewOpen" :state="state" :image-urls="reviewImageUrls" :ticket-types="ticketTypes" />
 	</div>
 </template>
 
@@ -188,6 +176,7 @@ const emit = defineEmits<{
 
 const addonRequirement = defineModel<EventAddonRequirement>('addonRequirement', { required: true });
 const addonQuantityMode = defineModel<EventAddonQuantityMode>('addonQuantityMode', { required: true });
+const previewOpen = defineModel<boolean>('previewOpen', { default: false });
 const ticketEditorOpen = defineModel<boolean>('ticketEditorOpen', { default: false });
 const slots = useSlots();
 const state = toRef(props, 'state');

@@ -121,7 +121,7 @@ it('keeps the early bird cutoff inclusive and ties the start to ticket sales', a
 	expect(eventDetailsPayload(state, [])).toMatchObject({ early_bird_start: null, early_bird_end: null });
 });
 
-it('opens the mobile review in a dialog with the current draft and no nested expand button', async () => {
+it('opens only the storefront preview when requested by the footer', async () => {
 	const wrapper = await mountSuspended(DetailsLayout, {
 		props: {
 			state: reactive(initialEventDetailsForm()),
@@ -136,11 +136,12 @@ it('opens the mobile review in a dialog with the current draft and no nested exp
 	});
 
 	await wrapper.get('#event-section-details input[name="name"]').setValue('City Festival');
-	await wrapper.get('aside button[aria-haspopup="dialog"]').trigger('click');
+	expect(wrapper.text()).not.toContain('Storefront preview');
+	await wrapper.setProps({ previewOpen: true });
 	await flushPromises();
 	const dialog = document.querySelector('[role="dialog"]');
 	expect(dialog?.textContent).toContain('City Festival');
-	expect(dialog?.querySelector('details')).toBeTruthy();
+	expect(dialog?.querySelector('details')).toBeNull();
 	expect(dialog?.querySelector('[aria-label="Expand preview"]')).toBeNull();
 	expect(wrapper.emitted('submit')).toBeUndefined();
 	wrapper.unmount();

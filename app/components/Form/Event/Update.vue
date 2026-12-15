@@ -17,6 +17,7 @@
 		<FormEventDetailsLayout
 			v-show="activeTab === 'details'"
 			ref="formRef"
+			v-model:preview-open="previewOpen"
 			v-model:ticket-editor-open="ticketEditorOpen"
 			v-model:addon-requirement="addonRequirement"
 			v-model:addon-quantity-mode="addonQuantityMode"
@@ -151,6 +152,7 @@ const {
 } = editor;
 const { open: emailOpen, draft, preview, result, busy: emailBusy, failure: emailFailure, previewEmail, sendEmail } = email;
 const { open: historyOpen, page: historyPage, data: history, status: historyStatus, error: historyError, reload: reloadHistory } = admission;
+const previewOpen = defineModel<boolean>('previewOpen', { default: false });
 const formRef = ref<{ submit: () => Promise<void> } | null>(null);
 const ticketEditorOpen = ref(false);
 

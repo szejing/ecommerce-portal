@@ -1,85 +1,118 @@
 <template>
-	<div class="@container bg-white text-sm text-slate-900 wrap-anywhere">
-		<div class="relative isolate aspect-2/1 bg-slate-100 after:absolute after:inset-0 after:bg-linear-to-b after:from-transparent after:to-black/65 @2xl:aspect-5/2">
-			<ZImage :src="imageUrls[selectedImage] || '/svg/product-holder.svg'" :alt="state.name" fill class="z-0 [&_img]:object-cover" />
+	<div class="flex flex-col bg-white pb-9 mb-20 text-base text-[#1f2326] wrap-anywhere" lang="en">
+		<div class="relative isolate aspect-2/1 w-full bg-white after:absolute after:inset-0 after:bg-linear-to-b after:from-transparent after:to-black/65 after:to-90% @2xl:aspect-5/2">
+			<ZImage :src="cover || '/svg/product-holder.svg'" :alt="state.name" fill class="z-0 [&_img]:object-cover [&_img]:object-top" />
 		</div>
-		<div v-if="imageUrls.length > 1" class="flex gap-2 overflow-x-auto p-3" :aria-label="t('components.productUpdate.galleryLabel')" role="group">
-			<button
-				v-for="(url, index) in imageUrls"
-				:key="url"
-				type="button"
-				class="h-12 w-20 shrink-0 rounded-sm ring-offset-2"
-				:class="{ 'ring-2 ring-primary': selectedImage === index }"
-				:aria-pressed="selectedImage === index"
-				@click="selectedImage = index"
-			>
-				<ZImage :src="url" :alt="`${t('components.productUpdate.galleryLabel')} ${index + 1}`" fill class="[&_img]:object-cover" />
-			</button>
-		</div>
-		<div class="relative grid items-start gap-6 px-4 pb-6 @2xl:grid-cols-[3fr_2fr] @2xl:px-8">
-			<section :class="{ '-mt-5': imageUrls.length <= 1 }" class="relative z-10 rounded-lg bg-slate-50 p-4 shadow-sm ring-1 ring-slate-200 @2xl:col-start-2 @2xl:row-start-1">
-				<h3 class="text-lg font-bold">{{ state.name || t('eventManagement.name') }}</h3>
-				<p v-if="fromPrice" class="mt-1 font-semibold text-orange-700">{{ t('eventManagement.fromPrice', { price: fromPrice }) }}</p>
-				<dl class="mt-4 space-y-3">
-					<div v-for="detail in details" :key="detail.label" class="grid grid-cols-[auto_1fr] gap-x-2 last:border-t last:border-dashed last:border-slate-300 last:pt-3">
-						<UIcon :name="detail.icon" class="row-span-2 mt-0.5 size-4 text-slate-500" />
-						<dt class="font-semibold">{{ detail.label }}</dt>
-						<dd class="text-slate-600">{{ detail.value || t('common.notSet') }}</dd>
-					</div>
-				</dl>
-			</section>
-			<div class="min-w-0 @2xl:col-start-1 @2xl:row-start-1 @2xl:pt-6">
-				<h3 class="text-xl font-black uppercase">{{ t('eventManagement.getTicket') }}</h3>
-				<p v-if="!tickets.length" class="mt-3 text-slate-600">{{ t('eventManagement.noActiveTickets') }}</p>
-				<section v-for="(ticket, index) in tickets" :key="index" class="border-b border-dashed border-slate-300 py-5">
-					<div class="flex flex-wrap items-center justify-between gap-3">
-						<div>
-							<p class="font-semibold uppercase">{{ state.name }}</p>
-							<h4 class="font-bold uppercase">{{ ticket.name }}</h4>
-							<p class="mt-1 font-semibold text-orange-700">{{ t('eventManagement.personPrice', { price: ticket.price }) }}</p>
+		<div class="mt-10 flex w-full flex-col-reverse items-start overflow-clip @2xl:mt-20 @2xl:flex-row @2xl:px-20">
+			<div class="mx-4 min-w-0 basis-3/5 self-stretch @2xl:mx-auto">
+				<h2 class="mt-6 text-[28px] text-[#0c1e30] @2xl:mt-0">
+					LET'S GET
+					<span class="relative mx-1 inline-block px-2 pb-1">
+						<img class="absolute inset-x-0 bottom-0 h-auto w-full" src="~/assets/event/bg-brush-stroke.png" alt="" />
+						<span class="relative">YOUR TICKET</span>
+					</span>
+				</h2>
+				<p v-if="!tickets.length" class="mt-3 text-sm text-[#6a7077]">{{ t('eventManagement.noActiveTickets') }}</p>
+				<div class="divide-y divide-[#cacaca]">
+					<article v-for="(ticket, index) in tickets" :key="index" class="py-8">
+						<div class="flex flex-wrap justify-between gap-4 text-[#0c1e30]">
+							<div class="min-w-0 flex-auto @2xl:basis-1/3">
+								<h3 class="font-semibold uppercase">{{ state.name }}</h3>
+								<h4 class="mt-1 font-semibold uppercase">{{ ticket.name }}</h4>
+								<p class="mt-1 text-sm text-[#6a7077]">
+									<span class="text-base font-semibold text-[#f37323]">{{ ticket.price }}</span> / person
+								</p>
+							</div>
+							<div v-if="!ended" class="order-last flex h-12 w-full items-center @2xl:order-none @2xl:w-auto" aria-hidden="true">
+								<span class="grid size-6 place-items-center rounded-full bg-[#f37323] text-white opacity-50">
+									<UIcon name="i-heroicons-minus" class="size-4" />
+								</span>
+								<span class="mx-3 grid h-12 w-19 place-items-center border border-stone-300 text-lg font-medium @2xl:mx-4 @2xl:w-25">0</span>
+								<span class="grid size-6 place-items-center rounded-full bg-[#f37323] text-white">
+									<UIcon name="i-heroicons-plus" class="size-4" />
+								</span>
+							</div>
+							<div v-if="ticket.description" class="w-full text-[#1f2326]" v-html="ticket.description" />
 						</div>
-						<span aria-hidden="true" class="flex items-center gap-4 rounded-md border border-slate-200 px-3 py-2 text-slate-500">
-							<UIcon name="i-lucide-minus" /> 0 <UIcon name="i-lucide-plus" />
-						</span>
-					</div>
-					<div v-if="ticket.description" class="description" v-html="sanitizeDescription(ticket.description)" />
-				</section>
-				<section v-if="description" class="mt-6">
-					<h3 class="text-xl font-black uppercase">{{ t('eventManagement.aboutEvent') }}</h3>
-					<div class="description" v-html="description" />
+					</article>
+				</div>
+				<section v-if="description" class="mt-8">
+					<h2 class="text-[28px] leading-none text-[#0c1e30]">ABOUT THIS EVENT</h2>
+					<div class="description mt-3 leading-relaxed" v-html="description" />
 				</section>
 			</div>
+			<aside class="event-details mx-4 min-w-0 basis-2/5 self-stretch px-6 pt-6 pb-12 text-sm @2xl:sticky @2xl:top-24 @2xl:mr-0 @2xl:ml-10 @2xl:self-start">
+				<div class="flex">
+					<div class="min-w-0 basis-2/3">
+						<h1 class="pr-4 text-base font-bold">{{ state.name || t('eventManagement.name') }}</h1>
+						<p v-if="fromPrice" class="text-[#6a7077]">
+							From <span class="text-base font-semibold text-[#f37323]">{{ fromPrice }}</span> / person
+						</p>
+					</div>
+					<div v-if="state.ends_at" class="flex basis-1/3 items-start justify-end pt-2">
+						<img v-if="ended" src="~/assets/event/event-ended.png" class="w-30" alt="Ended" />
+						<img v-else src="~/assets/event/event-active.png" class="w-30" alt="Selling fast" />
+					</div>
+				</div>
+				<div v-if="organizer" class="mt-4">
+					<h3 class="font-semibold">Organized by</h3>
+					<ZImage :src="organizer" fill class="mt-2 size-10! rounded-md @3xl:size-12.5! [&_img]:object-cover" />
+				</div>
+				<dl>
+					<div v-for="detail in details" :key="detail.label" class="mt-4 last:border-t-2 last:border-dashed last:border-[#cacaca] last:pt-4">
+						<dt class="font-semibold">{{ detail.label }}</dt>
+						<dd class="mt-1 text-[#6a7077]">{{ detail.value || t('common.notSet') }}</dd>
+					</div>
+				</dl>
+				<div class="mt-8 text-center text-[#f37323]">
+					<button type="button" disabled class="w-full border-2 px-4 pt-4 pb-3 text-[1.3rem] leading-none">VIEW MORE DETAILS</button>
+					<button type="button" disabled class="mt-3 flex w-full items-center justify-center gap-1 py-2 text-xl">
+						<img src="~/assets/event/pdf.svg" class="size-6" alt="" /> TERMS AND PRIVACY
+					</button>
+				</div>
+			</aside>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
 import sanitizeHtml from 'sanitize-html';
-import type { EventDetailsForm } from '~/utils/event-form';
+import { GROUP_CODE, MERCHANT } from 'yeppi-common';
+import { eventInputDate, type EventDetailsForm, type EventTicketTypeInput } from '~/utils/event-form';
 
 const props = defineProps<{
 	state: EventDetailsForm;
-	imageUrls: string[];
-	date: string;
-	fromPrice: string;
-	tickets: { name: string; price: string; description: string }[];
+	cover?: string;
+	ticketTypes: EventTicketTypeInput[];
 }>();
 const { t } = useI18n();
-
-const selectedImage = ref(0);
-watch(() => props.imageUrls, () => {
-	selectedImage.value = 0;
+const merchant = useMerchantInfoStore();
+const organizer = computed(() => merchant.getMerchantInfo(GROUP_CODE.INFO, MERCHANT.THUMBNAIL)?.getString());
+const ended = computed(() => {
+	const { ends_at, timezone } = props.state;
+	try {
+		return !!ends_at && ends_at <= eventInputDate(new Date().toISOString(), timezone);
+	} catch {
+		return false;
+	}
 });
 
-const details = computed(() => [
-	{ icon: 'i-lucide-calendar-days', label: t('eventManagement.reviewEventDate'), value: props.date },
-	{
-		icon: 'i-lucide-clock',
-		label: t('eventManagement.eventTime'),
-		value: [props.state.starts_at, props.state.ends_at].map((date) => date.slice(11, 16)).filter(Boolean).join(' – '),
-	},
-	{ icon: 'i-lucide-map-pin', label: t('eventManagement.venue'), value: props.state.venue },
-]);
+const details = computed(() => {
+	const dates = [props.state.starts_at, props.state.ends_at].filter(Boolean);
+	return [
+		{ label: 'Date', value: [...new Set(dates.map((date) => date.slice(0, 10)))].join(' – ') },
+		{ label: 'Time', value: dates.map((date) => date.slice(11, 16)).join(' – ') },
+		{ label: 'Location', value: props.state.venue },
+	];
+});
+
+const tickets = computed(() => props.ticketTypes.filter((ticket) => ticket.is_active).map((ticket) => ({
+	name: ticket.name,
+	amount: ticket.price,
+	price: `${ticket.currency_code === 'MYR' ? 'RM' : ticket.currency_code} ${Number(ticket.price).toFixed(2)}`,
+	description: sanitizeDescription(ticket.description?.replace(/\r\n/g, '<br>') ?? ''),
+})));
+const fromPrice = computed(() => tickets.value.slice().sort((a, b) => a.amount - b.amount)[0]?.price);
 
 function sanitizeDescription(html: string) {
 	return sanitizeHtml(html, {
@@ -93,20 +126,48 @@ const description = computed(() => sanitizeDescription(props.state.description))
 </script>
 
 <style scoped>
-.description {
-	margin-top: 0.75rem;
-	line-height: 1.65;
-	white-space: pre-line;
+.event-details {
+	background: url('~/assets/event/event-details.png') no-repeat bottom / cover;
+}
+.description :deep(p) {
+	margin-bottom: 0.75rem;
+}
+
+.description :deep(p:last-child) {
+	margin-bottom: 0;
+}
+
+.description :deep(a) {
+	text-decoration: underline;
 }
 
 .description :deep(ul),
 .description :deep(ol) {
 	padding-left: 1.25rem;
-	list-style: revert;
+	margin-bottom: 0.75rem;
+}
+
+.description :deep(ul) {
+	list-style: disc;
+}
+
+.description :deep(ol) {
+	list-style: decimal;
+}
+
+.description :deep(li) {
+	margin-top: 0.2rem;
+}
+
+.description :deep(figure) {
+	margin: 0;
 }
 
 .description :deep(img) {
-	max-width: 100%;
-	margin-block: 1rem;
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0.75rem 0;
+	border-radius: 0.5rem;
 }
 </style>
