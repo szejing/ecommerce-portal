@@ -1,5 +1,5 @@
-import { EventStatus, UserRoles } from 'yeppi-common';
-import { useAuthStore } from '~/stores/Auth/Auth';
+import { EventStatus } from 'yeppi-common';
+import type { Participant as TicketRow, ParticipantFilters, ParticipantsPage } from '~/utils/types/event-management';
 import {
 	eventDetailsPayload,
 	thumbnailFailureMessage,
@@ -9,25 +9,19 @@ import {
 import { useEventBusy, useEventDetailsForm } from '~/composables/useEventDetailsForm';
 import { useEventAddons } from '~/composables/useEventAddons';
 
-type TicketRow = {
-	id: string; order_no: string; participant_name: string | null; status: string; refunded: boolean; record_type: 'order' | 'sale'; holder_customer_no: string | null;
-};
 type RefundQuote = { amount: number; cash_charge_max: number; currency_code: string };
-
-export function useCanManageEventMoney() {
-	const auth = useAuthStore();
-	return computed(() => auth.user?.role === UserRoles.MERCHANT_ADMIN);
-}
 
 export function useEventEditor(id: string, activeTab = ref('details')) {
 	const { t, busy, failure, run } = useEventBusy();
 	const api = `/merchant/events/${id}`;
 	const toast = useToast();
 	const canManageSponsors = useCanManageSponsors();
-	const canManageMoney = useCanManageEventMoney();
+	const { full: canManageMoney, canEdit } = useEventPermissions();
 	const requestFetch = useRequestFetch();
 	const email = useEventUpdateEmail(id);
-	const admission = useEventAdmissionHistory(id);
+	const filters = ref<ParticipantFilters>({ search: '', ticket_type_id: 'all', payment: 'all', attendance: 'all', sort: 'newest' });
+	const query = computed(() => Object.fromEntries(Object.entries(filters.value)
+		.filter(([key, value]) => key === 'search' ? value.trim() : value !== 'all')));
 	const cancelling = ref(false);
 	const policyFile = ref<File>();
 	const refundOpen = ref(false);
@@ -42,11 +36,17 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 	const ready = useAsyncData(`event-${id}`, () => requestFetch<MerchantEvent>(api));
 	const { data, error: fetchError, refresh } = ready;
 	const { data: ticketList, status: ticketStatus, error: ticketError, execute: loadTickets } = useAsyncData(
-		`event-tickets-${id}`,
-		() => $fetch<{ tickets: TicketRow[]; total: number }>(`${api}/tickets`, { query: { skip: (ticketPage.value - 1) * 25 } }),
+		`event-participants-${id}`,
+		(_, { signal }) => $fetch<ParticipantsPage>(`${api}/tickets/participants`, {
+			query: { ...query.value, skip: (ticketPage.value - 1) * 20 }, signal,
+		}),
 		{ immediate: false, server: false },
 	);
-	watch([activeTab, ticketPage], () => {
+	watch(query, () => {
+		ticketPage.value = 1;
+		refundTickets.value = [];
+	});
+	watch([activeTab, ticketPage, query], () => {
 		if (activeTab.value === 'participants') void loadTickets();
 	});
 	const details = useEventDetailsForm(data.value);
@@ -174,7 +174,7 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 	}
 
 	return {
-		ready, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, admission,
+		ready, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, filters, query, canEdit,
 		refundOpen, refundTickets, refundReference, refundQuote, cashChargeRefund, refundTotal, orderFilter,
 		ticketPage, data, fetchError, refresh, ticketList, ticketStatus, ticketError, loadTickets,
 		form: details.form, policies: details.policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,

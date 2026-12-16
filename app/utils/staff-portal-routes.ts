@@ -1,6 +1,7 @@
 type HasPermission = (permission: string) => boolean;
 
 const resources = [
+	['/events', 'events'],
 	['/settings/roles-permissions', 'settings.roles'],
 	['/settings/payment/methods', 'settings.payment'],
 	['/settings/taxes/codes', 'settings.tax_codes'],
@@ -49,5 +50,5 @@ export function canOpenStaffPortalPath(path: string, has: HasPermission) {
 
 export function staffPortalLanding(has: HasPermission) {
 	if (has('appointments.view_own')) return '/my-appointments';
-	return ['/settings', '/marketing'].find((path) => canOpenStaffPortalPath(path, has)) ?? '/my-appointments';
+	return ['/settings', '/marketing', '/events'].find((path) => canOpenStaffPortalPath(path, has)) ?? '/my-appointments';
 }

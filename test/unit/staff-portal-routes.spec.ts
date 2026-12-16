@@ -31,3 +31,11 @@ it('keeps Shop and Product voucher pages separate', () => {
 	expect(canOpenStaffPortalPath('/marketing/vouchers/product', has)).toBe(true);
 	expect(canOpenStaffPortalPath('/marketing/vouchers/shop', has)).toBe(false);
 });
+
+it('permits viewing event participants and requires edit for event and sponsor creation', () => {
+	const view = grants('events.view');
+	expect(staffPortalLanding(view)).toBe('/events');
+	expect(canOpenStaffPortalPath('/events/abc', view)).toBe(true);
+	expect(canOpenStaffPortalPath('/events/sponsors/create', view)).toBe(false);
+	expect(canOpenStaffPortalPath('/events/create', grants('events.view', 'events.edit'))).toBe(true);
+});

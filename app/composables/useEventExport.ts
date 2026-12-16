@@ -7,16 +7,17 @@ export type EventExportOptions = {
 	sort: 'starts_desc' | 'starts_asc';
 };
 
-export function useEventExport() {
+export function useEventExport(eventId?: string) {
 	const loading = ref(false);
 	const message = ref('');
 
-	async function exportCsv(options: EventExportOptions): Promise<boolean> {
+	async function exportCsv(options: EventExportOptions | Record<string, string>): Promise<boolean> {
 		if (loading.value) return false;
 		message.value = '';
 		loading.value = true;
 		try {
-			const csv = await $fetch<string>('/merchant/events/export', { query: options, responseType: 'text' });
+			const endpoint = eventId ? `/merchant/events/${eventId}/tickets/participants/export` : '/merchant/events/export';
+			const csv = await $fetch<string>(endpoint, { query: options, responseType: 'text' });
 			if (!csv.trim()) {
 				message.value = 'eventManagement.export.noMatches';
 				return false;
@@ -24,7 +25,7 @@ export function useEventExport() {
 			const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
 			const link = document.createElement('a');
 			link.href = url;
-			link.download = 'events.csv';
+			link.download = eventId ? 'participants.csv' : 'events.csv';
 			document.body.appendChild(link);
 			link.click();
 			link.remove();

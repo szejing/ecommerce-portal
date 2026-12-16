@@ -103,6 +103,9 @@ const displayedNavigations = computed(() => {
 	}
 	const has = authStore.canUseStaffPermission;
 	const links = [
+		...(has('events.view') && canManageSponsors.value
+			? navigations.value.flatMap(group => group.links.filter(link => link.value === 'events'))
+			: []),
 		...(authStore.canViewOwnAppointments ? [{ label: 'staffRoles.myAppointments', icon: ICONS.CALENDAR, to: '/my-appointments' }] : []),
 		...[
 			{ label: 'nav.settings', icon: ICONS.SETTINGS_ROUNDED, to: '/settings' },

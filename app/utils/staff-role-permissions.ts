@@ -28,6 +28,7 @@ export const staffRolePermissionGroups: PermissionGroup[] = [
 	appointments,
 	{ label: 'staffRoles.sales', items: [{ value: 'sales.view_own', label: 'staffRoles.viewOwnSales' }] },
 	{ label: 'staffRoles.customers', items: [{ value: 'customers.view_own', label: 'staffRoles.viewOwnCustomers' }] },
+	crudPermissions('events', 'staffRoles.events'),
 	crudPermissions('products', 'staffRoles.products', 'staffRoles.editAction'),
 	crudPermissions('settings.roles', 'staffRoles.rolePermissions'),
 	crudPermissions('settings.payment', 'nav.paymentMethods'),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { staffRolePreset } from '../../app/utils/staff-role-permissions';
 
 const resources = [
-	'products',
+	'events', 'products',
 	'settings.roles', 'settings.payment', 'settings.tax_codes', 'settings.tax_rules',
 	'settings.store_profile', 'settings.system', 'settings.shipping_methods', 'settings.shipping_zones',
 	'marketing.discounts', 'marketing.shop_vouchers', 'marketing.product_vouchers', 'marketing.affiliates',

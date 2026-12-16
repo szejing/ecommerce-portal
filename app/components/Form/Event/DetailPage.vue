@@ -22,14 +22,14 @@
 					{{ t('eventManagement.email.title') }}
 				</UButton>
 				<UButton
-					v-if="data.status === EventStatus.DRAFT"
+					v-if="canEdit && data.status === EventStatus.DRAFT"
 					:disabled="!data.ticket_types.some((row) => row.is_active)"
 					:loading="updateRef?.busy"
 					@click="updateRef?.publish()"
 				>
 					{{ t('eventManagement.publish') }}
 				</UButton>
-				<UButton v-if="!cancelled" color="error" variant="soft" @click="updateRef?.openCancel()">{{ t('eventManagement.cancel') }}</UButton>
+				<UButton v-if="canDelete && !cancelled" color="error" variant="soft" @click="updateRef?.openCancel()">{{ t('eventManagement.cancel') }}</UButton>
 			</div>
 		</template>
 		<UAlert v-if="fetchError" color="error" :title="t('eventManagement.detailFailed')">
@@ -38,7 +38,7 @@
 			</template>
 		</UAlert>
 		<FormEventUpdate v-else ref="updateRef" v-model:preview-open="previewOpen" v-model:active-tab="activeTab" :event-id="eventId" />
-		<template v-if="!fetchError && data && !cancelled && activeTab === 'details'" #footer>
+		<template v-if="canEdit && !fetchError && data && !cancelled && activeTab === 'details'" #footer>
 			<div class="flex flex-wrap justify-end gap-2 border-t border-default px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
 				<UButton to="/events" color="neutral" variant="outline" class="min-h-11">{{ t('eventManagement.close') }}</UButton>
 				<UButton
@@ -70,7 +70,7 @@ const { t } = useI18n();
 const previewOpen = ref(false);
 const requestFetch = useRequestFetch();
 const { data, error: fetchError, refresh } = await useAsyncData(`event-${eventId}`, () => requestFetch<MerchantEvent>(`/merchant/events/${eventId}`));
-const canManageMoney = useCanManageEventMoney();
+const { canEdit, canDelete, full: canManageMoney } = useEventPermissions();
 const cancelled = computed(() => data.value?.status === EventStatus.CANCELLED);
 const activeTab = ref('details');
 const updateRef = ref<{

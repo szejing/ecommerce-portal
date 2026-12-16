@@ -1,6 +1,6 @@
 <template>
 	<ZPagePanel id="event-sponsors" :title="t('sponsor.title')" inline-mobile-actions>
-		<template v-if="allowed" #navbar-right>
+		<template v-if="allowed && canEdit" #navbar-right>
 			<ZCreateButton class="hidden lg:flex" :label="t('common.create')" to="/events/sponsors/create" />
 			<UButton color="success" class="min-h-11 lg:hidden" :label="t('sponsor.new')" to="/events/sponsors/create" />
 		</template>
@@ -76,6 +76,7 @@ import type { EventSponsor } from '~/utils/event-form';
 import { options_page_size } from '~/utils/options';
 
 const { t } = useI18n();
+const { canEdit } = useEventPermissions();
 const allowed = useCanManageSponsors();
 useHead({ title: () => t('sponsor.title') });
 

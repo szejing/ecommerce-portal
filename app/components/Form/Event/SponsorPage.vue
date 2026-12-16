@@ -4,12 +4,12 @@
 			<UAlert v-if="!allowed" color="error" :title="t('error.permissionRestricted')" />
 			<ZListingError v-else-if="error" :message="t('eventManagement.detailFailed')" @retry="refresh()" />
 			<USkeleton v-else-if="id && !sponsor" class="h-36 w-full" />
-			<FormEventSponsorEditor v-else ref="editor" :key="id || 'create'" :sponsor="sponsor ?? undefined" @saved="onSaved" />
+			<FormEventSponsorEditor v-else ref="editor" :key="id || 'create'" :inert="!canEdit" :sponsor="sponsor ?? undefined" @saved="onSaved" />
 		</div>
 		<template v-if="allowed && !error && (!id || sponsor)" #footer>
 			<div class="flex justify-end gap-3 border-t border-default px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
 				<UButton
-					v-if="id && sponsor"
+					v-if="id && sponsor && canDelete"
 					color="error"
 					variant="ghost"
 					icon="i-lucide-trash-2"
@@ -23,6 +23,7 @@
 					{{ t('eventManagement.close') }}
 				</UButton>
 				<UButton
+					v-if="canEdit"
 					type="submit"
 					form="sponsor-form"
 					class="min-h-11 justify-center max-sm:flex-1"
@@ -57,6 +58,7 @@ import type { EventSponsor } from '~/utils/event-form';
 
 const props = defineProps<{ id?: string }>();
 const { t, run, busy: deleting, failure: deleteError } = useEventBusy();
+const { canEdit, canDelete } = useEventPermissions();
 const allowed = useCanManageSponsors();
 const requestFetch = useRequestFetch();
 const toast = useToast();

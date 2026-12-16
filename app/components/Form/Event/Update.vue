@@ -23,7 +23,7 @@
 			v-model:addon-quantity-mode="addonQuantityMode"
 			:state="form"
 			:policies="policies"
-			:cancelled="cancelled"
+			:cancelled="cancelled || !canEdit"
 			:thumbnail-urls="thumbnailUrls"
 			:thumbnail-dropzone-key="thumbnailDropzoneKey"
 			:ticket-types="data?.ticket_types ?? []"
@@ -51,49 +51,22 @@
 				</UCard>
 			</template>
 		</FormEventDetailsLayout>
-		<FormEventSponsors v-if="activeTab === 'sponsors' && data && canManageSponsors" :event="data" :cancelled="cancelled" @assigned="data.sponsors = $event" />
-		<UCard v-if="activeTab === 'participants'">
-			<template #header>
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<h2 class="font-semibold text-highlighted">{{ t('eventManagement.participants') }}</h2>
-					<UButton v-if="canManageMoney" color="error" variant="soft" :disabled="!refundTickets.length" @click="openRefund">{{ t('eventManagement.recordRefund') }}</UButton>
-				</div>
-			</template>
-			<p v-if="ticketStatus === 'pending'" role="status" class="text-sm text-muted">{{ t('eventManagement.loadingTickets') }}</p>
-			<UAlert v-else-if="ticketError" color="error" :title="t('eventManagement.ticketListFailed')">
-				<template #actions><UButton variant="soft" @click="loadTickets()">{{ t('eventManagement.retry') }}</UButton></template>
-			</UAlert>
-			<p v-else-if="!ticketList?.tickets.length" class="text-sm text-muted">{{ t('eventManagement.noPurchasedTickets') }}</p>
-			<ul v-else class="divide-y divide-default">
-				<li v-for="ticket in ticketList.tickets" :key="ticket.id" class="flex flex-wrap items-center justify-between gap-2 py-3">
-					<div class="flex min-w-0 flex-1 items-center gap-3">
-						<UCheckbox
-							v-if="canManageMoney && !ticket.refunded" :model-value="refundTickets.some(row => row.id === ticket.id)"
-							:disabled="!!orderFilter && orderFilter !== ticket.order_no" :aria-label="t('eventManagement.selectTicket', { name: ticket.participant_name || ticket.order_no })"
-							@update:model-value="toggleRefund(ticket, $event)"
-						/>
-						<div class="min-w-0 wrap-anywhere">
-							<p class="font-medium">{{ ticket.participant_name || t('eventManagement.unnamedParticipant') }}</p>
-							<p v-if="ticket.holder_customer_no" class="text-sm text-muted">{{ t('eventManagement.holder', { id: ticket.holder_customer_no }) }}</p>
-							<NuxtLink :to="`/orders/${ticket.order_no}?type=${ticket.record_type}`" class="text-sm text-primary hover:underline">{{ t('eventManagement.order', { id: ticket.order_no }) }}</NuxtLink>
-						</div>
-					</div>
-					<UButton variant="ghost" size="sm" class="min-h-11" @click="admission.show(ticket.id)">{{ t('eventManagement.admission.title') }}</UButton>
-					<UBadge variant="soft" :color="ticket.refunded ? 'error' : 'neutral'" class="capitalize">{{ t(`eventManagement.ticketStatus.${ticket.refunded ? 'refunded' : ticket.status}`) }}</UBadge>
-				</li>
-			</ul>
-			<div v-if="(ticketList?.total ?? 0) > 25 || ticketPage > 1" class="section-pagination mt-4">
-				<ZPagination v-model:page="ticketPage" :total="ticketList?.total ?? 0" :items-per-page="25" :disabled="ticketStatus === 'pending'" />
-			</div>
-		</UCard>
-		<ZModalEventAdmissionHistory
-			v-model:open="historyOpen"
-			v-model:page="historyPage"
-			:rows="history?.history ?? []"
-			:total="history?.total ?? 0"
-			:busy="historyStatus === 'pending'"
-			:failed="Boolean(historyError)"
-			@retry="reloadHistory()"
+		<FormEventSponsors v-if="activeTab === 'sponsors' && data && canManageSponsors" :event="data" :cancelled="cancelled || !canEdit" @assigned="data.sponsors = $event" />
+		<FormEventParticipants
+			v-if="activeTab === 'participants'"
+			v-model:page="ticketPage"
+			v-model:filters="filters"
+			:event-id="eventId"
+			:ticket-types="data?.ticket_types ?? []"
+			:result="ticketList"
+			:busy="ticketStatus === 'pending'"
+			:failed="Boolean(ticketError)"
+			:full="canManageMoney"
+			:selected="refundTickets"
+			:query="query"
+			@toggle="toggleRefund"
+			@refund="openRefund"
+			@retry="loadTickets()"
 		/>
 		<ZModalEventUpdateEmail
 			v-if="canManageMoney"
@@ -143,7 +116,7 @@ const { t } = useI18n();
 const canManageSponsors = useCanManageSponsors();
 const editor = useEventEditor(props.eventId, activeTab);
 const {
-	canManageMoney, isFullPackage, busy, failure, cancelling, policyFile, email, admission,
+	canManageMoney, isFullPackage, busy, failure, cancelling, policyFile, email, filters, query, canEdit,
 	refundOpen, refundTickets, refundReference, refundQuote, cashChargeRefund, refundTotal, orderFilter,
 	ticketPage, data, ticketList, ticketStatus, ticketError, loadTickets,
 	form, policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,
@@ -151,7 +124,6 @@ const {
 	addonRequirement, addonQuantityMode, addonRows, addAddon, assignAddon, reorderAddon, removeAddon, saveAddons,
 } = editor;
 const { open: emailOpen, draft, preview, result, busy: emailBusy, failure: emailFailure, previewEmail, sendEmail } = email;
-const { open: historyOpen, page: historyPage, data: history, status: historyStatus, error: historyError, reload: reloadHistory } = admission;
 const previewOpen = defineModel<boolean>('previewOpen', { default: false });
 const formRef = ref<{ submit: () => Promise<void> } | null>(null);
 const ticketEditorOpen = ref(false);

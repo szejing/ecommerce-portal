@@ -8,6 +8,7 @@ import { listingRange } from '~/utils/listing-range';
 import { columnOptionsFromLabelMap } from '~/utils/table-columns/visibility';
 
 const { t, locale } = useI18n();
+const { canEdit } = useEventPermissions();
 const overlay = useOverlay();
 function openExport() {
 	overlay.create(FormEventExportModal).open();
@@ -116,8 +117,8 @@ watch([status, mobileContent], ([requestStatus, content]) => {
 <template>
 	<ZPagePanel id="events" :title="t('eventManagement.title')" :description="t('eventManagement.manage')" inline-mobile-actions desktop-toolbar>
 		<template #navbar-right>
-			<ZCreateButton to="/events/create" :label="t('eventManagement.new')" icon="i-lucide-calendar-plus" class="hidden lg:flex" />
-			<UButton to="/events/create" icon="i-lucide-plus" class="min-h-11 lg:hidden">{{ t('eventManagement.new') }}</UButton>
+			<ZCreateButton v-if="canEdit" to="/events/create" :label="t('eventManagement.new')" icon="i-lucide-calendar-plus" class="hidden lg:flex" />
+			<UButton v-if="canEdit" to="/events/create" icon="i-lucide-plus" class="min-h-11 lg:hidden">{{ t('eventManagement.new') }}</UButton>
 		</template>
 		<template #toolbar>
 			<div class="hidden flex-col gap-3 lg:flex">
