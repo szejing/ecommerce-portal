@@ -1,3 +1,7 @@
+import { useAuthStore } from '~/stores/Auth/Auth';
+import { useAppUiStore } from '~/stores/AppUi/AppUi';
+import { useCanManageSponsors, useEventPlan } from '~/composables/useCanManageSponsors';
+import { Package } from 'yeppi-common';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
@@ -28,5 +32,25 @@ it('keeps a checked-out participant attended and opens their read-only admission
 		wrapper.unmount();
 	} finally {
 		vi.unstubAllGlobals();
+	}
+});
+
+it('reads event access from staff session exclusions before any profile is loaded', () => {
+	const auth = useAuthStore();
+	const ui = useAppUiStore();
+	try {
+		auth.$patch({ user: { staff_role_ids: ['staff'], staff_role_permissions: ['events.view'] } });
+		const sponsors = useCanManageSponsors();
+		const plan = useEventPlan();
+		ui.setExcludeRoutes(['nav.products']);
+		expect(sponsors.value).toBe(true);
+		expect(plan.value).toBe(Package.EVENTS);
+		ui.setExcludeRoutes([]);
+		expect(plan.value).toBe(Package.FULL);
+		ui.setExcludeRoutes(['nav.events', '/events']);
+		expect(sponsors.value).toBe(false);
+	} finally {
+		auth.$reset();
+		ui.$reset();
 	}
 });

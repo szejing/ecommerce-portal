@@ -89,8 +89,10 @@
 </template>
 
 <script setup lang="ts">
+import { useAuthStore } from '~/stores/Auth/Auth';
 import type { TableColumn } from '@nuxt/ui';
 import { isEligibleEventAddonProduct, pageEligibleEventAddons } from '~/utils/event-form';
+import type { BaseODataResp } from '~/repository/base/base.resp';
 import type { Product } from '~/utils/types/product';
 
 const PAGE_SIZE = 25;
@@ -107,6 +109,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { $api } = useNuxtApp();
+const auth = useAuthStore();
 
 const search = ref('');
 const category = ref('all');
@@ -176,15 +179,19 @@ async function loadCatalog() {
 		let upstreamTotal = Number.POSITIVE_INFINITY;
 
 		while (skip < upstreamTotal && skip < CATALOG_CAP) {
-			const response = await $api.product.getMany({
-				type_id: 1,
-				$top: FETCH_SIZE,
-				$skip: skip,
-				$count: true,
-				...(searchTerm ? { $search: searchTerm } : {}),
-				$expand: 'type,variants,thumbnail,categories',
-				$filter: `is_active eq true and status eq 'published'${categoryFilter}`,
-			});
+			const response: Partial<BaseODataResp<Product>> = auth.hasCustomStaffRoles
+				? await $fetch<{ data: Product[]; count: number }>('/merchant/events/merchandise', {
+						query: { skip, search: searchTerm || undefined, category: category.value === 'all' ? undefined : category.value },
+					})
+				: await $api.product.getMany({
+						type_id: 1,
+						$top: FETCH_SIZE,
+						$skip: skip,
+						$count: true,
+						...(searchTerm ? { $search: searchTerm } : {}),
+						$expand: 'type,variants,thumbnail,categories',
+						$filter: `is_active eq true and status eq 'published'${categoryFilter}`,
+					});
 			if (current !== generation) return;
 
 			const batch = response.data ?? response.value ?? [];

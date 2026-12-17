@@ -1,5 +1,5 @@
-import { EventAddonQuantityMode, EventAddonRequirement, GROUP_CODE, MERCHANT, Package } from 'yeppi-common';
-import { useMerchantInfoStore } from '~/stores/MerchantInfo/MerchantInfo';
+import { EventAddonQuantityMode, EventAddonRequirement, Package } from 'yeppi-common';
+import { useEventPlan } from '~/composables/useCanManageSponsors';
 import {
 	eventAddonsSavePayload,
 	isEligibleEventAddonProduct,
@@ -13,10 +13,8 @@ import type { Product } from '~/utils/types/product';
 type SavedAddons = Pick<MerchantEvent, 'addon_requirement' | 'addon_quantity_mode' | 'addons'>;
 
 export function useEventAddons(event?: SavedAddons | null) {
-	const merchantInfoStore = useMerchantInfoStore();
-	const isFullPackage = computed(
-		() => merchantInfoStore.getMerchantInfo(GROUP_CODE.INFO, MERCHANT.PACKAGE)?.getString()?.toLowerCase() === Package.FULL,
-	);
+	const eventPlan = useEventPlan();
+	const isFullPackage = computed(() => eventPlan.value === Package.FULL);
 	const addonRequirement = ref(event?.addon_requirement ?? EventAddonRequirement.OPTIONAL);
 	const addonQuantityMode = ref(event?.addon_quantity_mode ?? EventAddonQuantityMode.ANY_QTY);
 	const addonRows = ref<EventAddonRow[]>((event?.addons ?? []).map(row => ({ ...row })));

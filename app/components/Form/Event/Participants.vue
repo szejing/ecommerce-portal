@@ -63,7 +63,7 @@ function show(ticket: Participant) {
 				<div class="flex flex-wrap items-center gap-2">
 					<h2 class="mr-auto font-semibold">{{ t('eventManagement.participants') }} ({{ result?.total ?? 0 }})</h2>
 					<UButton v-if="full" color="error" variant="soft" :disabled="busy || !selected.length" @click="emit('refund')">{{ t('eventManagement.recordRefund') }}</UButton>
-					<UButton icon="i-lucide-download" variant="outline" :loading="loading" :disabled="busy || failed || !result?.total" @click="exportCsv(query ?? {})">{{ t('participants.export') }}</UButton>
+					<UButton icon="i-lucide-download" variant="outline" :loading="loading" :disabled="busy || failed || search.trim() !== filters.search || !result?.total" @click="exportCsv(query ?? {})">{{ t('participants.export') }}</UButton>
 				</div>
 			</template>
 			<div class="mb-4 flex flex-wrap gap-2">
@@ -95,15 +95,15 @@ function show(ticket: Participant) {
 										/>
 									</div>
 									<div>
-										<button type="button" class="block font-medium hover:underline" @click.stop="show(ticket)">{{ ticket.participant_name || '—' }}</button>
+										<button type="button" class="block min-h-11 min-w-11 text-left font-medium hover:underline" @click.stop="show(ticket)">{{ ticket.participant_name || '—' }}</button>
 										<UBadge size="sm" variant="soft">{{ ticket.ticket_type_name }}</UBadge>
 										<UBadge v-if="ticket.transferred" class="ml-1" size="sm" color="info" variant="soft">{{ t('participants.transferred') }}</UBadge>
 									</div>
 								</div>
 							</td>
 							<td class="p-2">
-								<button type="button" class="block max-w-52 text-left text-xs break-all" @click.stop="show(ticket)">{{ ticket.id }}</button>
-								<NuxtLink v-if="!auth.hasCustomStaffRoles" :to="`/orders/${ticket.order_no}?type=${ticket.record_type}`" class="text-primary hover:underline" @click.stop>#{{ ticket.order_no }}</NuxtLink>
+								<button type="button" class="block min-h-11 min-w-11 max-w-52 text-left text-xs break-all" @click.stop="show(ticket)">{{ ticket.id }}</button>
+								<NuxtLink v-if="!auth.hasCustomStaffRoles" :to="`/orders/${ticket.order_no}?type=${ticket.record_type}`" class="inline-flex min-h-11 min-w-11 items-center text-primary hover:underline" @click.stop>#{{ ticket.order_no }}</NuxtLink>
 								<span v-else>#{{ ticket.order_no }}</span>
 							</td>
 							<td class="p-2"><UBadge :color="getPaymentStatusColor(ticket.payment_status)" variant="soft">{{ t('participants.' + ticket.payment_status) }}</UBadge></td>

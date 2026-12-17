@@ -2,9 +2,10 @@ import { Routes } from '#root/server/routes.server';
 import { signedFetch } from '#root/server/base_api';
 
 export default defineEventHandler(async (event) => {
-	const id = encodeURIComponent(getRouterParam(event, 'id') || '');
+	const id = getRouterParam(event, 'id');
+	if (!id) throw createError({ statusCode: 400, statusMessage: 'Missing id' });
 	setHeader(event, 'Cache-Control', 'private, no-store');
-	const csv = await signedFetch(event, Routes.Events.Participants(id) + '/export', {
+	const csv = await signedFetch(event, Routes.Events.Participants(encodeURIComponent(id)) + '/export', {
 		method: 'GET',
 		query: getQuery(event),
 		responseType: 'text',

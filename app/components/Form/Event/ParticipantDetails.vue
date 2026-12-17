@@ -8,6 +8,16 @@ const auth = useAuthStore();
 const { canEdit } = useEventPermissions();
 const { $api } = useNuxtApp();
 const sending = ref(false);
+const canResend = ref(false);
+onMounted(async () => {
+	if (!auth.hasCustomStaffRoles || !canEdit.value) return;
+	try {
+		const delivery = await $api.order.getTicketDelivery(props.ticket.order_no);
+		canResend.value = delivery.can_resend;
+	} catch {
+		canResend.value = false;
+	}
+});
 const deliveryMessage = ref('');
 const documents = ref<Record<string, string>>();
 const loading = ref(false);
@@ -27,10 +37,11 @@ async function loadDocuments() {
 }
 
 async function resend() {
-	if (sending.value || !canEdit.value) return;
+	if (sending.value || !canEdit.value || !canResend.value) return;
 	sending.value = true;
 	try {
 		const result = await $api.order.resendTickets(props.ticket.order_no, { request_id: crypto.randomUUID() });
+		canResend.value = result.can_resend;
 		deliveryMessage.value = ['sent', 'pending', 'sending'].includes(result.status) ? 'sent' : 'sendFailed';
 	} catch {
 		deliveryMessage.value = 'sendFailed';
@@ -59,7 +70,7 @@ async function resend() {
 			<p>{{ ticket.buyer_name || '—' }}</p>
 			<p v-if="ticket.buyer_email">{{ ticket.buyer_email }}</p>
 			<p v-if="ticket.buyer_phone">{{ ticket.buyer_phone }}</p>
-			<UButton v-if="auth.hasCustomStaffRoles && canEdit && !ticket.refunded && ticket.payment_status === 'paid'" variant="outline" class="mt-2" :loading="sending" @click="resend">
+			<UButton v-if="canEdit && canResend" variant="outline" class="mt-2" :loading="sending" @click="resend">
 				{{ t('participants.resend') }}
 			</UButton>
 			<p v-if="deliveryMessage" role="status">{{ t('participants.' + deliveryMessage) }}</p>
