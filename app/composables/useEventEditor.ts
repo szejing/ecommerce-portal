@@ -9,8 +9,6 @@ import {
 import { useEventBusy, useEventDetailsForm } from '~/composables/useEventDetailsForm';
 import { useEventAddons } from '~/composables/useEventAddons';
 
-type RefundQuote = { amount: number; cash_charge_max: number; currency_code: string };
-
 export function useEventEditor(id: string, activeTab = ref('details')) {
 	const { t, busy, failure, run } = useEventBusy();
 	const api = `/merchant/events/${id}`;
@@ -24,13 +22,7 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 		.filter(([key, value]) => key === 'search' ? value.trim() : value !== 'all')));
 	const cancelling = ref(false);
 	const policyFile = ref<File>();
-	const refundOpen = ref(false);
 	const refundTickets = ref<TicketRow[]>([]);
-	const refundReference = ref('');
-	const refundRequest = ref('');
-	const refundQuote = ref<RefundQuote>();
-	const cashChargeRefund = ref(0);
-	const refundTotal = computed(() => Math.round(((refundQuote.value?.amount ?? 0) + Number(cashChargeRefund.value)) * 100) / 100);
 	const orderFilter = computed(() => refundTickets.value[0]?.order_no);
 	const ticketPage = ref(1);
 	const ready = useAsyncData(`event-${id}`, () => requestFetch<MerchantEvent>(api));
@@ -65,7 +57,6 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 		{ label: t('eventManagement.participants'), value: 'participants', icon: 'i-lucide-users' },
 	]);
 	const cancelled = computed(() => data.value?.status === EventStatus.CANCELLED);
-	const formatMoney = (value: number, currency: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value);
 
 	async function save() {
 		await run(async () => {
@@ -109,37 +100,6 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 		else refundTickets.value = refundTickets.value.filter((row) => row.id !== ticket.id);
 	}
 
-	async function openRefund() {
-		if (!orderFilter.value) return;
-		refundRequest.value = crypto.randomUUID();
-		refundReference.value = '';
-		cashChargeRefund.value = 0;
-		refundQuote.value = undefined;
-		refundOpen.value = true;
-		await run(async () => {
-			refundQuote.value = await $fetch<RefundQuote>(`${api}/tickets/refund/preview`, {
-				method: 'POST', body: { ticket_ids: refundTickets.value.map((row) => row.id), order_no: orderFilter.value },
-			});
-		});
-	}
-
-	async function recordRefund() {
-		if (!orderFilter.value || !refundReference.value.trim() || !refundQuote.value) return;
-		await run(async () => {
-			const result = await $fetch<{ amount: number }>(`${api}/tickets/refund`, {
-				method: 'POST',
-				body: {
-					ticket_ids: refundTickets.value.map((row) => row.id), order_no: orderFilter.value,
-					reference: refundReference.value, request_id: refundRequest.value, expected_amount: refundTotal.value, cash_charge_refund: Number(cashChargeRefund.value),
-				},
-			});
-			refundOpen.value = false;
-			refundTickets.value = [];
-			await loadTickets();
-			toast.add({ title: t('eventManagement.refundRecorded'), description: String(result.amount), color: 'primary' });
-		});
-	}
-
 	async function uploadPolicy() {
 		const file = policyFile.value;
 		if (!file) return;
@@ -175,10 +135,10 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 
 	return {
 		ready, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, filters, query, canEdit,
-		refundOpen, refundTickets, refundReference, refundQuote, cashChargeRefund, refundTotal, orderFilter,
+		refundTickets, orderFilter,
 		ticketPage, data, fetchError, refresh, ticketList, ticketStatus, ticketError, loadTickets,
-		form: details.form, policies: details.policies, tabs, cancelled, formatMoney, save, saveType, setStatus, toggleRefund,
-		openRefund, recordRefund, uploadPolicy, thumbnailUrls: details.thumbnailUrls, thumbnailDropzoneKey: details.thumbnailDropzoneKey,
+		form: details.form, policies: details.policies, tabs, cancelled, save, saveType, setStatus, toggleRefund,
+		uploadPolicy, thumbnailUrls: details.thumbnailUrls, thumbnailDropzoneKey: details.thumbnailDropzoneKey,
 		setPendingThumbnails: details.setPendingThumbnails,
 		...addons, saveAddons,
 	};

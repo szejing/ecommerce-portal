@@ -18,6 +18,16 @@ const page = defineModel<number>('page', { required: true });
 const filters = defineModel<ParticipantFilters>('filters', { required: true });
 const { t, d } = useI18n();
 const auth = useAuthStore();
+const certificateAccess = computed(() => !!auth.user && auth.canUseStaffPermission('events.view') && auth.canUseStaffPermission('events.edit'));
+const certificatesEnabled = ref(false);
+const certificateTickets = ref<string[]>([]);
+const certificateQuery = computed(() => props.query ?? {});
+watch(() => JSON.stringify(certificateQuery.value), () => {
+	certificateTickets.value = [];
+});
+watch([certificatesEnabled, certificateAccess], ([enabled, allowed]) => {
+	if (!enabled || !allowed) certificateTickets.value = [];
+});
 const { loading, message, exportCsv } = useEventExport(props.eventId);
 const search = ref(filters.value.search);
 const current = ref<Participant>();
@@ -35,6 +45,15 @@ const types = computed(() => [{ value: 'all', label: t('participants.types') }, 
 const attendance = computed(() => [{ value: 'all', label: t('participants.attendance') }, ...options(['attended', 'absent'])]);
 const payments = computed(() => [{ value: 'all', label: t('participants.payment') }, ...options(Object.values(PaymentStatus))]);
 const order = computed(() => props.selected[0]?.order_no);
+watch(() => filters.value.search, value => {
+	search.value = value;
+});
+
+function toggleCertificate(id: string, checked: boolean | 'indeterminate') {
+	certificateTickets.value = checked === true
+		? [...new Set([...certificateTickets.value, id])]
+		: certificateTickets.value.filter(ticketId => ticketId !== id);
+}
 
 function filter(key: keyof ParticipantFilters, value: string) {
 	filters.value = { ...filters.value, [key]: value };
@@ -58,6 +77,16 @@ function show(ticket: Participant) {
 				<dd class="mt-1 text-2xl font-semibold tabular-nums">{{ value }}</dd>
 			</div>
 		</dl>
+		<FormEventCertificates
+			v-if="certificateAccess"
+			:key="eventId"
+			:event-id="eventId"
+			:filters="certificateQuery"
+			:selected="certificateTickets"
+			:disabled="busy || failed || search.trim() !== filters.search"
+			@enabled="certificatesEnabled = $event"
+			@clear="certificateTickets = []"
+		/>
 		<UCard>
 			<template #header>
 				<div class="flex flex-wrap items-center gap-2">
@@ -82,10 +111,21 @@ function show(ticket: Participant) {
 			<div v-else class="overflow-x-auto">
 				<table class="w-full text-left text-sm">
 					<thead class="text-muted">
-						<tr><th v-for="key in ['participant', 'reference', 'payment', 'attendance', 'purchase']" :key="key" class="px-2 py-3 font-medium">{{ t('participants.' + key) }}</th></tr>
+						<tr>
+							<th v-if="certificateAccess && certificatesEnabled" scope="col" class="px-2 py-3 font-medium">{{ t('eventCertificates.column') }}</th>
+							<th v-for="key in ['participant', 'reference', 'payment', 'attendance', 'purchase']" :key="key" class="px-2 py-3 font-medium">{{ t('participants.' + key) }}</th>
+						</tr>
 					</thead>
 					<tbody class="divide-y divide-default">
 						<tr v-for="ticket in result.tickets" :key="ticket.id" class="cursor-pointer hover:bg-muted" @click="show(ticket)">
+							<td v-if="certificateAccess && certificatesEnabled" class="p-2" @click.stop>
+								<UCheckbox
+									data-testid="certificate-ticket"
+									:model-value="certificateTickets.includes(ticket.id)"
+									:aria-label="t('eventCertificates.selectTicket', { name: ticket.participant_name || ticket.id })"
+									@update:model-value="toggleCertificate(ticket.id, $event)"
+								/>
+							</td>
 							<td class="p-2">
 								<div class="flex items-center gap-2">
 									<div v-if="full && !ticket.refunded" @click.stop>

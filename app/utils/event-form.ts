@@ -1,13 +1,13 @@
 import { parseAbsolute, parseDateTime, toCalendarDateTime } from '@internationalized/date';
-import {
-	EventAddonQuantityMode,
-	EventAddonRequirement,
-	ProductStatus,
-	ProductType,
-	type EventStatus,
-	type ParticipantInformationPolicy,
-} from 'yeppi-common';
-import type { EventAddonConfiguration, EventCreate, EventDetailsForm, EventScheduleField, EventTicketTypeInput, EventUpdate } from '~/utils/types/form/event-creation';
+import { EventAddonQuantityMode, EventAddonRequirement, ProductStatus, ProductType, type EventStatus, type ParticipantInformationPolicy } from 'yeppi-common';
+import type {
+	EventAddonConfiguration,
+	EventCreate,
+	EventDetailsForm,
+	EventScheduleField,
+	EventTicketTypeInput,
+	EventUpdate,
+} from '~/utils/types/form/event-creation';
 import type { Product } from '~/utils/types/product';
 
 export type { EventDetailsForm, EventScheduleField, EventTicketTypeInput } from '~/utils/types/form/event-creation';
@@ -40,17 +40,16 @@ export function blankEventTicketType(): EventTicketTypeInput {
 	return { name: '', description: '', currency_code: 'MYR', price: 0, early_bird_price: null, is_active: true };
 }
 
-export function eventTicketTypeErrors(input: EventTicketTypeInput): Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird' | 'limit'>> {
+export function eventTicketTypeErrors(
+	input: EventTicketTypeInput,
+): Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird' | 'limit'>> {
 	const errors: Partial<Record<EventTicketTypeField, 'name' | 'description' | 'currency' | 'price' | 'earlyBird' | 'limit'>> = {};
 	const name = input.name.trim();
 	if (!name || name.length > 200) errors.name = 'name';
 	if (input.description.trim().length > 6000) errors.description = 'description';
 	if (!/^[A-Za-z]{3}$/.test(input.currency_code.trim())) errors.currency_code = 'currency';
 	if (!Number.isFinite(input.price) || input.price < 0) errors.price = 'price';
-	if (
-		input.early_bird_price != null
-		&& (!Number.isFinite(input.early_bird_price) || input.early_bird_price < 0 || input.early_bird_price > input.price)
-	) {
+	if (input.early_bird_price != null && (!Number.isFinite(input.early_bird_price) || input.early_bird_price < 0 || input.early_bird_price > input.price)) {
 		errors.early_bird_price = 'earlyBird';
 	}
 	for (const field of ['capacity', 'entry_limit'] as const) {
@@ -131,26 +130,28 @@ export type MerchantEvent = {
 
 export type EventPolicyOption = { label: string; help?: string; value: EventDetailsForm['participant_policy'] };
 
-export type EventDetailsSource = Partial<Pick<
-	MerchantEvent,
-	| 'name'
-	| 'description'
-	| 'livestream_url'
-	| 'show_joining_count'
-	| 'require_license_photo'
-	| 'require_ic_no'
-	| 'require_vehicle'
-	| 'venue'
-	| 'latitude'
-	| 'longitude'
-	| 'timezone'
-	| 'participant_policy'
-	| EventScheduleField
-	| 'thumbnail_url'
-	| 'thumbnail_urls'
-	| 'thumbnail'
-	| 'images'
->>;
+export type EventDetailsSource = Partial<
+	Pick<
+		MerchantEvent,
+		| 'name'
+		| 'description'
+		| 'livestream_url'
+		| 'show_joining_count'
+		| 'require_license_photo'
+		| 'require_ic_no'
+		| 'require_vehicle'
+		| 'venue'
+		| 'latitude'
+		| 'longitude'
+		| 'timezone'
+		| 'participant_policy'
+		| EventScheduleField
+		| 'thumbnail_url'
+		| 'thumbnail_urls'
+		| 'thumbnail'
+		| 'images'
+	>
+>;
 
 export function eventInputDate(value: string | null | undefined, timezone: string) {
 	return value ? toCalendarDateTime(parseAbsolute(value, timezone)).toString().slice(0, 16) : '';
@@ -246,9 +247,9 @@ export function eventCreatePayload(
 ): EventCreate {
 	return {
 		...eventDetailsPayload(form, thumbnailUrls),
-		ticket_types: ticketTypes.map(ticket => ({
+		ticket_types: ticketTypes.map((ticket) => ({
 			...eventTicketTypeBody(ticket),
-			...(ticket.key && addonConfiguration?.addons.some(row => row.ticket_type_ids?.includes(ticket.key!)) && { draft_key: ticket.key }),
+			...(ticket.key && addonConfiguration?.addons.some((row) => row.ticket_type_ids?.includes(ticket.key!)) && { draft_key: ticket.key }),
 		})),
 		...(addonConfiguration && { addon_configuration: addonConfiguration }),
 	};
@@ -285,9 +286,7 @@ export function isEventAddonProductPurchasable(
 	}
 	const activeVariants = (product.variants ?? []).filter((variant) => variant.is_active !== false);
 	if (activeVariants.length > 0) {
-		return activeVariants.some(
-			(variant) => !variant.manage_inventory || Number(variant.inventory_quantity ?? 0) > 0,
-		);
+		return activeVariants.some((variant) => !variant.manage_inventory || Number(variant.inventory_quantity ?? 0) > 0);
 	}
 	if (product.manage_inventory) {
 		return Number(product.inventory_quantity ?? 0) > 0;
@@ -328,7 +327,7 @@ export function eventAddonsSavePayload(
 	return {
 		addon_requirement: requirement,
 		addon_quantity_mode: requirement === EventAddonRequirement.OPTIONAL ? EventAddonQuantityMode.ANY_QTY : quantityMode,
-		addons: addons.map(row => ({
+		addons: addons.map((row) => ({
 			product_code: row.product_code,
 			...(requirement === EventAddonRequirement.COMPULSORY && row.ticket_type_ids?.length && { ticket_type_ids: row.ticket_type_ids }),
 		})),

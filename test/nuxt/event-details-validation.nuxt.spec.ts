@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { reactive } from 'vue';
 import { flushPromises } from '@vue/test-utils';
 import { mountSuspended } from '@nuxt/test-utils/runtime';
@@ -88,6 +88,66 @@ it('shows inline event errors and submits after correction', async () => {
 	expect(wrapper.emitted('submit')).toHaveLength(1);
 	expect(wrapper.text()).not.toContain('Enter an event name.');
 	expect(wrapper.text()).not.toContain('Select the event start and end dates.');
+});
+
+it('enables policy upload when an existing event loads and keeps cancelled events view-only', async ({ onTestFinished }) => {
+	const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:policy');
+	const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+	onTestFinished(() => {
+		createUrl.mockRestore();
+		revokeUrl.mockRestore();
+	});
+	const wrapper = await mountSuspended(DetailsLayout, {
+		props: {
+			state: reactive(initialEventDetailsForm()),
+			policies: [],
+			thumbnailUrls: [],
+			thumbnailDropzoneKey: 0,
+			saveTicketType: async () => '',
+			addonRequirement: EventAddonRequirement.OPTIONAL,
+			addonQuantityMode: EventAddonQuantityMode.ANY_QTY,
+		},
+		global: { stubs: { ZInputProductLongDescriptionEditor: true, ZDropzone: true, ZInputEventTicketTypesSection: true, FormEventReviewSummary: true } },
+	});
+
+	expect(wrapper.find('#event-section-policy').exists()).toBe(false);
+	const uploadPolicy = vi.fn(async () => {});
+	await wrapper.setProps({ uploadPolicy, policyUrl: null });
+	const section = wrapper.get('#event-section-policy');
+	const input = section.get('input[type="file"]');
+	const file = new File(['policy'], 'policy.pdf', { type: 'application/pdf' });
+	const files = [new File(['text'], 'policy.txt', { type: 'text/plain' })];
+	Object.defineProperty(input.element, 'files', { get: () => files });
+	await input.trigger('change');
+	expect(section.get('[role="alert"]').text()).toContain('Choose a PDF');
+	expect(section.text()).not.toContain('Preview PDF');
+	files[0] = file;
+	await input.trigger('change');
+	expect(wrapper.emitted('update:policyFile')).toEqual([[file]]);
+	await wrapper.setProps({ policyFile: file });
+	expect(section.text()).toContain(file.name);
+	const policyUrl = '/merchant/events/123/policy';
+	await wrapper.setProps({ policyUrl });
+	for (const [label, src] of [['View current policy', policyUrl], ['Preview PDF', 'blob:policy']] as const) {
+		await section.findAll('button').find(button => button.text() === label)!.trigger('click');
+		await flushPromises();
+		const dialog = document.querySelector('[role="dialog"]')!;
+		expect(dialog.querySelector('iframe')?.getAttribute('src')).toBe(src);
+		dialog.querySelector('button')!.click();
+		await flushPromises();
+		expect(document.querySelector('[role="dialog"] iframe')).toBeNull();
+	}
+	expect(uploadPolicy).not.toHaveBeenCalled();
+	await section.findAll('button').find(button => button.text() === 'Replace policy')!.trigger('click');
+	expect(uploadPolicy).toHaveBeenCalledOnce();
+	expect(wrapper.emitted('submit')).toBeUndefined();
+
+	await wrapper.setProps({ policyFile: undefined });
+	expect(revokeUrl).toHaveBeenCalledWith('blob:policy');
+	await wrapper.setProps({ cancelled: true });
+	expect(section.get('button').text()).toBe('View current policy');
+	expect(section.find('input[type="file"]').exists()).toBe(false);
+	wrapper.unmount();
 });
 
 it('keeps the early bird cutoff inclusive and ties the start to ticket sales', async () => {

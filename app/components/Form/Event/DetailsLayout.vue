@@ -111,13 +111,20 @@
 				</section>
 			</UForm>
 			<section
-				v-if="$slots.policy"
+				v-if="uploadPolicy"
 				id="event-section-policy"
+				ref="policySectionRef"
 				tabindex="-1"
 				class="scroll-mt-4 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
 				:aria-label="t('eventManagement.policy')"
 			>
-				<slot name="policy" />
+				<ZInputEventPolicySection
+					v-model:file="policyFile"
+					:policy-url="policyUrl ?? null"
+					:cancelled="cancelled"
+					:busy="busy"
+					@upload="uploadPolicy"
+				/>
 			</section>
 		</div>
 
@@ -150,6 +157,8 @@ const props = withDefaults(
 		ticketPersisted?: boolean;
 		addonRows?: EventAddonRow[];
 		saveAddons?: () => Promise<void>;
+		policyUrl?: string | null;
+		uploadPolicy?: () => Promise<void>;
 		saveTicketType: (payload: EventTicketTypeSave) => Promise<string>;
 		busy?: boolean;
 		cancelled?: boolean;
@@ -178,10 +187,11 @@ const addonRequirement = defineModel<EventAddonRequirement>('addonRequirement', 
 const addonQuantityMode = defineModel<EventAddonQuantityMode>('addonQuantityMode', { required: true });
 const previewOpen = defineModel<boolean>('previewOpen', { default: false });
 const ticketEditorOpen = defineModel<boolean>('ticketEditorOpen', { default: false });
-const slots = useSlots();
+const policyFile = defineModel<File>('policyFile');
 const state = toRef(props, 'state');
 const rootRef = ref<HTMLElement | null>(null);
 const addonSectionRef = ref<HTMLElement | null>(null);
+const policySectionRef = ref<HTMLElement | null>(null);
 const formRef = ref<{ submit: () => Promise<void>; validate: (opts: { name: string[]; silent: true }) => Promise<unknown> } | null>(null);
 
 function validateDetails(form: EventDetailsForm) {
@@ -217,10 +227,13 @@ function onError(event: FormErrorEvent) {
 	else scrollToSection('event-section-details');
 }
 
-watch(() => state.value.ends_at, (end, previousEnd) => {
-	const form = state.value;
-	if (form.sales_start && form.sales_end === previousEnd) form.sales_end = end;
-});
+watch(
+	() => state.value.ends_at,
+	(end, previousEnd) => {
+		const form = state.value;
+		if (form.sales_start && form.sales_end === previousEnd) form.sales_end = end;
+	},
+);
 
 // Range pickers update two models without emitting a form input event.
 watch(
@@ -245,7 +258,9 @@ const sections = computed(() => {
 			description: t('eventManagement.additionalSettingsDesc'),
 			required: false,
 		},
-		...(slots.policy ? [{ id: 'event-section-policy', name: t('eventManagement.policy'), description: t('eventManagement.policyDesc'), required: false }] : []),
+		...(props.uploadPolicy
+			? [{ id: 'event-section-policy', name: t('eventManagement.policy'), description: t('eventManagement.policyDesc'), required: false }]
+			: []),
 	];
 	return items;
 });
@@ -265,9 +280,12 @@ function onFilesSelected(images: (string | File)[], previews: string[]) {
 	emit('files-selected', images);
 }
 
-watch(() => props.thumbnailDropzoneKey, () => {
-	reviewImageUrls.value = props.thumbnailUrls;
-});
+watch(
+	() => props.thumbnailDropzoneKey,
+	() => {
+		reviewImageUrls.value = props.thumbnailUrls;
+	},
+);
 
 function onSectionSelect(value: string | number | undefined) {
 	if (typeof value !== 'string') return;
@@ -302,14 +320,16 @@ function scrollToSection(id: string) {
 
 let observer: IntersectionObserver | undefined;
 const visibleSections = new Set<string>();
-watch(addonSectionRef, (section, previous) => {
+function observeSection(section: HTMLElement | null, previous: HTMLElement | null) {
 	if (previous) {
 		observer?.unobserve(previous);
 		visibleSections.delete(previous.id);
 		if (activeSection.value === previous.id) activeSection.value = 'event-section-details';
 	}
 	if (section) observer?.observe(section);
-});
+}
+watch(addonSectionRef, observeSection);
+watch(policySectionRef, observeSection);
 onMounted(() => {
 	observer = new IntersectionObserver(
 		(entries) => {

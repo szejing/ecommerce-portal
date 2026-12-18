@@ -25,6 +25,7 @@
 <script lang="ts" setup>
 import { ICONS } from '~/utils/icons';
 
+const eventReportsEnabled = useCanManageSponsors();
 const { t } = useI18n();
 useHead({ title: () => t('pages.analyticsTitle') });
 
@@ -47,6 +48,7 @@ const analyticsGroups = computed(() => [
 		color: 'green' as const,
 		items: [
 			{ label: t('pages.salesSummary'), to: '/analytics/sales/summary' },
+			...(eventReportsEnabled.value ? [{ label: t('ticketSales.title'), to: '/analytics/sales/tickets' }] : []),
 			{ label: t('pages.salesItems'), to: '/analytics/sales/items' },
 			{ label: t('pages.salesPayment'), to: '/analytics/sales/payments' },
 			{ label: t('pages.salesCustomer'), to: '/analytics/sales/customers' },

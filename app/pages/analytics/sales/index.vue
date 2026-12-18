@@ -171,6 +171,7 @@ import { getFormattedDate, parseDate, formatCurrency } from 'yeppi-common';
 import { sub } from 'date-fns';
 import type { Range } from '~/utils/interface';
 
+const eventReportsEnabled = useCanManageSponsors();
 const { t } = useI18n();
 useHead({ title: () => t('pages.analyticsTitle') });
 
@@ -290,6 +291,16 @@ const salesReportLinks = computed(() => [
 		iconWrapClass: 'bg-primary/10',
 		iconClass: 'text-primary',
 	},
+	...(eventReportsEnabled.value
+		? [{
+				title: t('ticketSales.title'),
+				to: '/analytics/sales/tickets',
+				description: t('ticketSales.description'),
+				icon: 'i-lucide-ticket',
+				iconWrapClass: 'bg-primary/10',
+				iconClass: 'text-primary',
+			}]
+		: []),
 	{
 		title: t('pages.salesItems'),
 		to: '/analytics/sales/items',
