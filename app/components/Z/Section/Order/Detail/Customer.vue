@@ -21,7 +21,7 @@
 		<dl class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
 			<div v-for="field in contactFields" :key="field.key" class="min-w-0">
 				<dt class="text-xs font-medium text-muted">{{ field.label }}</dt>
-				<dd class="mt-1 text-sm font-semibold break-all">
+				<dd :class="field.key === 'phone' ? 'mt-1 text-sm font-semibold' : 'mt-1 text-sm font-semibold break-all'">
 					<span v-if="!field.value" class="font-normal text-muted italic">{{ t('common.notSet') }}</span>
 					<a
 						v-else-if="field.href"
@@ -91,6 +91,7 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue';
+import { formatPhone } from 'yeppi-common';
 import { ZModalOrderDetailCustomer } from '#components';
 import type { AddressModel, CustomerModel } from '~/utils/models/customer.model';
 import { ICONS } from '~/utils/icons';
@@ -133,19 +134,12 @@ const addressLines = (address: AddressModel | undefined) => {
 	return lines;
 };
 
-const displayPhone = computed(() => {
-	const phone = props.customer?.phone_no?.trim() ?? '';
-	const dial = props.customer?.dial_code?.trim() ?? '';
-	if (!phone) return '';
-	if (!dial) return phone;
-	const prefix = dial.startsWith('+') ? dial : `+${dial}`;
-	return `${prefix} ${phone}`;
-});
+const formattedPhone = computed(() => formatPhone(props.customer?.dial_code, props.customer?.phone_no));
 
 const contactFields = computed(() => {
 	const customer = props.customer;
 	const email = customer?.email_address?.trim() ?? '';
-	const phone = displayPhone.value;
+	const phone = formattedPhone.value;
 	const fields = [
 		{ key: 'customer_no', label: t('components.orderDetail.customerNo'), value: customer?.customer_no?.trim() ?? '' },
 		{
@@ -158,8 +152,8 @@ const contactFields = computed(() => {
 		{
 			key: 'phone',
 			label: t('components.orderDetail.phoneNo'),
-			value: phone,
-			href: phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : undefined,
+			value: phone.display,
+			href: phone.tel ? `tel:${phone.tel}` : undefined,
 		},
 	];
 	if (customer?.ref_no1?.trim()) {

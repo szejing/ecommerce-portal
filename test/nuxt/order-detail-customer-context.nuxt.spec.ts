@@ -32,8 +32,21 @@ describe('OrderDetailCustomer context', () => {
 
 		expect(pickup.get('h2').text()).toContain('Customer');
 		expect(delivery.get('h2').text()).toContain('Ship to');
-		expect(pickup.text()).toContain('+60 123456789');
+		expect(pickup.text()).toContain('(+60) 012-345 6789');
+		expect(pickup.find('a[href="tel:+60123456789"]').exists()).toBe(true);
 		expect(pickup.find('[aria-label="Edit customer"]').exists()).toBe(true);
+	});
+
+	it('formats a stored Malaysian national number with the trunk prefix', async () => {
+		const stored: CustomerModel = {
+			...customer,
+			dial_code: '60',
+			phone_no: '174386547',
+		};
+		const wrapper = await mountSuspended(OrderDetailCustomer, { props: { customer: stored, showAddresses: false, orderNo: 'O1' } });
+
+		expect(wrapper.text()).toContain('(+60) 017-438 6547');
+		expect(wrapper.find('a[href="tel:+60174386547"]').exists()).toBe(true);
 	});
 
 	it('shows contact and addresses without a collapse toggle', async () => {
