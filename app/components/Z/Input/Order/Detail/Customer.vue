@@ -45,6 +45,8 @@
 					v-model:postal-code="shipping_address.postal_code"
 					v-model:state-name="shipping_address.state"
 					v-model:country-code="shipping_address.country_code"
+					field-prefix="shipping_address"
+					state-field-name="state"
 				/>
 			</section>
 
@@ -52,6 +54,7 @@
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<h2 class="text-sm font-semibold text-highlighted">{{ t('components.orderInput.billingAddress') }}</h2>
 					<UCheckbox
+						v-if="shipping_address"
 						v-model="same_as_shipping_address"
 						:ui="{ label: 'text-sm font-normal text-muted' }"
 						:label="t('components.orderInput.sameAsShippingAddress')"
@@ -66,6 +69,8 @@
 					v-model:postal-code="billing_address.postal_code"
 					v-model:state-name="billing_address.state"
 					v-model:country-code="billing_address.country_code"
+					field-prefix="billing_address"
+					state-field-name="state"
 				/>
 			</section>
 		</template>
@@ -135,8 +140,8 @@ const billing_address = computed({
 });
 
 const onChangeSameAsShippingAddress = () => {
-	if (same_as_shipping_address.value) {
-		billing_address.value = JSON.parse(JSON.stringify(shipping_address.value));
+	if (same_as_shipping_address.value && shipping_address.value) {
+		billing_address.value = { ...shipping_address.value };
 	}
 };
 </script>

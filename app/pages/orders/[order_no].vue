@@ -70,8 +70,8 @@
 					class="order-header-customer"
 					:customer="record?.customer"
 					:show-addresses="(record?.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY"
-					:order-no="record?.order_no"
-					@refresh="refreshOrder"
+					:order-no="record?.order_no === order_no_param ? record.order_no : undefined"
+					:owner-type="ownerType"
 				/>
 			</div>
 
@@ -349,6 +349,11 @@ onBeforeUnmount(() => {
 const getOrderDetails = async () => {
 	await orderStore.open(order_no_param.value, ownerType.value, { silent: !!order.value });
 };
+
+watch([order_no_param, ownerType], () => {
+	orderStore.closeSession();
+	void getOrderDetails();
+});
 
 const onItemsRefresh = () => {
 	return getOrderDetails();

@@ -1,30 +1,30 @@
 <template>
 	<div class="space-y-4">
-		<UFormField v-slot="{ error }" :label="t('components.zInput.address1')" name="address1" required>
+		<UFormField v-slot="{ error }" :label="t('components.zInput.address1')" :name="fieldName('address1')" required>
 			<p class="text-xs text-neutral-500 dark:text-neutral-400 my-1">{{ t('components.zInput.addressLine1Hint') }}</p>
 			<UInput v-model="address1" :trailing-icon="error ? ICONS.ERROR_OUTLINE : undefined" :placeholder="t('components.zInput.address1')" />
 		</UFormField>
 
-		<UFormField :label="t('components.zInput.address2')" name="address2">
+		<UFormField :label="t('components.zInput.address2')" :name="fieldName('address2')">
 			<UInput v-model="address2" :placeholder="t('components.zInput.address2')" />
 		</UFormField>
 
-		<UFormField :label="t('components.zInput.address3')" name="address3">
+		<UFormField :label="t('components.zInput.address3')" :name="fieldName('address3')">
 			<UInput v-model="address3" :placeholder="t('components.zInput.address3')" />
 		</UFormField>
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-			<UFormField v-slot="{ error }" :label="t('components.zInput.city')" name="city" required>
+			<UFormField v-slot="{ error }" :label="t('components.zInput.city')" :name="fieldName('city')" required>
 				<UInput v-model="city" :trailing-icon="error ? ICONS.ERROR_OUTLINE : undefined" :placeholder="t('components.zInput.city')" />
 			</UFormField>
 
-			<UFormField v-slot="{ error }" :label="t('components.zInput.postalCode')" name="postal_code" required>
+			<UFormField v-slot="{ error }" :label="t('components.zInput.postalCode')" :name="fieldName('postal_code')" required>
 				<UInput v-model="postal_code" :trailing-icon="error ? ICONS.ERROR_OUTLINE : undefined" :placeholder="t('components.zInput.postalCode')" />
 			</UFormField>
 		</div>
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-			<UFormField :label="t('components.zInput.state')" :name="stateFieldName" required>
+			<UFormField :label="t('components.zInput.state')" :name="fieldName(stateFieldName)" required>
 				<p class="text-xs text-neutral-500 dark:text-neutral-400 my-1">{{ t('components.zInput.addressStateHint') }}</p>
 				<USelect
 					:model-value="stateSelectValue"
@@ -36,7 +36,7 @@
 				/>
 			</UFormField>
 
-			<UFormField :label="t('components.zInput.countryCode')" name="country_code" required>
+			<UFormField :label="t('components.zInput.countryCode')" :name="fieldName('country_code')" required>
 				<p class="text-xs text-neutral-500 dark:text-neutral-400 my-1">{{ t('components.zInput.addressCountryHint') }}</p>
 				<USelect
 					:model-value="countrySelectValue"
@@ -94,6 +94,7 @@ const props = defineProps<{
 	postalCode?: string;
 	countryCode?: string;
 	stateName?: string;
+	fieldPrefix?: string;
 	/** Form field name for state (e.g. "state" for outlet schema). */
 	stateFieldName?: string;
 	requiredLatLng?: boolean;
@@ -114,6 +115,7 @@ const emit = defineEmits([
 ]);
 
 const stateFieldName = computed(() => props.stateFieldName ?? 'state_name');
+const fieldName = (name: string) => props.fieldPrefix ? `${props.fieldPrefix}.${name}` : name;
 
 const { t } = useI18n();
 const toast = useToast();

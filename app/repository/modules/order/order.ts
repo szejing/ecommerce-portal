@@ -1,7 +1,8 @@
 import type { ItemModel } from '~/utils/models/item.model';
 import HttpFactory from '../../factory';
 import MerchantRoutes from '../../routes.client';
-import type { CustomerModel, PaymentModel } from '~/utils/models';
+import type { PaymentModel } from '~/utils/models';
+import type { UpdateOrderCustomerReq } from './models/request/update-order-customer.req';
 import type { GetOrderResp } from './models/response/get-order.resp';
 import type { UpdateOrderStatusResp } from './models/response/update-order.resp';
 import type { GeneratePaymentResp } from './models/response/generate-payment.resp';
@@ -92,8 +93,8 @@ class OrderModule extends HttpFactory {
 	 * Updates customer
 	 * @returns
 	 */
-	async updateCustomer(order_no: string, customer: CustomerModel): Promise<UpdateOrderStatusResp> {
-		return await this.call<UpdateOrderStatusResp>({
+	async updateCustomer(order_no: string, customer: UpdateOrderCustomerReq): Promise<GetOrderResp> {
+		return await this.call<GetOrderResp>({
 			method: 'PATCH',
 			url: `${this.RESOURCE.UpdateOrderCustomer(encodeURIComponent(order_no))}`,
 			body: { customer_no: customer.customer_no, customer },

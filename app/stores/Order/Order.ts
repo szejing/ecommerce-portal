@@ -14,7 +14,7 @@ import { getDefaultOrderStatuses, options_page_size } from '~/utils/options';
 import { buildOrderStatusODataFilter } from '~/utils/order-status-filter';
 import { buildOrderExportQueryParams, type OrderExportOptions } from '~/utils/order-export';
 import { ORDERS_SELECTED_STATUSES_STORAGE_KEY, resolveOrderStatusesFromStorage } from '~/utils/orders-selected-statuses-storage';
-import type { CustomerModel } from '~/utils/models/customer.model';
+import type { UpdateOrderCustomerReq } from '~/repository/modules/order/models/request/update-order-customer.req';
 import type { ItemModel } from '~/utils/models/item.model';
 import type { PaymentModel } from '~/utils/models/payment.model';
 import type { Range } from '~/utils/interface';
@@ -167,6 +167,7 @@ export const useOrderStore = defineStore('orderStore', () => {
 	const refreshingState = ref(false);
 	const refreshCooldownState = ref(0);
 	const sessionFailureState = ref<RequestFailure>();
+	let activeSession: { orderNo: string; owner: OrderHistoryOwner; customerRevision: number } | undefined;
 
 	let listGeneration = 0;
 	let filterTimer: ReturnType<typeof setTimeout> | null = null;
@@ -442,6 +443,12 @@ export const useOrderStore = defineStore('orderStore', () => {
 
 	async function open(orderNo: string, owner: OrderHistoryOwner, options: { silent?: boolean } = {}): Promise<OrderHistorySessionOutcome> {
 		const silent = options.silent === true;
+		if (activeSession?.orderNo !== orderNo || activeSession.owner !== owner) {
+			activeSession = { orderNo, owner, customerRevision: 0 };
+			sessionLoadingState.value = false;
+		}
+		const session = activeSession;
+		const customerRevision = session.customerRevision;
 		ownerState.value = owner;
 		sessionFailureState.value = undefined;
 		if (!silent) {
@@ -450,6 +457,7 @@ export const useOrderStore = defineStore('orderStore', () => {
 		}
 		try {
 			const record = await fetchCurrent(orderNo, owner);
+			if (activeSession !== session) return { status: 'rejected', failure: { kind: 'missing_session' } };
 			if (!record) {
 				if (!silent || !currentState.value) {
 					currentState.value = undefined;
@@ -457,9 +465,14 @@ export const useOrderStore = defineStore('orderStore', () => {
 				}
 				return { status: 'completed' };
 			}
-			currentState.value = record;
+			// A GET already in flight can refresh the order, but not undo a confirmed customer save.
+			const customer = session.customerRevision !== customerRevision && currentState.value?.order_no === orderNo
+				? currentState.value.customer
+				: record.customer;
+			currentState.value = { ...record, customer };
 			return { status: 'completed' };
 		} catch (error) {
+			if (activeSession !== session) return { status: 'rejected', failure: { kind: 'missing_session' } };
 			if (!silent) {
 				currentState.value = undefined;
 				notFoundState.value = true;
@@ -468,7 +481,7 @@ export const useOrderStore = defineStore('orderStore', () => {
 			sessionFailureState.value = failure;
 			return { status: 'failed', failure };
 		} finally {
-			if (!silent) sessionLoadingState.value = false;
+			if (!silent && activeSession === session) sessionLoadingState.value = false;
 		}
 	}
 
@@ -540,11 +553,23 @@ export const useOrderStore = defineStore('orderStore', () => {
 		}
 	}
 
-	async function updateCustomer(customer: CustomerModel): Promise<OrderHistorySessionOutcome> {
-		if (!currentState.value) return { status: 'rejected', failure: { kind: 'missing_session' } };
+	async function updateCustomer(orderNo: string, customer: UpdateOrderCustomerReq): Promise<OrderHistorySessionOutcome> {
+		const session = activeSession;
+		const current = currentState.value;
+		if (session?.owner !== 'order' || session.orderNo !== orderNo || current?.order_no !== orderNo ||
+			current.type === 'sale' || current.customer?.customer_no !== customer.customer_no) {
+			return { status: 'rejected', failure: { kind: 'missing_session' } };
+		}
 		try {
-			const data = await useNuxtApp().$api.order.updateCustomer(currentState.value.order_no, customer);
-			if (data.status) await reloadCurrent();
+			const { order } = await useNuxtApp().$api.order.updateCustomer(orderNo, customer);
+			if (activeSession !== session || currentState.value?.order_no !== orderNo) {
+				return { status: 'rejected', failure: { kind: 'missing_session' } };
+			}
+			if (order?.order_no !== orderNo || order.customer?.customer_no !== customer.customer_no) {
+				throw new Error('The update did not return the requested order customer');
+			}
+			session.customerRevision++;
+			currentState.value = { ...currentState.value, customer: { ...currentState.value.customer, ...order.customer } };
 			return { status: 'completed' };
 		} catch (error) {
 			return { status: 'failed', failure: requestFailure(error) };
@@ -578,7 +603,9 @@ export const useOrderStore = defineStore('orderStore', () => {
 	}
 
 	function closeSession(): void {
+		activeSession = undefined;
 		currentState.value = undefined;
+		sessionLoadingState.value = false;
 		notFoundState.value = false;
 		sessionFailureState.value = undefined;
 		clearCooldown();

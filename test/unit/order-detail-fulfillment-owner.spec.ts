@@ -32,12 +32,12 @@ describe('order detail fulfillment owner', () => {
 
 	it('places delivery fulfillment controls in the desktop sidebar and mobile actions drawer', () => {
 		const source = readFileSync(resolve(process.cwd(), 'app/pages/orders/[order_no].vue'), 'utf8');
-		const occurrences = source.match(/<FulfillmentBatchList/g) ?? [];
+		const occurrences = source.match(/<FulfillmentBatchList[\s\S]*?\/>/g) ?? [];
 
 		expect(occurrences).toHaveLength(2);
 		expect(source.indexOf('<FulfillmentBatchList')).toBeGreaterThan(source.indexOf('<!-- Sidebar (desktop) -->'));
 		expect(source.match(/v-if="orderForModal && \(record\?\.order_type \?\? OrderType\.PICKUP\) === OrderType\.DELIVERY"/g) ?? []).toHaveLength(2);
-		expect(source.match(/:owner-type="ownerType"/g) ?? []).toHaveLength(2);
+		for (const block of occurrences) expect(block).toContain(':owner-type="ownerType"');
 		expect(source.match(/@refresh="getOrderDetails"/g) ?? []).toHaveLength(2);
 	});
 
@@ -68,7 +68,9 @@ describe('order detail fulfillment owner', () => {
 		expect(header).toContain('class="order-header-customer"');
 		expect(header).toContain('class="order-header-divider"');
 		expect(header).toContain(':show-addresses="(record?.order_type ?? OrderType.PICKUP) === OrderType.DELIVERY"');
-		expect(header).toContain('@refresh="refreshOrder"');
+		const customerCard = header.match(/<ZSectionOrderDetailCustomer[\s\S]*?\/>/)?.[0];
+		expect(customerCard).toContain(':owner-type="ownerType"');
+		expect(customerCard).not.toContain('@refresh');
 		expect(header.indexOf('order-header-right')).toBeLessThan(header.indexOf('status-last-updated'));
 		expect(header.indexOf('status-last-updated')).toBeLessThan(header.indexOf('order-header-states'));
 		expect(header.indexOf('order-header-divider')).toBeLessThan(header.indexOf('<ZSectionOrderDetailCustomer'));

@@ -220,6 +220,97 @@ describe('useOrderStore', () => {
 		expect(store.current?.order_no).toBe('WM-200');
 	});
 
+	const editedContact = { customer_no: 'C1', name: 'Updated customer', email_address: 'edited@example.test', phone_no: '123456789' };
+
+	it('refreshes the visible customer from the successful PATCH without another GET', async () => {
+		getOrderByOrderNo.mockResolvedValue({ order: order('WM-100') });
+		const store = useOrderStore();
+		await store.open('WM-100', 'order');
+		updateCustomer.mockResolvedValue({ order: { ...order('WM-100'), customer: { ...editedContact, dial_code: '+60' } } });
+
+		expect(await store.updateCustomer('WM-100', editedContact)).toEqual({ status: 'completed' });
+		expect(updateCustomer).toHaveBeenCalledWith('WM-100', editedContact);
+		expect(store.current?.customer).toMatchObject({ ...editedContact, dial_code: '+60' });
+		expect(getOrderByOrderNo).toHaveBeenCalledTimes(1);
+	});
+
+	it('merges a pending detail GET without restoring the pre-save customer', async () => {
+		const original = order('WM-100');
+		getOrderByOrderNo.mockResolvedValueOnce({ order: original });
+		const store = useOrderStore();
+		await store.open('WM-100', 'order');
+		const detail = deferred<{ order: OrderHistory }>();
+		getOrderByOrderNo.mockReturnValueOnce(detail.promise);
+		const refresh = store.refreshCurrent();
+		const confirmed = { ...editedContact, dial_code: '+60' };
+		updateCustomer.mockResolvedValue({ order: { ...original, customer: confirmed } });
+		expect(await store.updateCustomer('WM-100', editedContact)).toEqual({ status: 'completed' });
+
+		detail.resolve({ order: { ...original, status: OrderStatus.SHIPPED } });
+		await refresh;
+		expect(store.current?.status).toBe(OrderStatus.SHIPPED);
+		expect(store.current?.customer).toEqual(confirmed);
+
+		const newerCustomer = { ...confirmed, name: 'Newer customer' };
+		getOrderByOrderNo.mockResolvedValueOnce({ order: { ...original, customer: newerCustomer } });
+		await store.open('WM-100', 'order', { silent: true });
+		expect(store.current?.customer).toEqual(newerCustomer);
+	});
+
+	it.each([['WM-101', 'order'], ['WM-100', 'sale']] as const)('rejects an open modal for WM-100 when the active session is %s (%s)', async (activeOrder, owner) => {
+		getOrderByOrderNo.mockResolvedValue({ order: order(activeOrder) });
+		getBillDetailsByOrderNo.mockResolvedValue({ bill: { ...order(activeOrder), type: 'sale' } });
+		updateCustomer.mockResolvedValue({ order: order(activeOrder) });
+		const store = useOrderStore();
+		await store.open(activeOrder, owner);
+
+		expect(await store.updateCustomer('WM-100', editedContact)).toMatchObject({ status: 'rejected' });
+		expect(updateCustomer).not.toHaveBeenCalled();
+	});
+
+	it('does not apply a PATCH response after switching to another order', async () => {
+		getOrderByOrderNo.mockResolvedValue({ order: order('WM-100') });
+		const store = useOrderStore();
+		await store.open('WM-100', 'order');
+		const patch = deferred<{ order: OrderHistory }>();
+		updateCustomer.mockReturnValue(patch.promise);
+		const pending = store.updateCustomer('WM-100', editedContact);
+		getOrderByOrderNo.mockResolvedValue({ order: order('WM-101') });
+		await store.open('WM-101', 'order');
+		patch.resolve({ order: { ...order('WM-100'), customer: { ...order('WM-100').customer, ...editedContact } } });
+
+		expect(await pending).toMatchObject({ status: 'rejected' });
+		expect(store.current?.order_no).toBe('WM-101');
+		expect(store.current?.customer.name).toBeUndefined();
+	});
+
+	it('rejects the old modal as soon as another order starts loading', async () => {
+		getOrderByOrderNo.mockResolvedValueOnce({ order: order('WM-100') });
+		const store = useOrderStore();
+		await store.open('WM-100', 'order');
+		const nextOrder = deferred<{ order: OrderHistory }>();
+		getOrderByOrderNo.mockReturnValueOnce(nextOrder.promise);
+		const opening = store.open('WM-101', 'order', { silent: true });
+
+		expect(await store.updateCustomer('WM-100', editedContact)).toMatchObject({ status: 'rejected' });
+		expect(updateCustomer).not.toHaveBeenCalled();
+		nextOrder.resolve({ order: order('WM-101') });
+		await opening;
+	});
+
+	it('does not replace the active order with a detail request completed after navigation', async () => {
+		const oldOrder = deferred<{ order: OrderHistory }>();
+		getOrderByOrderNo.mockReturnValueOnce(oldOrder.promise).mockResolvedValueOnce({ order: order('WM-101') });
+		const store = useOrderStore();
+		const oldLoad = store.open('WM-100', 'order');
+		store.closeSession();
+		await store.open('WM-101', 'order');
+		oldOrder.resolve({ order: order('WM-100') });
+		await oldLoad;
+
+		expect(store.current?.order_no).toBe('WM-101');
+	});
+
 	it('resends through the session owner adapter and returns outcomes', async () => {
 		getBillDetailsByOrderNo.mockResolvedValue({ bill: order('WM-200') });
 		resendSaleEmail.mockResolvedValue({ status: true });

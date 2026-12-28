@@ -90,7 +90,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, watch } from 'vue';
 import { formatPhone } from 'yeppi-common';
 import { ZModalOrderDetailCustomer } from '#components';
 import type { AddressModel, CustomerModel } from '~/utils/models/customer.model';
@@ -101,10 +101,7 @@ const props = defineProps<{
 	customer: CustomerModel | undefined;
 	showAddresses?: boolean;
 	orderNo?: string;
-}>();
-
-const emit = defineEmits<{
-	refresh: [];
+	ownerType?: 'order' | 'sale';
 }>();
 
 const { t } = useI18n();
@@ -112,7 +109,7 @@ const toast = useToast();
 const overlay = useOverlay();
 
 const showAddresses = computed(() => props.showAddresses !== false);
-const canEdit = computed(() => !!props.customer && !!props.orderNo);
+const canEdit = computed(() => props.ownerType !== 'sale' && !!props.customer && !!props.orderNo);
 const customerContextTitle = computed(() => (showAddresses.value ? t('components.orderDetail.shipTo') : t('components.orderDetail.customer')));
 
 const joinAddress = (address: AddressModel | undefined) => {
@@ -195,24 +192,36 @@ const hasAddressValue = (address: AddressModel | undefined) => {
 	return !!(address.address1 || address.address2 || address.address3 || address.city || address.state || address.postal_code || address.country_code);
 };
 
+let closeCustomerModal: (() => void) | undefined;
+const discardCustomerDraft = () => closeCustomerModal?.();
+
+watch([() => props.orderNo, () => props.ownerType, canEdit], discardCustomerDraft);
+onBeforeUnmount(discardCustomerDraft);
+
 const editCustomerDetail = () => {
-	if (!props.customer || !props.orderNo) return;
+	if (closeCustomerModal || !canEdit.value || !props.customer || !props.orderNo) return;
+	const close = () => {
+		if (closeCustomerModal !== close) return;
+		closeCustomerModal = undefined;
+		customerModal.close();
+	};
 
 	const customerModal = overlay.create(ZModalOrderDetailCustomer, {
+		destroyOnClose: true,
 		props: {
 			orderNo: props.orderNo,
-			customer: JSON.parse(JSON.stringify(props.customer)),
-			onUpdate: () => {
-				customerModal.close();
-				emit('refresh');
-			},
-			onCancel: () => {
-				customerModal.close();
-			},
+			customer: props.customer,
+			showAddresses: showAddresses.value,
+			isDraftActive: () => closeCustomerModal === close,
+			onUpdate: close,
+			onCancel: close,
 		},
 	});
 
-	customerModal.open();
+	closeCustomerModal = close;
+	void customerModal.open().then(() => {
+		if (closeCustomerModal === close) closeCustomerModal = undefined;
+	});
 };
 </script>
 
