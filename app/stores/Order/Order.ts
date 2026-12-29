@@ -37,7 +37,7 @@ export type OrderHistoryFilters = {
 };
 
 export type OrderHistoryFailure =
-	| { kind: 'request_failed'; message: string }
+	| { kind: 'request_failed'; message: string; field?: 'dial_code' | 'phone_no' }
 	| { kind: 'missing_session' }
 	| { kind: 'cooldown' }
 	| { kind: 'export_empty' };
@@ -572,7 +572,10 @@ export const useOrderStore = defineStore('orderStore', () => {
 			currentState.value = { ...currentState.value, customer: { ...currentState.value.customer, ...order.customer } };
 			return { status: 'completed' };
 		} catch (error) {
-			return { status: 'failed', failure: requestFailure(error) };
+			const failure = requestFailure(error);
+			const field = (error as ErrorResponse | undefined)?.metadata?.field;
+			if (field === 'dial_code' || field === 'phone_no') failure.field = field;
+			return { status: 'failed', failure };
 		}
 	}
 

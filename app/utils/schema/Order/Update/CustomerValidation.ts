@@ -21,6 +21,7 @@ export function UpdateOrderCustomerValidation(t: TranslateFn) {
 		name: z.string({ message: t('validation.order.customerNameRequired') }).trim().min(1, t('validation.order.customerNameRequired')),
 		email_address: z.string().trim().email(t('validation.order.emailInvalid')),
 		phone_no: z.string({ message: t('validation.order.phoneNoRequired') }).trim().min(1, t('validation.order.phoneNoRequired')),
+		dial_code: z.string().regex(/^[1-9]\d{0,2}$/).optional(),
 		shipping_address: Address.optional(),
 		billing_address: Address.optional(),
 	});

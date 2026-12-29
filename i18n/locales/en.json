@@ -2746,6 +2746,7 @@
 			"customerNamePlaceholder": "Customer Name",
 			"emailAddressPlaceholder": "Email Address",
 			"phoneNoPlaceholder": "Phone Number",
+			"dialCode": "Dial code",
 			"shippingAddress": "Shipping Address",
 			"billingAddress": "Billing Address",
 			"sameAsShippingAddress": "Same as Shipping Address",

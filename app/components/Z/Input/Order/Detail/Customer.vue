@@ -23,12 +23,11 @@
 			</UFormField>
 
 			<UFormField v-slot="{ error }" :label="t('components.orderDetail.phoneNo')" name="phone_no" required>
-				<UInput
-					v-model="phone_no"
-					type="tel"
-					autocomplete="tel"
-					leading-icon="i-heroicons-phone"
-					:trailing-icon="error ? ICONS.ERROR_OUTLINE : undefined"
+				<ZPhoneInput
+					v-model:dial-code="dialCode"
+					v-model:phone-no="phone_no"
+					:dial-code-label="t('components.orderInput.dialCode')"
+					:phone-input="{ type: 'tel', autocomplete: 'tel', leadingIcon: 'i-heroicons-phone', trailingIcon: error ? ICONS.ERROR_OUTLINE : undefined }"
 					:placeholder="t('components.orderInput.phoneNoPlaceholder')"
 				/>
 			</UFormField>
@@ -82,6 +81,7 @@ import type { AddressModel } from '~/utils/models/customer.model';
 import { ICONS } from '~/utils/icons';
 
 const { t } = useI18n();
+const dialCode = defineModel<string>('dialCode');
 
 const same_as_shipping_address = ref(false);
 const props = defineProps({

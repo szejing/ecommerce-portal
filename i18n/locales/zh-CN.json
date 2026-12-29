@@ -2746,6 +2746,7 @@
 			"customerNamePlaceholder": "客户名称",
 			"emailAddressPlaceholder": "电子邮件地址",
 			"phoneNoPlaceholder": "电话号码",
+			"dialCode": "国际区号",
 			"shippingAddress": "送货地址",
 			"billingAddress": "帐单地址",
 			"sameAsShippingAddress": "与送货地址相同",

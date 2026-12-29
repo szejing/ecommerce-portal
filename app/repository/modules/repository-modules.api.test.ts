@@ -247,8 +247,8 @@ describe('OrderModule', () => {
 		});
 	});
 
-	it('updateCustomer', async () => {
-		const customer = { customer_no: 'C1', name: 'Jane' } as any;
+	it('updateCustomer forwards a changed dial code inside customer', async () => {
+		const customer = { customer_no: 'C1', name: 'Jane', email_address: 'jane@example.test', phone_no: '91234567', dial_code: '65' };
 		await mod.updateCustomer('O1', customer);
 		expect(lastFetch().url).toBe(MerchantRoutes.Orders.UpdateOrderCustomer(encodeURIComponent('O1')));
 		expect(lastFetch().opts.body).toEqual({ customer_no: 'C1', customer });

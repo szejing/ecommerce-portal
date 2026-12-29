@@ -2745,6 +2745,7 @@
 			"customerNamePlaceholder": "Nama Pelanggan",
 			"emailAddressPlaceholder": "Alamat E-mel",
 			"phoneNoPlaceholder": "Nombor Telefon",
+			"dialCode": "Kod dail",
 			"shippingAddress": "Alamat Penghantaran",
 			"billingAddress": "Alamat Bil",
 			"sameAsShippingAddress": "Sama dengan Alamat Penghantaran",
