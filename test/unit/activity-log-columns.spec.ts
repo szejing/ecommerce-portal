@@ -107,6 +107,19 @@ describe('activity log table columns', () => {
 		expect(nodes.some((node) => node.children === 'Customer saw payment')).toBe(false);
 	});
 
+	it('renders Fiuu refund identifiers as one text child in the System Activity Logs description', () => {
+		const nodes = collectNodes(
+			renderDescCell({
+				internal_desc: '<UBadge>Fiuu</UBadge> refund ID <UIEscaped>refund-A&amp;B&lt;UBadge&gt;literal&lt;/UBadge&gt;</UIEscaped>',
+			}),
+		);
+
+		expect(nodes.find((node) => node.type === 'span' && node.props?.class?.toString().includes('italic'))?.children).toBe(
+			'refund-A&B<UBadge>literal</UBadge>',
+		);
+		expect(badgeLabels(nodes)).toEqual(['Fiuu']);
+	});
+
 	it('includes auth session and email actions in filter options', () => {
 		expect(activityLogActions).toEqual(expect.arrayContaining(['login', 'logout', 'relogin', 'email_sent']));
 	});

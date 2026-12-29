@@ -16,6 +16,23 @@ const activityWithTracking = (overrides: Partial<OrderActivity> = {}): OrderActi
 });
 
 describe('ActivityLogActivities', () => {
+	it('renders Fiuu refund identifiers exactly as text in the order timeline', async () => {
+		const wrapper = await mountSuspended(ActivityLogActivities, {
+			props: {
+				activities: [
+					activityWithTracking({
+						internal_desc: 'Fiuu refund ID <UIEscaped>refund-A&amp;B &amp;amp;&lt;/UIEscaped&gt;&lt;B&gt;literal&lt;/B&gt;&lt;img&gt;</UIEscaped>',
+						metadata: {},
+					}),
+				],
+			},
+		});
+
+		const identifier = wrapper.get('span.italic');
+		expect(identifier.element.textContent).toBe('refund-A&B &amp;</UIEscaped><B>literal</B><img>');
+		expect(identifier.element.childElementCount).toBe(0);
+	});
+
 	it('renders tracking copy affordance only when tracking number exists', async () => {
 		const wrapper = await mountSuspended(ActivityLogActivities, {
 			props: { activities: [activityWithTracking()] },

@@ -38,6 +38,16 @@ describe('activity log rich text', () => {
 		expect(parseActivityLogRichText('Hello <script>alert(1)</script>')).toEqual([{ type: 'text', text: 'Hello <script>alert(1)</script>' }]);
 	});
 
+	it('preserves legacy identifiers that contain literal entity spellings', () => {
+		expect(parseActivityLogRichText('<UI>  A&amp;B  </UI>')).toEqual([{ type: 'identifier', text: 'A&amp;B' }]);
+	});
+
+	it('decodes only the escaped identifier payload once without trimming or interpreting markers', () => {
+		expect(parseActivityLogRichText('<UIEscaped>  &quot;A&#39; &amp;lt;&lt;B&gt;\n </UIEscaped>')).toEqual([
+			{ type: 'identifier', text: '  "A\' &lt;<B>\n ' },
+		]);
+	});
+
 	it('parses bold markers for payment amounts', () => {
 		expect(
 			parseActivityLogRichText(

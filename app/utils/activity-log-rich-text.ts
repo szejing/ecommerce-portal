@@ -21,7 +21,16 @@ export type ActivityLogRichTextSegment =
 			text: string;
 	  };
 
-const MARKER_PATTERN = /<(UBadge|UI|B)>(.*?)<\/\1>/g;
+const MARKER_PATTERN = /<(UBadge|UI|B)>(.*?)<\/\1>|<UIEscaped>([^<]*)<\/UIEscaped>/g;
+
+// UIEscaped payloads use the backend's lodash escape; legacy UI payloads are literal.
+const escapedIdentifierEntities: Record<string, string> = {
+	'&amp;': '&',
+	'&lt;': '<',
+	'&gt;': '>',
+	'&quot;': '"',
+	'&#39;': '\'',
+};
 
 const activityLogStatusColorOverrides: Record<string, ActivityLogBadgeColor> = {
 	cancel: 'error',
@@ -57,7 +66,7 @@ export const parseActivityLogRichText = (value?: string): ActivityLogRichTextSeg
 	let currentIndex = 0;
 
 	for (const match of text.matchAll(MARKER_PATTERN)) {
-		const [fullMatch, tagName, rawContent] = match;
+		const [fullMatch, tagName, rawContent, escapedIdentifier] = match;
 		const matchIndex = match.index ?? 0;
 
 		if (matchIndex > currentIndex) {
@@ -65,7 +74,13 @@ export const parseActivityLogRichText = (value?: string): ActivityLogRichTextSeg
 		}
 
 		const content = rawContent?.trim();
-		if (content) {
+		if (escapedIdentifier !== undefined) {
+			// Decode once, after finding the marker, so the payload stays one text segment.
+			segments.push({
+				type: 'identifier',
+				text: escapedIdentifier.replace(/&(?:amp|lt|gt|quot|#39);/g, (entity) => escapedIdentifierEntities[entity] ?? entity),
+			});
+		} else if (content) {
 			if (tagName === 'UBadge') {
 				segments.push({ type: 'badge', text: content, color: getActivityLogBadgeColor(content) });
 			} else if (tagName === 'B') {
