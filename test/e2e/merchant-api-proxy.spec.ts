@@ -130,7 +130,7 @@ function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<voi
 				});
 				req.on('end', () => {
 					res.writeHead(200, { 'Content-Type': 'application/json' });
-					res.end(JSON.stringify({ affiliate_id: 'affiliate-1', slug: 'AFF1', ...JSON.parse(body) }));
+					res.end(JSON.stringify({ affiliate_id: 'affiliate-1', slug: 'AFF1', body: JSON.parse(body), merchant: req.headers['x-merchant-id'] }));
 				});
 				return;
 			}
@@ -404,7 +404,9 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 		const body = { rate: 12.5, scope: 'tickets_and_addons', is_active: false };
 		const query = { from: '2026-12-01T00:00:00.000Z', to: '2026-12-20T00:00:00.000Z' };
 		await expect($fetch(`${path}/affiliates`, { headers })).resolves.toEqual({ affiliates: [] });
-		await expect($fetch(`${path}/affiliates/affiliate-1`, { headers, method: 'PUT', body })).resolves.toEqual({ affiliate_id: 'affiliate-1', slug: 'AFF1', ...body });
+		await expect($fetch(`${path}/affiliates/affiliate-1`, {
+			headers, method: 'PUT', body: { ...body, merchant_id: 'ignored-fixture' },
+		})).resolves.toEqual({ affiliate_id: 'affiliate-1', slug: 'AFF1', body, merchant: 'M00001' });
 		await expect($fetch(`${path}/affiliate-report`, { headers, query })).resolves.toMatchObject({ rows: [], ...query, needs_refund_review_count: 0 });
 	});
 });
