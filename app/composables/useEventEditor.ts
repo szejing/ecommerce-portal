@@ -15,6 +15,9 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 	const toast = useToast();
 	const canManageSponsors = useCanManageSponsors();
 	const { full: canManageMoney, canEdit } = useEventPermissions();
+	const auth = useAuthStore();
+	const canViewAffiliates = computed(() => auth.canUseStaffPermission('events.view') && auth.canUseStaffPermission('marketing.affiliates.view'));
+	const canEditAffiliates = computed(() => canViewAffiliates.value && canEdit.value && auth.canUseStaffPermission('marketing.affiliates.edit'));
 	const requestFetch = useRequestFetch();
 	const email = useEventUpdateEmail(id);
 	const filters = ref<ParticipantFilters>({ search: '', ticket_type_id: 'all', payment: 'all', attendance: 'all', sort: 'newest' });
@@ -55,6 +58,7 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 		{ label: t('eventManagement.details'), value: 'details', icon: 'i-lucide-calendar-days' },
 		...(canManageSponsors.value ? [{ label: t('sponsor.title'), value: 'sponsors', icon: 'i-lucide-handshake' }] : []),
 		{ label: t('eventManagement.participants'), value: 'participants', icon: 'i-lucide-users' },
+		...(canViewAffiliates.value ? [{ label: t('eventManagement.affiliates.title'), value: 'affiliates', icon: 'i-lucide-link' }] : []),
 	]);
 	const cancelled = computed(() => data.value?.status === EventStatus.CANCELLED);
 
@@ -134,7 +138,7 @@ export function useEventEditor(id: string, activeTab = ref('details')) {
 	}
 
 	return {
-		ready, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, filters, query, canEdit,
+		ready, canManageMoney, activeTab, busy, failure, cancelling, policyFile, email, filters, query, canEdit, canViewAffiliates, canEditAffiliates,
 		refundTickets, orderFilter,
 		ticketPage, data, fetchError, refresh, ticketList, ticketStatus, ticketError, loadTickets,
 		form: details.form, policies: details.policies, tabs, cancelled, save, saveType, setStatus, toggleRefund,

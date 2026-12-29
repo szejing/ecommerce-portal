@@ -1,6 +1,7 @@
 import { API_PATH } from 'yeppi-common';
 
 const prefix: string = '';
+const eventPath = (id: string) => `${prefix}/${API_PATH.MERCHANT}/events/${encodeURIComponent(id)}`;
 
 const MerchantRoutes = {
 	VisitorAnalytics: { Report: () => `${prefix}/${API_PATH.MERCHANT}/visitor-analytics` },
@@ -274,6 +275,14 @@ const MerchantRoutes = {
 		Delete: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.VOUCHERS}/${code}`,
 	},
 	Affiliates: {
+		CommissionReport: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/commission-report`,
+		CommissionOptions: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/commission-report/options`,
+		StatementRecipient: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${encodeURIComponent(id)}/statement-recipient`,
+		StatementChallenge: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${encodeURIComponent(id)}/statement-recipient/challenge`,
+		StatementVerify: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${encodeURIComponent(id)}/statement-recipient/verify`,
+		Statements: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${encodeURIComponent(id)}/statements`,
+		StatementPreview: (id: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${encodeURIComponent(id)}/statements/preview`,
+		StatementSend: (id: string, statementId: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/${encodeURIComponent(id)}/statements/${encodeURIComponent(statementId)}/send`,
 		CustomerOptions: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/customer-options`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}`,
 		BySlug: (slug: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/by-slug/${slug}`,
@@ -284,6 +293,9 @@ const MerchantRoutes = {
 		TierUpdate: (id: number) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/tiers/${id}`,
 		TierDelete: (id: number) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/tiers/${id}`,
 		MyReport: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.AFFILIATES}/my-report`,
+		EventAssignments: (id: string) => `${eventPath(id)}/affiliates`,
+		EventAssignment: (id: string, affiliateId: string) => `${eventPath(id)}/affiliates/${encodeURIComponent(affiliateId)}`,
+		EventReport: (id: string) => `${eventPath(id)}/affiliate-report`,
 	},
 	Fulfillment: {
 		Create: (order_no: string) => `${prefix}/${API_PATH.MERCHANT}/fulfillment/${order_no}/create`,

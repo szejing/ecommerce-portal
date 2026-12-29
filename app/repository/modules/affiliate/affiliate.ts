@@ -5,6 +5,10 @@ import type { CreateAffiliateReq } from './request/create-affiliate.req';
 import type { CreateAffiliateTierReq } from './request/create-tier.req';
 import type { PatchAffiliateTierReq } from './request/patch-tier.req';
 import type { DeleteAffiliateTierReq } from './request/delete-tier.req';
+import type { EventAffiliateAssignmentReq, EventAffiliateReportReq } from './request/event-affiliate.req';
+import type { EventAffiliateAssignment, EventAffiliateReport } from './response/event-affiliate.resp';
+import type { CommissionOptionsQuery, CommissionReportQuery, StatementFilters } from './request/commission-report.req';
+import type { CommissionOptionsResponse, CommissionReportResponse, StatementDelivery, StatementPreview, StatementRecipient, StatementRecord } from './response/commission-report.resp';
 import type {
 	GetAffiliateResponse,
 	GetAffiliatesResponse,
@@ -92,6 +96,50 @@ class AffiliateModule extends HttpFactory {
 			url: this.RESOURCE.MyReport(),
 			query,
 		});
+	}
+
+	getEventAssignments(id: string) {
+		return this.call<{ affiliates: EventAffiliateAssignment[] }>({ method: 'GET', url: this.RESOURCE.EventAssignments(id) });
+	}
+
+	saveEventAssignment(id: string, affiliateId: string, body: EventAffiliateAssignmentReq) {
+		return this.call<EventAffiliateAssignment>({ method: 'PUT', url: this.RESOURCE.EventAssignment(id, affiliateId), body });
+	}
+
+	getEventReport(id: string, query: EventAffiliateReportReq) {
+		return this.call<EventAffiliateReport>({ method: 'GET', url: this.RESOURCE.EventReport(id), query });
+	}
+
+	getCommissionReport(query: CommissionReportQuery) {
+		return this.call<CommissionReportResponse>({ method: 'GET', url: this.RESOURCE.CommissionReport(), query });
+	}
+
+	getCommissionOptions(query: CommissionOptionsQuery) {
+		return this.call<CommissionOptionsResponse>({ method: 'GET', url: this.RESOURCE.CommissionOptions(), query });
+	}
+
+	getStatementRecipient(id: string) {
+		return this.call<StatementRecipient>({ method: 'GET', url: this.RESOURCE.StatementRecipient(id) });
+	}
+
+	challengeStatementRecipient(id: string) {
+		return this.call<unknown>({ method: 'POST', url: this.RESOURCE.StatementChallenge(id), body: {}, fetchOptions: { retry: 0 } });
+	}
+
+	verifyStatementRecipient(id: string, code: string) {
+		return this.call<StatementRecipient>({ method: 'POST', url: this.RESOURCE.StatementVerify(id), body: { code }, fetchOptions: { retry: 0 } });
+	}
+
+	previewStatement(id: string, body: StatementFilters) {
+		return this.call<StatementPreview>({ method: 'POST', url: this.RESOURCE.StatementPreview(id), body, fetchOptions: { retry: 0 } });
+	}
+
+	sendStatement(id: string, statementId: string) {
+		return this.call<StatementDelivery>({ method: 'POST', url: this.RESOURCE.StatementSend(id, statementId), body: {}, fetchOptions: { retry: 0 } });
+	}
+
+	getStatements(id: string) {
+		return this.call<{ statements: StatementRecord[] }>({ method: 'GET', url: this.RESOURCE.Statements(id) });
 	}
 }
 

@@ -414,7 +414,8 @@
 
 <script lang="ts" setup>
 import { ZModalConfirmation, ZModalLoading } from '#components';
-import { APP_PLATFORM, getFormattedDate, GROUP_CODE, MERCHANT, Package, validateStoreHandle, merchantStorePath } from 'yeppi-common';
+import { getFormattedDate, GROUP_CODE, MERCHANT, Package, validateStoreHandle, merchantStorePath } from 'yeppi-common';
+import { platformStorefrontOrigin } from '~/utils/platform-shell';
 import { sanitizeStoreHandleInput } from '~/utils/store-handle-form';
 import { useDataStore } from '~/stores/Data/Data';
 import type { Country } from '~/utils/types/country';
@@ -467,7 +468,7 @@ const STORE_HANDLE_SET_CODE = MERCHANT.STORE_HANDLE;
 const storeHandle = computed(() => getMerchantValue(GROUP_CODE.INFO, STORE_HANDLE_SET_CODE));
 
 /** Public storefront origin for the active Platform Shell (customer-facing Merchant Store URL). */
-const storefrontOrigin = computed(() => (platform.value === APP_PLATFORM.YEPPI ? 'https://yeppi.my' : 'https://wemotoo.com'));
+const storefrontOrigin = computed(() => platformStorefrontOrigin(platform.value));
 
 const storeHandleFullUrl = computed(() => (storeHandle.value ? `${storefrontOrigin.value}${merchantStorePath(storeHandle.value)}` : ''));
 

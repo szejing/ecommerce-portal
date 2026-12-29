@@ -16,8 +16,11 @@
 			/>
 		</template>
 		<template #toolbar>
-			<div class="flex min-w-0 gap-2">
+			<div class="flex min-w-0 flex-wrap gap-2">
 				<ZSectionFilterAffiliates />
+				<UButton to="/marketing/affiliates/commission-report" color="neutral" variant="outline" icon="i-lucide-chart-no-axes-combined" class="min-h-11 shrink-0 self-start">
+					{{ t('affiliateCommission.title') }}
+				</UButton>
 				<UButton to="/marketing/affiliates/tiers" color="neutral" variant="outline" class="min-h-11 shrink-0 self-start lg:hidden">
 					{{ t('affiliate.tiers') }}
 				</UButton>

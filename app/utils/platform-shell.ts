@@ -52,3 +52,7 @@ export function resolvePortalAppPlatform(
 ): AppPlatform {
 	return resolveAppPlatform(appPlatform ?? undefined);
 }
+
+export function platformStorefrontOrigin(platform: AppPlatform): string {
+	return platform === APP_PLATFORM.YEPPI ? 'https://yeppi.my' : 'https://wemotoo.com';
+}

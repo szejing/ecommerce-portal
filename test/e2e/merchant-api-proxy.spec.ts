@@ -82,6 +82,52 @@ function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<voi
 				return;
 			}
 
+			if (path === '/api/affiliates/statement-fixture/statements/stale/send') {
+				res.writeHead(409, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ error: {
+					statusCode: 409, code: 409, message: 'Statement recipient changed',
+					metadata: { code: 'AFFILIATE_STATEMENT_RECIPIENT_CHANGED', diagnostic: 'upstream-only' },
+				} }));
+				return;
+			}
+			if (path === '/api/affiliates/commission-report' || path === '/api/affiliates/commission-report/options' || path.startsWith('/api/affiliates/statement-fixture/')) {
+				let body = '';
+				req.on('data', (chunk) => {
+					body += chunk;
+				});
+				req.on('end', () => {
+					res.writeHead(200, { 'Content-Type': 'application/json' });
+					res.end(JSON.stringify({
+						path, method: req.method, query: Object.fromEntries(url.searchParams), body: body ? JSON.parse(body) : null,
+						merchant: req.headers['x-merchant-id'], authenticated: req.headers.authorization === 'Bearer fixture-token', signed: Boolean(req.headers['x-signature'] && req.headers['x-timestamp']),
+					}));
+				});
+				return;
+			}
+
+			const eventAffiliatePath = '/api/events/event-affiliate-fixture';
+			if (req.method === 'GET' && path === `${eventAffiliatePath}/affiliates`) {
+				res.writeHead(200, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ affiliates: [] }));
+				return;
+			}
+			if (req.method === 'PUT' && path === `${eventAffiliatePath}/affiliates/affiliate-1`) {
+				let body = '';
+				req.on('data', (chunk) => {
+					body += chunk;
+				});
+				req.on('end', () => {
+					res.writeHead(200, { 'Content-Type': 'application/json' });
+					res.end(JSON.stringify({ affiliate_id: 'affiliate-1', slug: 'AFF1', ...JSON.parse(body) }));
+				});
+				return;
+			}
+			if (req.method === 'GET' && path === `${eventAffiliatePath}/affiliate-report`) {
+				res.writeHead(200, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ rows: [], from: url.searchParams.get('from'), to: url.searchParams.get('to'), generated_at: '2026-12-20T00:00:01.000Z', needs_refund_review_count: 0 }));
+				return;
+			}
+
 			res.writeHead(404, { 'Content-Type': 'application/json' });
 			res.end(JSON.stringify({ error: 'mock not found', path }));
 		});
@@ -123,6 +169,8 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 			NUXT_PUBLIC_BASE_URL: mock.baseUrl,
 			API_KEY: 'test-api-key',
 			API_KEY_SECRET: 'test-api-secret',
+			REQUEST_SIGNATURE_SECRET: 'fixture-signature-secret',
+			NUXT_REQUEST_SIGNATURE_SECRET: 'fixture-signature-secret',
 		},
 		setupTimeout: 300_000,
 		teardownTimeout: 60_000,
@@ -130,6 +178,46 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 
 	afterAll(async () => {
 		await mock.close();
+	});
+
+	test('merchant commission and private statement proxies sign every request and constrain its payload', async () => {
+		const root = '/affiliates';
+		const affiliate = `${root}/statement-fixture`;
+		const cases = [
+			{ path: `${root}/commission-report`, method: 'GET', query: { page: '2', affiliate_id: 'a', category: 'event', event_id: 'e', from: '2026-12-01', to: '2026-12-30' } },
+			{ path: `${root}/commission-report/options`, method: 'GET', query: { kind: 'event', search: 'City & Trail', page: '2' } },
+			{ path: `${root}/commission-report/options`, method: 'GET', query: { kind: 'affiliate', search: '', page: '1' } },
+			{ path: `${affiliate}/statement-recipient`, method: 'GET' },
+			{ path: `${affiliate}/statement-recipient/challenge`, method: 'POST', body: {} },
+			{ path: `${affiliate}/statement-recipient/verify`, method: 'POST', body: { code: '012345' } },
+			{ path: `${affiliate}/statements/preview`, method: 'POST', body: { category: 'service', from: '2026-12-01', to: '2026-12-30' } },
+			{ path: `${affiliate}/statements/s1/send`, method: 'POST', body: {} },
+			{ path: `${affiliate}/statements`, method: 'GET' },
+		] as const;
+		for (const { path, method, ...fields } of cases) {
+			const query = 'query' in fields ? fields.query : undefined;
+			const body = 'body' in fields ? fields.body : undefined;
+			const res = await fetch(`/merchant${path}${query ? `?${new URLSearchParams({ ...query, merchant_id: 'M-forged' })}` : ''}`, {
+				method,
+				headers: { 'cookie': ['x-merchant-id=M00001', 'access-token=fixture-token'].join('; '), 'content-type': 'application/json' },
+				body: body ? JSON.stringify({ ...body, email: 'override@example.test', merchant_id: 'M-forged' }) : undefined,
+			});
+			expect(res.status, path).toBe(200);
+			expect(res.headers.get('cache-control')).toContain('no-store');
+			expect(await res.json()).toEqual({ path: `/api${path}`, method, query: query ?? {}, body: body ?? null, merchant: 'M00001', authenticated: true, signed: true });
+		}
+	});
+
+	test('merchant statement send proxy preserves the recipient-change conflict metadata', async () => {
+		const res = await fetch('/merchant/affiliates/statement-fixture/statements/stale/send', {
+			method: 'POST',
+			headers: { cookie: 'x-merchant-id=M00001; access-token=fixture-token' },
+		});
+		expect(res.status).toBe(409);
+		expect(res.headers.get('cache-control')).toContain('no-store');
+		const body = await res.json();
+		expect(body.data.error.metadata).toEqual({ code: 'AFFILIATE_STATEMENT_RECIPIENT_CHANGED' });
+		expect(body.data.error.statusCode).toBe(409);
 	});
 
 	test('GET /merchant/settings/many returns upstream JSON', async () => {
@@ -286,5 +374,15 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 			addon_requirement: 'compulsory',
 			addon_quantity_mode: 'follow_ticket_qty',
 		});
+	});
+
+	test('event affiliate proxy forwards list, assignment body and UTC report bounds', async () => {
+		const path = '/merchant/events/event-affiliate-fixture';
+		const headers = { cookie: 'access-token=mock-token; x-merchant-id=M00001' };
+		const body = { rate: 12.5, scope: 'tickets_and_addons', is_active: false };
+		const query = { from: '2026-12-01T00:00:00.000Z', to: '2026-12-20T00:00:00.000Z' };
+		await expect($fetch(`${path}/affiliates`, { headers })).resolves.toEqual({ affiliates: [] });
+		await expect($fetch(`${path}/affiliates/affiliate-1`, { headers, method: 'PUT', body })).resolves.toEqual({ affiliate_id: 'affiliate-1', slug: 'AFF1', ...body });
+		await expect($fetch(`${path}/affiliate-report`, { headers, query })).resolves.toMatchObject({ rows: [], ...query, needs_refund_review_count: 0 });
 	});
 });

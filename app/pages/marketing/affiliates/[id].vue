@@ -11,7 +11,12 @@
 		<div v-else-if="current_affiliate" class="max-w-3xl space-y-3 lg:space-y-6">
 			<UCard :ui="{ header: 'max-lg:p-3', body: 'max-lg:p-3' }">
 				<template #header>
-					<h2 class="text-base font-semibold wrap-anywhere lg:text-lg text-neutral-900 dark:text-neutral-100">{{ t('nav.affiliates') }} - {{ current_affiliate.slug }}</h2>
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<h2 class="text-base font-semibold wrap-anywhere lg:text-lg text-neutral-900 dark:text-neutral-100">{{ t('nav.affiliates') }} - {{ current_affiliate.slug }}</h2>
+						<UButton v-if="current_affiliate.id === id" :to="{ path: '/marketing/affiliates/commission-report', query: { affiliate_id: id } }" color="neutral" variant="outline" icon="i-lucide-chart-no-axes-combined" class="min-h-11">
+							{{ t('affiliateCommission.title') }}
+						</UButton>
+					</div>
 				</template>
 				<dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<div>

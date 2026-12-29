@@ -10,6 +10,7 @@ import DetailsLayout from '~/components/Form/Event/DetailsLayout.vue';
 import Update from '~/components/Form/Event/Update.vue';
 import AddOnListing from '~/components/Z/Modal/Event/AddOnListing.vue';
 import { useMerchantInfoStore } from '~/stores/MerchantInfo/MerchantInfo';
+import { useAuthStore } from '~/stores/Auth/Auth';
 import type { Product } from '~/utils/types/product';
 import { MerchantInfo } from '~/utils/types/merchant-info';
 
@@ -303,7 +304,19 @@ describe('Add-ons in the event details form', () => {
 				addons: [{ product_code: 'TEE' }, { product_code: 'PACK' }],
 			},
 		});
-		expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Details', 'Sponsors', 'Participants']);
+		expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toEqual(['Details', 'Sponsors', 'Participants', 'Affiliates']);
+		const auth = useAuthStore();
+		const originalUser = auth.user;
+		try {
+			auth.$patch({ user: { staff_role_ids: ['staff'], staff_role_permissions: ['events.view', 'events.edit'] } });
+			await flushPromises();
+			expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).not.toContain('Affiliates');
+			auth.$patch({ user: { staff_role_permissions: ['events.view', 'marketing.affiliates.view'] } });
+			await flushPromises();
+			expect(wrapper.findAll('[role="tab"]').map(tab => tab.text())).toContain('Affiliates');
+		} finally {
+			auth.user = originalUser;
+		}
 		wrapper.unmount();
 	});
 });

@@ -59,6 +59,13 @@
 			@refund="openRefund"
 			@retry="loadTickets()"
 		/>
+		<FormEventAffiliates
+			v-if="activeTab === 'affiliates' && data && canViewAffiliates"
+			:event-id="eventId"
+			:merchant-id="merchantId"
+			:published="data.status === EventStatus.PUBLISHED"
+			:can-edit="canEditAffiliates && !cancelled"
+		/>
 		<ZModalEventUpdateEmail
 			v-if="canManageMoney"
 			v-model:open="emailOpen"
@@ -82,13 +89,14 @@
 </template>
 
 <script setup lang="ts">
-import { EventStatus } from 'yeppi-common';
+import { EventStatus, KEY } from 'yeppi-common';
 import { LazyZModalEventRefund } from '#components';
 import type { EventTicketTypeSave } from '~/components/Z/Modal/Event/TicketType.vue';
 
 const props = defineProps<{ eventId: string }>();
 const activeTab = defineModel<string>('activeTab', { required: true });
 const { t } = useI18n();
+const merchantId = useCookie<string | null>(KEY.X_MERCHANT_ID);
 const canManageSponsors = useCanManageSponsors();
 const editor = useEventEditor(props.eventId, activeTab);
 const {
@@ -102,6 +110,8 @@ const {
 	filters,
 	query,
 	canEdit,
+	canViewAffiliates,
+	canEditAffiliates,
 	refundTickets,
 	orderFilter,
 	ticketPage,
