@@ -21,6 +21,18 @@ function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<voi
 				return;
 			}
 
+			if (req.method === 'GET' && path === '/api/vouchers/options/scope') {
+				res.writeHead(200, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ package: 'events', events: [{ id: 'race', name: 'City Race', ticket_types: [{ id: 'adult', name: 'Adult' }] }] }));
+				return;
+			}
+
+			if (req.method === 'GET' && path === '/api/vouchers/SCOPE-OPTIONS') {
+				res.writeHead(200, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ code: 'SCOPE-OPTIONS', description: 'Legacy voucher' }));
+				return;
+			}
+
 			if (req.method === 'GET' && (path === '/api/heartbeat' || path === '/api/heartbeat/')) {
 				res.writeHead(200, { 'Content-Type': 'application/json' });
 				res.end(JSON.stringify({ status: 'ok', service: 'ecommerce-backend' }));
@@ -223,6 +235,16 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 	test('GET /merchant/settings/many returns upstream JSON', async () => {
 		const data = await $fetch('/merchant/settings/many');
 		expect(data).toEqual({ 'value': [], '@odata.count': 0 });
+	});
+
+	test('GET /merchant/vouchers/options/scope forwards the package and ticket types', async () => {
+		const data = await $fetch('/merchant/vouchers/options/scope');
+		expect(data).toEqual({ package: 'events', events: [{ id: 'race', name: 'City Race', ticket_types: [{ id: 'adult', name: 'Adult' }] }] });
+	});
+
+	test('GET /merchant/vouchers/SCOPE-OPTIONS forwards the legacy voucher detail', async () => {
+		const data = await $fetch('/merchant/vouchers/SCOPE-OPTIONS');
+		expect(data).toEqual({ code: 'SCOPE-OPTIONS', description: 'Legacy voucher' });
 	});
 
 	test('GET /merchant/heartbeat returns upstream JSON', async () => {

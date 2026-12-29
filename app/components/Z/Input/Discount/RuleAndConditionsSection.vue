@@ -49,8 +49,8 @@
 		</div>
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2 px-4">
-			<UFormField :label="t('components.discountForm.minOrderAmt')" :name="fieldName('min_order_amt')">
-				<p class="text-xs text-neutral-500 dark:text-neutral-400 my-1">{{ t('components.discountForm.minOrderAmtHint') }}</p>
+			<UFormField :label="t(scopedVoucher ? 'components.voucherScope.minimumSpend' : 'components.discountForm.minOrderAmt')" :name="fieldName('min_order_amt')">
+				<p class="text-xs text-neutral-500 dark:text-neutral-400 my-1">{{ t(scopedVoucher ? 'components.voucherScope.minimumSpendHint' : 'components.discountForm.minOrderAmtHint') }}</p>
 				<UInput v-model.number="state.min_order_amt" type="number" min="0" step="0.10">
 					<template #leading>
 						<span class="text-muted text-sm tabular-nums select-none">{{ discValueCurrencyCode }}</span>
@@ -123,6 +123,7 @@ const props = withDefaults(
 		formFieldPrefix?: string;
 		/** When true, allocation is owned by the voucher type (shop vs product). */
 		lockAllocation?: boolean;
+		scopedVoucher?: boolean;
 	}>(),
 	{ formFieldPrefix: '', lockAllocation: false },
 );

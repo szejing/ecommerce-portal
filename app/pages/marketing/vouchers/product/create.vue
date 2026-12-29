@@ -1,7 +1,7 @@
 <template>
 	<ZPagePanel id="vouchers-product-create" :title="t('pages.createProductVoucher')" back-to="/marketing/vouchers/product" grow>
 		<div class="container w-full mx-auto">
-			<FormVoucherCreation ref="formRef" :allocation="AllocationType.ITEM" post-create-list-path="/marketing/vouchers/product" />
+			<FormVoucherCreation ref="formRef" v-model:scope-dirty="scopeDirty" :allocation="AllocationType.ITEM" post-create-list-path="/marketing/vouchers/product" />
 		</div>
 
 		<template #footer>
@@ -44,7 +44,8 @@ const { adding, new_voucher } = storeToRefs(voucherStore);
 const { new_discount } = storeToRefs(discountStore);
 const formRef = ref<{ submit: () => void } | null>(null);
 
-const isDirty = computed(() => isVoucherCreateDraftDirty(new_voucher.value, new_discount.value));
+const scopeDirty = ref(false);
+const isDirty = computed(() => scopeDirty.value || isVoucherCreateDraftDirty(new_voucher.value, new_discount.value));
 
 useLeavePageGuard(isDirty, {
 	onLeave: () => {

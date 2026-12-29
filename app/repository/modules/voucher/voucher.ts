@@ -9,7 +9,13 @@ import type { VoucherResp } from './models/response/voucher.resp';
 import type { BaseODataResp } from '~/repository/base/base.resp';
 import type { Voucher } from '~/utils/types/voucher';
 
+import type { VoucherScopeOptions } from '~/utils/voucher/scope';
+
 class VoucherModule extends HttpFactory {
+	async getScopeOptions(): Promise<VoucherScopeOptions> {
+		return this.call<VoucherScopeOptions>({ method: 'GET', url: MerchantRoutes.Vouchers.ScopeOptions() });
+	}
+
 	async create(body: CreateVoucherReq): Promise<CreateVoucherResp> {
 		return await this.call<CreateVoucherResp>({
 			method: 'POST',

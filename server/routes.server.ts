@@ -278,6 +278,7 @@ export const Routes = {
 		Restore: (code: string) => `${API_PATH.DISCOUNTS}/restore/${code}`,
 	},
 	Vouchers: {
+		ScopeOptions: () => `${API_PATH.VOUCHERS}/options/scope`,
 		Create: () => `${API_PATH.VOUCHERS}/`,
 		Many: () => `${API_PATH.VOUCHERS}/`,
 		Single: (code: string) => `${API_PATH.VOUCHERS}/${code}`,

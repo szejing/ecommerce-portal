@@ -268,6 +268,7 @@ const MerchantRoutes = {
 		Restore: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.DISCOUNTS}/restore/${code}`,
 	},
 	Vouchers: {
+		ScopeOptions: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.VOUCHERS}/options/scope`,
 		Create: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.VOUCHERS}/create`,
 		Many: () => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.VOUCHERS}/many`,
 		Single: (code: string) => `${prefix}/${API_PATH.MERCHANT}/${API_PATH.VOUCHERS}/${code}`,

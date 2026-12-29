@@ -1,3 +1,4 @@
+import type { VoucherMetadata } from '../voucher/scope';
 import type { Discount } from './discount';
 
 export type Voucher = {
@@ -13,4 +14,5 @@ export type Voucher = {
 	created_at: string;
 	updated_at: string;
 	discount: Discount;
+	metadata?: VoucherMetadata | null;
 };
