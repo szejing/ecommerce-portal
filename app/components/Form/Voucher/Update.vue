@@ -1,6 +1,6 @@
 <template>
 	<div class="w-full">
-		<UForm :disabled="readOnly" ref="formRef" :schema="formSchema" :state="uFormState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="onSubmit" @error="onError">
+		<UForm ref="formRef" :disabled="readOnly" :schema="formSchema" :state="uFormState" class="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-6 lg:mb-6" @submit="onSubmit" @error="onError">
 			<div class="min-w-0 space-y-3 lg:col-span-9 lg:space-y-6">
 				<ZInputVoucherDetailsSection
 					:state="formModel.voucher"
@@ -15,11 +15,23 @@
 					:discount-edit-to="discountEditTo"
 					:show-retarget-hint="canRetarget"
 				/>
+
+				<FormVoucherEligibility
+					:key="voucher.code"
+					v-model="scopeDraft"
+					:options="scopeOptions"
+					:loading="scopeLoading"
+					:error="scopeError"
+					:dirty="scopeDirty"
+					:read-only="readOnly"
+					@reset="resetScope"
+					@retry="loadScopeOptions"
+				/>
 			</div>
 
 			<div class="min-w-0 lg:col-span-3">
 				<div class="lg:sticky lg:top-4">
-					<FormVoucherReviewSummary :summary="reviewSummary" />
+					<FormVoucherReviewSummary :summary="reviewSummary" :scope="scopeDraft" :scope-options="scopeOptions" />
 				</div>
 			</div>
 		</UForm>
@@ -53,6 +65,7 @@ const props = defineProps<{
 }>();
 
 const dirty = defineModel<boolean>('dirty', { default: false });
+const { draft: scopeDraft, options: scopeOptions, loading: scopeLoading, error: scopeError, load: loadScopeOptions, dirty: scopeDirty, reset: resetScope, submitFields } = useVoucherScopeForm(() => props.voucher.metadata);
 
 const formSchema = computed(() => UpdateVoucherFormValidation(t));
 type Schema = z.infer<ReturnType<typeof UpdateVoucherFormValidation>>;
@@ -122,9 +135,9 @@ watch(
 );
 
 watch(
-	[() => formModel.voucher, () => props.voucher],
+	[() => formModel.voucher, () => props.voucher, scopeDirty],
 	() => {
-		dirty.value = isVoucherEditFormDirty(formModel.voucher, props.voucher);
+		dirty.value = scopeDirty.value || isVoucherEditFormDirty(formModel.voucher, props.voucher);
 	},
 	{ deep: true, immediate: true },
 );
@@ -279,6 +292,8 @@ const onError = (event: FormErrorEvent) => {
 
 const onSubmit = async (event: FormSubmitEvent<Schema>) => {
 	if (props.readOnly) return;
+	const scopeFields = submitFields();
+	if (!scopeFields) return;
 	try {
 		const { voucher: v } = event.data;
 		const startsAt = v.ends_at && !v.starts_at ? startOfDay(new Date()).toISOString() : v.starts_at;
@@ -287,6 +302,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
 			return;
 		}
 		const voucherBody: Partial<CreateVoucherReq> = {
+			...scopeFields,
 			is_disabled: v.is_disabled,
 			description: v.description?.trim() || undefined,
 			discount_code: discountCode,
@@ -300,6 +316,7 @@ const onSubmit = async (event: FormSubmitEvent<Schema>) => {
 			return;
 		}
 
+		dirty.value = false;
 		await navigateTo(
 			voucherListingPathForAllocation(reviewDiscount.value?.allocation ?? pickerAllocation.value),
 		);

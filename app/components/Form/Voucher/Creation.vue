@@ -18,11 +18,20 @@
 					:discount-link-mode="linkMode"
 				/>
 
-				<ZInputDiscountRuleAndConditionsSection v-if="linkMode === 'create'" :state="new_discount" form-field-prefix="discount" lock-allocation />
+				<FormVoucherEligibility
+					v-model="scopeDraft"
+					:options="scopeOptions"
+					:loading="scopeLoading"
+					:error="scopeError"
+					create
+					@retry="loadScopeOptions"
+				/>
+
+				<ZInputDiscountRuleAndConditionsSection v-if="linkMode === 'create'" :state="new_discount" form-field-prefix="discount" lock-allocation scoped-voucher />
 			</div>
 			<div class="min-w-0 lg:col-span-3">
 				<div class="lg:sticky lg:top-4">
-					<FormVoucherReviewSummary :summary="voucherReviewSummary" />
+					<FormVoucherReviewSummary :summary="voucherReviewSummary" :scope="scopeDraft" :scope-options="scopeOptions" :legacy="false" />
 				</div>
 			</div>
 		</UForm>
@@ -58,6 +67,12 @@ const props = withDefaults(
 const authStore = useAuthStore();
 const canView = computed(() => authStore.canUseStaffPermission('marketing.discounts.view'));
 const { t } = useI18n();
+
+const scopeDirty = defineModel<boolean>('scopeDirty', { default: false });
+const { draft: scopeDraft, options: scopeOptions, loading: scopeLoading, error: scopeError, load: loadScopeOptions, dirty: eligibilityDirty, submitFields } = useVoucherScopeForm();
+watch(eligibilityDirty, (value) => {
+	scopeDirty.value = value;
+});
 
 type BundledSchema = z.infer<ReturnType<typeof CreateBundledVoucherFormValidation>>;
 type PickedSchema = z.infer<ReturnType<typeof CreatePickedVoucherFormValidation>>;
@@ -350,7 +365,14 @@ const buildBundledCreateDiscountPayload = (data: BundledSchema['discount']): Cre
 	};
 };
 
+const returnToList = () => {
+	scopeDirty.value = false;
+	return router.push(props.postCreateListPath);
+};
+
 const onSubmit = async (event: FormSubmitEvent<BundledSchema | PickedSchema>) => {
+	const scopeFields = submitFields();
+	if (!scopeFields) return;
 	try {
 		const d = event.data.voucher;
 		const startsAt = d.ends_at && !d.starts_at ? startOfDay(new Date()).toISOString() : d.starts_at;
@@ -362,6 +384,7 @@ const onSubmit = async (event: FormSubmitEvent<BundledSchema | PickedSchema>) =>
 				return;
 			}
 			const payload: CreateVoucherReq = {
+				...scopeFields,
 				code: codeTrim,
 				description: d.description?.trim(),
 				is_disabled: d.is_disabled,
@@ -371,7 +394,7 @@ const onSubmit = async (event: FormSubmitEvent<BundledSchema | PickedSchema>) =>
 			};
 			const created = await voucherStore.createVoucher(payload);
 			if (created?.voucher.code) {
-				router.push(props.postCreateListPath);
+				await returnToList();
 			}
 			return;
 		}
@@ -381,6 +404,7 @@ const onSubmit = async (event: FormSubmitEvent<BundledSchema | PickedSchema>) =>
 		const { code: _omit, ...discountBody } = pendingDiscount;
 
 		const payload: CreateVoucherReq = {
+			...scopeFields,
 			code: codeTrim,
 			description: d.description?.trim(),
 			is_disabled: d.is_disabled,
@@ -393,7 +417,7 @@ const onSubmit = async (event: FormSubmitEvent<BundledSchema | PickedSchema>) =>
 
 		const created = await voucherStore.createVoucher(payload);
 		if (created?.voucher.code) {
-			router.push(props.postCreateListPath);
+			await returnToList();
 		}
 	} catch {
 		// store handles error toast

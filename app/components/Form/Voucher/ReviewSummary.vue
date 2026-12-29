@@ -44,6 +44,14 @@
 				</dl>
 			</section>
 
+			<section class="rounded-xl bg-elevated/60 p-4 border border-default/10">
+				<h3 class="mb-2 text-sm font-semibold">{{ t('components.voucherScope.title') }}</h3>
+				<ul class="space-y-1 break-words text-sm text-muted">
+					<li v-for="(line, index) in scopeLines" :key="index">{{ line }}</li>
+				</ul>
+				<p v-if="scope" class="mt-2 text-xs text-muted">{{ t('components.voucherScope.minimumSpendHint') }}</p>
+			</section>
+
 			<section v-if="summary.discountDetails" class="rounded-xl bg-elevated/60 p-4 border border-default/10">
 				<h4 class="text-xs font-medium uppercase tracking-wider text-muted mb-3 flex items-center gap-2">
 					<UIcon :name="ICONS.LAYERS" class="w-4 h-4 text-primary-500" />
@@ -128,6 +136,7 @@
 <script lang="ts" setup>
 import type { ConditionReviewLineItem } from '~/utils/discount/discount-condition-review-lines';
 import { ICONS } from '~/utils/icons';
+import type { VoucherScope, VoucherScopeOptions } from '~/utils/voucher/scope';
 
 const { t } = useI18n();
 
@@ -157,11 +166,33 @@ export interface VoucherReviewSummary {
 const props = withDefaults(
 	defineProps<{
 		summary: VoucherReviewSummary;
+		scope?: VoucherScope;
+		scopeOptions?: VoucherScopeOptions;
+		legacy?: boolean;
 		/** i18n key for subtitle under the review title */
 		subtitleKey?: string;
 	}>(),
-	{ subtitleKey: 'components.voucherForm.reviewSubtitleEdit' },
+	{ subtitleKey: 'components.voucherForm.reviewSubtitleEdit', legacy: true },
 );
+
+const scopeLines = computed(() => {
+	const s = (key: string) => t(`components.voucherScope.${key}`);
+	const scope = props.scope;
+	if (!scope) return [s(props.legacy ? 'legacy' : 'notConfigured')];
+	const lines = (scope.commerce ?? []).map(item => s(item === 'product' ? 'products' : 'services'));
+	if (!scope.event) return lines.length ? lines : [s('chooseItems')];
+	lines.push(s(scope.event.items));
+	if (!scope.event.events) return [...lines, s('allEvents')];
+	if (!scope.event.events.length) return [...lines, s('chooseEvents')];
+	for (const selection of scope.event.events) {
+		const event = props.scopeOptions?.events.find(({ id }) => id === selection.id);
+		const tickets = selection.ticket_type_ids
+			? selection.ticket_type_ids.map(id => event?.ticket_types.find(ticket => ticket.id === id)?.name ?? id).join(', ') || s('chooseTickets')
+			: s('allTickets');
+		lines.push(t('components.voucherScope.eventSummary', { event: event?.name ?? selection.id, tickets }));
+	}
+	return lines;
+});
 
 const conditionReviewItems = computed(() => props.summary.discountDetails?.conditionReviewItems ?? []);
 

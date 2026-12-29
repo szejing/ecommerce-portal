@@ -994,6 +994,11 @@ describe('AffiliateModule', () => {
 
 describe('VoucherModule', () => {
 	const mod = new VoucherModule();
+	it('loads package and event eligibility options from the merchant proxy', async () => {
+		await mod.getScopeOptions();
+		expect(lastFetch().url).toMatch(/\/merchant\/vouchers\/options\/scope$/);
+		expect(lastFetch().opts.method).toBe('GET');
+	});
 	const createPayload: CreateVoucherReq = {
 		code: 'SUMMER10',
 		description: 'Summer voucher',
