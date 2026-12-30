@@ -94,6 +94,11 @@ function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<voi
 				return;
 			}
 
+			if (req.method === 'PATCH' && path === '/api/affiliates/requests/reviewed-request') {
+				res.writeHead(409, { 'Content-Type': 'application/json' });
+				res.end(JSON.stringify({ error: { statusCode: 409, code: 409, message: 'This affiliate request has already been reviewed' } }));
+				return;
+			}
 			if (path === '/api/affiliates/statement-fixture/statements/stale/send') {
 				res.writeHead(409, { 'Content-Type': 'application/json' });
 				res.end(JSON.stringify({ error: {
@@ -102,7 +107,7 @@ function startMockBackend(): Promise<{ baseUrl: string; close: () => Promise<voi
 				} }));
 				return;
 			}
-			if (path === '/api/affiliates/commission-report' || path === '/api/affiliates/commission-report/options' || path.startsWith('/api/affiliates/statement-fixture/')) {
+			if (path === '/api/affiliates/requests' || path.startsWith('/api/affiliates/requests/') || path === '/api/affiliates/commission-report' || path === '/api/affiliates/commission-report/options' || path.startsWith('/api/affiliates/statement-fixture/')) {
 				let body = '';
 				req.on('data', (chunk) => {
 					body += chunk;
@@ -192,7 +197,26 @@ describe('merchant Nitro API (proxied to mock upstream)', async () => {
 		await mock.close();
 	});
 
-	test('merchant commission and private statement proxies sign every request and constrain its payload', async () => {
+	test('merchant affiliate requests proxy uses the session tenant and allows only decision fields', async () => {
+	const path = '/merchant/affiliates/requests';
+	const headers = { cookie: 'x-merchant-id=M00001; access-token=fixture-token', 'content-type': 'application/json' };
+	const list = await fetch(`${path}?page=2&status=approved&merchant_id=M-forged`, { headers });
+	expect(list.status).toBe(200);
+	expect(list.headers.get('cache-control')).toContain('no-store');
+	expect(await list.json()).toEqual({ path: '/api/affiliates/requests', method: 'GET', query: { page: '2', status: 'approved' }, body: null, merchant: 'M00001', authenticated: true, signed: true });
+	const decision = await fetch(`${path}/fixture-request`, {
+		method: 'PATCH', headers, body: JSON.stringify({ decision: 'approved', tier_id: 5, merchant_id: 'M-forged', user: { id: 'forged' } }),
+	});
+	expect(decision.status).toBe(200);
+	expect(await decision.json()).toEqual({ path: '/api/affiliates/requests/fixture-request', method: 'PATCH', query: {}, body: { decision: 'approved', tier_id: 5 }, merchant: 'M00001', authenticated: true, signed: true });
+	const conflict = await fetch(`${path}/reviewed-request`, {
+		method: 'PATCH', headers, body: JSON.stringify({ decision: 'rejected' }),
+	});
+	expect(conflict.status).toBe(409);
+	expect(await conflict.json()).toMatchObject({ data: { error: { statusCode: 409, message: 'This affiliate request has already been reviewed' } } });
+});
+
+test('merchant commission and private statement proxies sign every request and constrain its payload', async () => {
 		const root = '/affiliates';
 		const affiliate = `${root}/statement-fixture`;
 		const cases = [

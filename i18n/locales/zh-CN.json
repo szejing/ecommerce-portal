@@ -1,4 +1,24 @@
 {
+	"affiliateRequests": {
+		"requests": "申请",
+		"title": "推广伙伴申请",
+		"status": "申请状态",
+		"pending": "待审核",
+		"approved": "已批准",
+		"rejected": "已拒绝",
+		"approve": "批准",
+		"reject": "拒绝",
+		"openAffiliate": "查看推广伙伴",
+		"confirm": "审核 {customer} 的申请。决定提交后不可更改。",
+		"initialTier": "初始等级（可选）",
+		"tierHint": "已有推广伙伴保留当前等级。",
+		"noTier": "不设置初始等级",
+		"empty": "没有此状态的申请。",
+		"loading": "正在加载申请…",
+		"loadError": "无法加载推广伙伴申请。",
+		"tiersError": "无法加载等级。您仍可在不设置初始等级的情况下批准申请。",
+		"saveError": "无法保存此决定。"
+	},
 	"affiliateCommission": {
 		"title": "佣金报告",
 		"description": "查看店铺所有推广伙伴的交易。已记录或已计提的佣金不代表已支付或应付金额。",

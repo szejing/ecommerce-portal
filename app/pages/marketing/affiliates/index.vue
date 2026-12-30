@@ -18,6 +18,9 @@
 		<template #toolbar>
 			<div class="flex min-w-0 flex-wrap gap-2">
 				<ZSectionFilterAffiliates />
+				<UButton v-if="platform === 'wemotoo'" to="/marketing/affiliates/requests" color="neutral" variant="outline" icon="i-lucide-inbox" class="min-h-11 shrink-0 self-start">
+					{{ t('affiliateRequests.requests') }}
+				</UButton>
 				<UButton to="/marketing/affiliates/commission-report" color="neutral" variant="outline" icon="i-lucide-chart-no-axes-combined" class="min-h-11 shrink-0 self-start">
 					{{ t('affiliateCommission.title') }}
 				</UButton>
@@ -118,6 +121,7 @@ const { selectedColumnKeys, visibleColumns } = useTableColumnVisibility(affiliat
 useHead({ title: () => t('pages.affiliatesTitle') });
 
 const authStore = useAuthStore();
+const { platform } = usePlatformShell();
 const canEdit = computed(() => authStore.canUseStaffPermission('marketing.affiliates.edit'));
 const affiliateStore = useAffiliateStore();
 const overlay = useOverlay();

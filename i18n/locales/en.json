@@ -1,4 +1,24 @@
 {
+	"affiliateRequests": {
+		"requests": "Requests",
+		"title": "Affiliate requests",
+		"status": "Request status",
+		"pending": "Pending",
+		"approved": "Approved",
+		"rejected": "Rejected",
+		"approve": "Approve",
+		"reject": "Reject",
+		"openAffiliate": "Open affiliate",
+		"confirm": "Review the request from {customer}. This decision is final.",
+		"initialTier": "Initial tier (optional)",
+		"tierHint": "An existing affiliate keeps their current tier.",
+		"noTier": "No initial tier",
+		"empty": "No requests with this status.",
+		"loading": "Loading requests…",
+		"loadError": "Could not load affiliate requests.",
+		"tiersError": "Could not load the tiers. You can still approve without an initial tier.",
+		"saveError": "Could not save this decision."
+	},
 	"affiliateCommission": {
 		"title": "Commission Report",
 		"description": "Review affiliate transactions across your store. Recorded or accrued commission is not a payout or an amount due.",

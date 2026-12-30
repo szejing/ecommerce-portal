@@ -287,6 +287,8 @@ export const Routes = {
 		Restore: (code: string) => `${API_PATH.VOUCHERS}/restore/${code}`,
 	},
 	Affiliates: {
+		Requests: () => `${API_PATH.AFFILIATES}/requests`,
+		RequestDecision: (id: string) => `${API_PATH.AFFILIATES}/requests/${encodeURIComponent(id)}`,
 		CommissionReport: () => `${API_PATH.AFFILIATES}/commission-report`,
 		CommissionOptions: () => `${API_PATH.AFFILIATES}/commission-report/options`,
 		StatementRecipient: (id: string) => `${API_PATH.AFFILIATES}/${encodeURIComponent(id)}/statement-recipient`,

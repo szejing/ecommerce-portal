@@ -1,4 +1,24 @@
 {
+	"affiliateRequests": {
+		"requests": "Permohonan",
+		"title": "Permohonan ahli gabungan",
+		"status": "Status permohonan",
+		"pending": "Menunggu semakan",
+		"approved": "Diluluskan",
+		"rejected": "Ditolak",
+		"approve": "Luluskan",
+		"reject": "Tolak",
+		"openAffiliate": "Buka ahli gabungan",
+		"confirm": "Semak permohonan daripada {customer}. Keputusan ini muktamad.",
+		"initialTier": "Peringkat awal (pilihan)",
+		"tierHint": "Ahli gabungan sedia ada mengekalkan peringkat semasa.",
+		"noTier": "Tiada peringkat awal",
+		"empty": "Tiada permohonan dengan status ini.",
+		"loading": "Memuatkan permohonan…",
+		"loadError": "Permohonan ahli gabungan tidak dapat dimuatkan.",
+		"tiersError": "Peringkat tidak dapat dimuatkan. Anda masih boleh meluluskan tanpa peringkat awal.",
+		"saveError": "Keputusan ini tidak dapat disimpan."
+	},
 	"affiliateCommission": {
 		"title": "Laporan Komisen",
 		"description": "Semak transaksi ahli gabungan di seluruh kedai anda. Komisen direkod atau terakru bukan bayaran atau amaun perlu dibayar.",
